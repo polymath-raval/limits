@@ -68,228 +68,219 @@
     <div class="meta">
       <span class="pill">Status: Draft</span>
       <span class="pill">Platform: macOS 13+</span>
+      <span class="pill">Modelled on: ActivityWatch</span>
       <span class="pill">Last updated: 2026-10-20</span>
     </div>
     <p class="lead">
-      ScreenWatcher is an executable that runs in the background on a MacBook and records
-      what the user is doing: which app is in front, what's in its window, and what media is
-      playing. It writes this to a local database so that usage can be reported on and,
-      later, limited.
+      ScreenWatcher is a local time tracker for the Mac, modelled on
+      <a href="https://github.com/ActivityWatch/activitywatch">ActivityWatch</a>. Small
+      <em>watchers</em> run in the background and report what is happening: the active app and
+      window, whether the user is at the keyboard, the current browser tab, and what's playing.
+      They send this to a local server that stores it and serves a web dashboard at
+      <code>http://localhost:5700</code>. Everything stays on the machine.
     </p>
 
-    <h2>1. Goals</h2>
-    <ul>
-      <li>Record the <strong>frontmost application</strong> and how long it stays in front, accurate to about one second.</li>
-      <li>Record <strong>what is being viewed</strong> inside that app: the window title and, for browsers, the active tab's URL and title.</li>
-      <li>Record <strong>what is playing</strong> (song, video, podcast), even if that app is in the background.</li>
-      <li>Leave out time when the user is <strong>idle, locked, or asleep</strong>, so totals show real use.</li>
-      <li>Run on its own at login, survive crashes, and use very little CPU and battery (under 1% CPU on average).</li>
-      <li>Keep all data <strong>on the device</strong>. Nothing leaves the machine in v1.</li>
-    </ul>
-
-    <h3>Non-goals (v1)</h3>
-    <ul>
-      <li>Taking screenshots or recording the screen.</li>
-      <li>Logging keystrokes or reading what the user types.</li>
-      <li>Blocking or limiting apps. Enforcement will be its own feature built on this data.</li>
-      <li>Syncing across devices or uploading to a server.</li>
-    </ul>
-
-    <h2>2. What gets captured</h2>
+    <h2>1. What ActivityWatch does (reference)</h2>
+    <p>ActivityWatch is split into small parts that talk to each other over a local REST API:</p>
     <div class="table-wrap">
       <table>
-        <thead>
-          <tr><th>Signal</th><th>Source (macOS API)</th><th>Permission needed</th></tr>
-        </thead>
+        <thead><tr><th>ActivityWatch component</th><th>Job</th><th>ScreenWatcher equivalent</th></tr></thead>
         <tbody>
-          <tr>
-            <td>Frontmost app (name, bundle ID, PID)</td>
-            <td><code>NSWorkspace.didActivateApplicationNotification</code>, <code>NSWorkspace.frontmostApplication</code></td>
-            <td>None</td>
-          </tr>
-          <tr>
-            <td>Focused window title</td>
-            <td>Accessibility API: <code>AXUIElementCreateApplication</code> → <code>kAXFocusedWindowAttribute</code> → <code>kAXTitleAttribute</code>, plus an <code>AXObserver</code> for title changes</td>
-            <td>Accessibility</td>
-          </tr>
-          <tr>
-            <td>Browser tab URL and title (Safari, Chrome, Arc, Edge, Brave)</td>
-            <td>AppleScript / <code>NSAppleScript</code> queries to the browser</td>
-            <td>Automation (one prompt per browser)</td>
-          </tr>
-          <tr>
-            <td>Now playing (title, artist, app, playing or paused)</td>
-            <td>Per-app AppleScript for Music/Spotify; system Now Playing info for others (see Open questions)</td>
-            <td>Automation</td>
-          </tr>
-          <tr>
-            <td>User idle time</td>
-            <td><code>CGEventSource.secondsSinceLastEventType(.combinedSessionState, …)</code></td>
-            <td>None</td>
-          </tr>
-          <tr>
-            <td>Screen lock / unlock</td>
-            <td><code>DistributedNotificationCenter</code>: <code>com.apple.screenIsLocked</code> / <code>com.apple.screenIsUnlocked</code></td>
-            <td>None</td>
-          </tr>
-          <tr>
-            <td>Sleep / wake, display off / on</td>
-            <td><code>NSWorkspace.willSleepNotification</code>, <code>didWakeNotification</code>, <code>screensDidSleepNotification</code>, <code>screensDidWakeNotification</code></td>
-            <td>None</td>
-          </tr>
-          <tr>
-            <td>Fullscreen video (counts as active while idle)</td>
-            <td>Power assertions: <code>IOPMCopyAssertionsByProcess</code> (a <code>PreventUserIdleDisplaySleep</code> assertion means video is playing)</td>
-            <td>None</td>
-          </tr>
+          <tr><td><code>aw-server</code> (Python, Rust port)</td><td>Stores events in buckets, offers the REST API and query engine, and serves the web UI on port 5600</td><td><code>sw-server</code></td></tr>
+          <tr><td><code>aw-watcher-window</code></td><td>Records the active app and window title</td><td><code>sw-watcher-window</code></td></tr>
+          <tr><td><code>aw-watcher-afk</code></td><td>Records whether the user is active or away, based on keyboard and mouse input</td><td><code>sw-watcher-afk</code></td></tr>
+          <tr><td><code>aw-watcher-web</code> (browser extension)</td><td>Records the active tab's URL and title</td><td><code>sw-watcher-web</code></td></tr>
+          <tr><td>none</td><td>(not covered by ActivityWatch)</td><td><code>sw-watcher-media</code>, which records what's playing</td></tr>
+          <tr><td><code>aw-qt</code> / <code>aw-tauri</code></td><td>Tray app that starts and supervises the server and watchers</td><td>ScreenWatcher.app (menu bar)</td></tr>
+          <tr><td><code>aw-webui</code></td><td>Dashboard, timeline, activity browser, query explorer, export</td><td><code>sw-webui</code></td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="note">
-      <strong>Idle rule:</strong> if there has been no input for <code>idle_threshold</code> seconds (default 120),
-      the current session ends at the time of the last input. The exception is when the frontmost app holds a
-      display-sleep assertion, such as a video playing in a browser or IINA. That time still counts as
-      <em>passive viewing</em>.
+      <strong>Why build our own instead of using ActivityWatch?</strong> ActivityWatch is
+      cross-platform, which means its macOS watchers are not tuned for the Mac. We want a
+      Mac-native app that also tracks media playback and counts passive video watching, and
+      that later serves as the base for <em>limits</em>: rules that react to usage as it happens.
+      Wherever we can, we keep ActivityWatch's design and API shape, so its data model,
+      browser extension, and existing exports remain usable.
     </div>
 
+    <h2>2. Goals</h2>
+    <ul>
+      <li>Run in the background from login. Use less than 1% CPU on average and very little battery.</li>
+      <li>Track the <strong>active app and window title</strong>, the <strong>current browser tab</strong> (URL and title), <strong>AFK status</strong>, and <strong>what's playing</strong>.</li>
+      <li>Provide a <strong>local web dashboard</strong> with daily totals by app, site, and category, a timeline, and an activity browser.</li>
+      <li>Let users group activity with <strong>categories</strong> defined by regex rules (Work → Programming, Media → Video, and so on), as ActivityWatch does.</li>
+      <li>Keep the server's <strong>REST API compatible with ActivityWatch</strong> (<code>/api/0/…</code>) so the existing browser extension and scripts work against it.</li>
+      <li>Keep all data <strong>local</strong>, with JSON export and import.</li>
+    </ul>
+
+    <h3>Non-goals (v1)</h3>
+    <ul>
+      <li>Screenshots, screen recording, or keystroke logging.</li>
+      <li>Support for Windows, Linux, or mobile.</li>
+      <li>Sync between devices. ActivityWatch's <code>aw-sync</code> is the model for a later version.</li>
+      <li>Blocking apps or enforcing limits. That will be a separate feature that reads this data.</li>
+    </ul>
+
     <h2>3. Architecture</h2>
-<pre><code>┌────────────────────────── screenwatcherd (LaunchAgent) ──────────────────────────┐
-│                                                                                  │
-│  Event sources                    Session tracker              Storage           │
-│  ─────────────                    ───────────────              ───────           │
-│  NSWorkspace app activation ──┐                                                  │
-│  AXObserver title changes   ──┤                                                  │
-│  Browser poller (every 5s)  ──┼──▶  Current session  ──close──▶  SQLite writer   │
-│  Now-playing poller (5s)    ──┤     (app, title, url,            (WAL mode,      │
-│  Idle checker (every 10s)   ──┤      start, last_seen)            batched)       │
-│  Lock / sleep notifications ──┘                                                  │
-│                                                                                  │
-└──────────────────────────────────────────────────────────────────────────────────┘
-           ▲                                                         │
-           │ launchd KeepAlive                                       ▼
-  ~/Library/LaunchAgents/                     ~/Library/Application Support/
-  com.limits.screenwatcher.plist              ScreenWatcher/activity.db
-</code></pre>
+<pre><code>                         ScreenWatcher.app (menu bar)
+                    starts / restarts / shows status of ↓
+┌──────────────────────────────────────────────────────────────────────────┐
+│                                                                          │
+│  sw-watcher-window ──┐                                                   │
+│  sw-watcher-afk    ──┤   heartbeats     ┌──────────── sw-server ───────┐ │
+│  sw-watcher-media  ──┼─────────────────▶│ REST API  /api/0/…           │ │
+│                      │   HTTP POST      │ Heartbeat merge (pulsetime)  │ │
+│  Browser extension ──┘                  │ Query engine                 │ │
+│  (sw-watcher-web)                       │ SQLite (buckets + events)    │ │
+│                                         │ Serves sw-webui              │ │
+│                                         └──────────────┬───────────────┘ │
+└────────────────────────────────────────────────────────┼─────────────────┘
+                                                         │
+                                       http://localhost:5700  (dashboard)</code></pre>
 
-    <h3>Components</h3>
+    <h3>Design decisions</h3>
     <ul>
-      <li><strong>Language:</strong> Swift, built as a Swift Package. The daemon is a single binary with no UI, using <code>NSApplication</code> with <code>.prohibited</code> activation policy so the run loop receives workspace notifications.</li>
-      <li><strong>Mostly event-driven:</strong> app switches and title changes arrive as notifications. Only browser URLs, now-playing info, and idle checks are polled, on a timer.</li>
-      <li><strong>Session tracker:</strong> keeps one open <em>session</em> at a time. Any change (a different app, title, URL, idle, or lock) closes the current session and opens a new one. Very short sessions (under 1s) are merged into the previous one to reduce noise from fast Cmd-Tab switching.</li>
-      <li><strong>Storage:</strong> SQLite in WAL mode. Writes are batched and flushed every 30s, plus on sleep, lock, and <code>SIGTERM</code>, so a crash loses at most 30s of data.</li>
-      <li><strong>Lifecycle:</strong> started by <code>launchd</code> as a per-user LaunchAgent with <code>RunAtLoad</code> and <code>KeepAlive</code>. It must be a user agent, not a system daemon, because it needs access to the user's GUI session.</li>
+      <li><strong>Separate processes, same as ActivityWatch.</strong> Each watcher is a small Swift executable. If one crashes, the others keep running, and anyone can add a watcher by posting heartbeats to the API.</li>
+      <li><strong>Server:</strong> written in Swift (a Hummingbird or SwiftNIO HTTP server) with SQLite for storage. It listens only on <code>127.0.0.1</code>. It uses port <code>5700</code> by default so it can run alongside an existing ActivityWatch on 5600.</li>
+      <li><strong>Supervisor:</strong> ScreenWatcher.app is a menu bar app. It registers itself to start at login with <code>SMAppService</code>, launches and restarts the server and watchers, and shows status and "open dashboard" in its menu. Having one signed app bundle also means macOS permission prompts show a proper name and icon.</li>
+      <li><strong>Web UI:</strong> a single-page app (Vue or React, decided in M3) built to static files and served by <code>sw-server</code>.</li>
     </ul>
 
-    <h3>LaunchAgent plist</h3>
-<pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
-&lt;!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"&gt;
-&lt;plist version="1.0"&gt;
-&lt;dict&gt;
-  &lt;key&gt;Label&lt;/key&gt;            &lt;string&gt;com.limits.screenwatcher&lt;/string&gt;
-  &lt;key&gt;ProgramArguments&lt;/key&gt; &lt;array&gt;&lt;string&gt;/usr/local/bin/screenwatcherd&lt;/string&gt;&lt;/array&gt;
-  &lt;key&gt;RunAtLoad&lt;/key&gt;        &lt;true/&gt;
-  &lt;key&gt;KeepAlive&lt;/key&gt;        &lt;true/&gt;
-  &lt;key&gt;ProcessType&lt;/key&gt;      &lt;string&gt;Background&lt;/string&gt;
-  &lt;key&gt;StandardErrorPath&lt;/key&gt;&lt;string&gt;/tmp/screenwatcher.err.log&lt;/string&gt;
-&lt;/dict&gt;
-&lt;/plist&gt;</code></pre>
-
-    <h2>4. Data model</h2>
-<pre><code>CREATE TABLE sessions (
-  id            INTEGER PRIMARY KEY,
-  started_at    INTEGER NOT NULL,          -- unix ms
-  ended_at      INTEGER NOT NULL,          -- unix ms
-  bundle_id     TEXT    NOT NULL,          -- e.g. com.google.Chrome
-  app_name      TEXT    NOT NULL,
-  window_title  TEXT,                      -- NULL if Accessibility not granted
-  url           TEXT,                      -- browsers only
-  domain        TEXT,                      -- derived from url, for fast grouping
-  state         TEXT    NOT NULL           -- 'active' | 'passive' (video, idle input)
-);
-
-CREATE TABLE media (
-  id            INTEGER PRIMARY KEY,
-  started_at    INTEGER NOT NULL,
-  ended_at      INTEGER NOT NULL,
-  source_bundle TEXT    NOT NULL,          -- app playing the media
-  title         TEXT,
-  artist        TEXT,
-  album         TEXT
-);
-
-CREATE TABLE events (                      -- lock, unlock, sleep, wake, start, stop
-  id            INTEGER PRIMARY KEY,
-  at            INTEGER NOT NULL,
-  kind          TEXT    NOT NULL
-);
-
-CREATE INDEX idx_sessions_started ON sessions(started_at);
-CREATE INDEX idx_sessions_bundle  ON sessions(bundle_id, started_at);</code></pre>
-    <p>Media goes in its own table because it overlaps with app sessions. For example, Spotify can play while the user is in VS Code.</p>
-
-    <h2>5. Command-line interface</h2>
-    <p>The same binary works as the daemon and as a small CLI for setup and quick reports:</p>
-<pre><code>screenwatcher install          # copy binary, write LaunchAgent plist, launchctl bootstrap
-screenwatcher uninstall        # bootout + remove plist (keeps data unless --purge)
-screenwatcher status           # running?, permissions granted?, db size, last write
-screenwatcher permissions      # open the right System Settings panes
-screenwatcher today            # per-app totals for today
-screenwatcher report --since 7d --by app|domain|title [--json]
-screenwatcher export --format csv|json --since 2026-10-01
-screenwatcher pause [30m]      # stop recording for a while
-screenwatcher run              # run in the foreground (used by launchd, handy for debugging)</code></pre>
-
-    <h2>6. Permissions and onboarding</h2>
+    <h2>4. Data model: buckets, events, heartbeats</h2>
+    <p>This follows ActivityWatch's data model directly.</p>
     <ul>
-      <li><strong>Accessibility</strong> (System Settings → Privacy &amp; Security → Accessibility) is needed for window titles. Check it with <code>AXIsProcessTrustedWithOptions</code> and show the prompt on first run.</li>
-      <li><strong>Automation</strong> is granted per target app, for browsers and music apps. macOS asks the first time ScreenWatcher sends an Apple Event to each app. The binary needs <code>NSAppleEventsUsageDescription</code> in its embedded Info.plist.</li>
-      <li><strong>Screen Recording is not needed.</strong> Titles come from the Accessibility API, not from <code>CGWindowListCopyWindowInfo</code>, so ScreenWatcher never asks for screen capture rights.</li>
-      <li>If a permission is missing, ScreenWatcher keeps working with less detail. Without Accessibility it still records apps, just without titles. <code>status</code> reports which permissions are missing.</li>
-      <li><strong>Signing:</strong> permissions are tied to the binary's code signature. Ad-hoc builds lose their grants every time they're rebuilt, so sign with a stable Developer ID and notarize for distribution.</li>
+      <li><strong>Bucket</strong>: one container per watcher per host, for example <code>sw-watcher-window_MacBook-Pro</code>. It has a <code>type</code>, the <code>client</code> that writes to it, the <code>hostname</code>, and a creation time.</li>
+      <li><strong>Event</strong>: a <code>timestamp</code> in UTC, a <code>duration</code> in seconds, and a <code>data</code> object.</li>
+      <li><strong>Heartbeat</strong>: a watcher reports the current state every few seconds. If the new heartbeat's <code>data</code> matches the previous event and arrives within <code>pulsetime</code> seconds, the server extends that event instead of creating a new one. This keeps storage small and makes watchers simple: they only report "this is the current state."</li>
     </ul>
 
-    <h2>7. Privacy and safety</h2>
-    <ul>
-      <li>All data stays local in <code>~/Library/Application Support/ScreenWatcher/</code>, readable only by the user (<code>0600</code>).</li>
-      <li><strong>Exclusion list</strong> in <code>config.toml</code>: bundle IDs or domains where only the app name is recorded, never titles or URLs. Password managers and private browsing windows are excluded by default.</li>
-      <li>URLs are stored without query strings or fragments by default (<code>strip_query = true</code>), because those often contain tokens.</li>
-      <li>Retention setting (default 90 days), with older rows deleted by a daily cleanup job.</li>
-      <li><code>pause</code> and <code>uninstall --purge</code> are always available.</li>
-    </ul>
-
-    <h3>Config (<code>config.toml</code>)</h3>
-<pre><code>idle_threshold_seconds = 120
-poll_interval_seconds  = 5
-flush_interval_seconds = 30
-retention_days         = 90
-strip_query            = true
-
-[exclude]
-bundle_ids = ["com.1password.1password", "com.apple.keychainaccess"]
-domains    = ["bank.example.com"]</code></pre>
-
-    <h2>8. Milestones</h2>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>#</th><th>Scope</th><th>Done when</th></tr></thead>
+        <thead><tr><th>Bucket type</th><th>Written by</th><th>Event <code>data</code></th><th>Poll / pulsetime</th></tr></thead>
         <tbody>
-          <tr><td>M1</td><td>Track the frontmost app, handle idle, lock, and sleep, write to SQLite, add the <code>run</code> and <code>today</code> commands</td><td>A full workday's per-app totals are within 2% of a manual stopwatch check</td></tr>
-          <tr><td>M2</td><td>Window titles through Accessibility, browser URLs for Safari and Chrome</td><td>Titles and URLs recorded; still works without permissions</td></tr>
-          <tr><td>M3</td><td>LaunchAgent <code>install</code>/<code>uninstall</code>, <code>status</code>, config file, exclusions</td><td>Survives a reboot and <code>kill -9</code>, and restarts by itself</td></tr>
-          <tr><td>M4</td><td>Now-playing tracking, passive video detection</td><td>Spotify, Music, and YouTube in a browser recorded correctly</td></tr>
-          <tr><td>M5</td><td><code>report</code> and <code>export</code>, retention cleanup, signed and notarized build</td><td>Installs cleanly on a fresh Mac</td></tr>
+          <tr><td><code>currentwindow</code></td><td>sw-watcher-window</td><td><code>{ app, bundle_id, title }</code></td><td>1s / 2s</td></tr>
+          <tr><td><code>afkstatus</code></td><td>sw-watcher-afk</td><td><code>{ status: "afk" | "not-afk" }</code></td><td>5s / 10s</td></tr>
+          <tr><td><code>web.tab.current</code></td><td>sw-watcher-web</td><td><code>{ url, title, audible, incognito }</code></td><td>extension default</td></tr>
+          <tr><td><code>media.nowplaying</code> (new)</td><td>sw-watcher-media</td><td><code>{ app, title, artist, album, state }</code></td><td>5s / 10s</td></tr>
         </tbody>
       </table>
     </div>
 
-    <h2>9. Open questions</h2>
+<pre><code>CREATE TABLE buckets (
+  id        TEXT PRIMARY KEY,         -- "sw-watcher-window_MacBook-Pro"
+  type      TEXT NOT NULL,            -- "currentwindow"
+  client    TEXT NOT NULL,
+  hostname  TEXT NOT NULL,
+  created   TEXT NOT NULL,            -- ISO 8601 UTC
+  data      TEXT                      -- JSON metadata
+);
+
+CREATE TABLE events (
+  id        INTEGER PRIMARY KEY,
+  bucket_id TEXT NOT NULL REFERENCES buckets(id),
+  timestamp INTEGER NOT NULL,         -- unix ms, UTC
+  duration  REAL    NOT NULL,         -- seconds
+  data      TEXT    NOT NULL          -- JSON
+);
+CREATE INDEX idx_events_bucket_ts ON events(bucket_id, timestamp);</code></pre>
+
+    <h2>5. Watchers (macOS implementation)</h2>
+
+    <h3>sw-watcher-window</h3>
     <ul>
-      <li><strong>System-wide now playing:</strong> the private <code>MediaRemote</code> framework, which returns the current track from any app, is locked down for unentitled processes on recent macOS versions. Should we accept per-app AppleScript coverage (Music, Spotify, browsers), or look for another route?</li>
-      <li><strong>Packaging:</strong> a bare CLI binary or a minimal <code>.app</code> bundle? An app bundle makes permission prompts show a proper name and icon, and lets us use <code>SMAppService</code> instead of a hand-written plist.</li>
-      <li><strong>Multiple displays and split view:</strong> should only the focused window count, or also visible windows on other screens, such as a video on a second monitor?</li>
-      <li><strong>Browser poll cost:</strong> AppleScript every 5s is cheap but can wake Chrome. Should we poll only while a browser is in front?</li>
-      <li><strong>Interface for the future limits feature:</strong> should it read SQLite directly, or should the daemon provide a local XPC or Unix socket API for live "time used today" queries?</li>
+      <li>Frontmost app from <code>NSWorkspace.didActivateApplicationNotification</code> and <code>frontmostApplication</code>.</li>
+      <li>Window title from the Accessibility API (<code>kAXFocusedWindowAttribute</code> → <code>kAXTitleAttribute</code>), with an <code>AXObserver</code> to catch title changes. Needs the <strong>Accessibility</strong> permission. Without it, the watcher still records the app name.</li>
+      <li>Optional: read the active URL from Safari and Chrome through AppleScript, for users who don't install the extension.</li>
+    </ul>
+
+    <h3>sw-watcher-afk</h3>
+    <ul>
+      <li>Idle time from <code>CGEventSource.secondsSinceLastEventType(.combinedSessionState, …)</code>. The user is AFK after <code>timeout</code> seconds with no input (default 180, as in ActivityWatch).</li>
+      <li>Also marks the user AFK right away on screen lock, sleep, or display sleep (<code>com.apple.screenIsLocked</code>, <code>NSWorkspace.willSleepNotification</code>).</li>
+      <li><strong>Addition to ActivityWatch's behavior:</strong> if any process holds a <code>PreventUserIdleDisplaySleep</code> power assertion, which is how full-screen video keeps the screen awake, the user counts as <em>not-afk (passive)</em>. Watching a film then counts as screen time instead of away time.</li>
+    </ul>
+
+    <h3>sw-watcher-web</h3>
+    <ul>
+      <li>Phase 1: reuse ActivityWatch's <code>aw-watcher-web</code> extension for Chrome and Firefox, pointed at port 5700. This works because our API is compatible.</li>
+      <li>Phase 2: our own extension, plus a Safari Web Extension, because ActivityWatch's Safari support is weak.</li>
+    </ul>
+
+    <h3>sw-watcher-media</h3>
+    <ul>
+      <li>Records the current track or video and whether it is playing. Uses AppleScript for Music and Spotify, and the <code>audible</code> flag on browser tabs for web video.</li>
+      <li>On recent macOS versions, the system-wide Now Playing info (MediaRemote) is restricted for apps without Apple's entitlement. See Open questions.</li>
+    </ul>
+
+    <h2>6. Server API (ActivityWatch-compatible)</h2>
+<pre><code>GET    /api/0/info
+GET    /api/0/buckets/
+POST   /api/0/buckets/{bucket_id}                     # create bucket
+DELETE /api/0/buckets/{bucket_id}
+GET    /api/0/buckets/{bucket_id}/events?start=&amp;end=&amp;limit=
+POST   /api/0/buckets/{bucket_id}/events               # insert events
+POST   /api/0/buckets/{bucket_id}/heartbeat?pulsetime=N
+POST   /api/0/query/                                   # query language
+GET    /api/0/export                                   # full JSON export
+POST   /api/0/import
+GET    /api/0/settings                                 # categories, etc.</code></pre>
+
+    <h3>Queries</h3>
+    <p>The query endpoint supports the parts of ActivityWatch's query language the dashboard needs. The key operation is <strong>"not-afk window time"</strong>: window events intersected with not-afk periods, then merged by app or title:</p>
+<pre><code>afk    = flood(query_bucket(find_bucket("sw-watcher-afk_")));
+not_afk = filter_keyvals(afk, "status", ["not-afk"]);
+window = flood(query_bucket(find_bucket("sw-watcher-window_")));
+window = filter_period_intersect(window, not_afk);
+window = categorize(window, __CATEGORIES__);
+RETURN = sort_by_duration(merge_events_by_keys(window, ["app"]));</code></pre>
+
+    <h2>7. Web dashboard (sw-webui)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>View</th><th>Shows</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Activity</strong> (home)</td><td>Day, week, or month view: total active time, top apps, top window titles, top domains, a category breakdown (sunburst or treemap), and time of day</td></tr>
+          <tr><td><strong>Timeline</strong></td><td>One horizontal row per bucket (window, AFK, web, media) so overlaps are visible, with zoom and pan</td></tr>
+          <tr><td><strong>Buckets</strong></td><td>Raw buckets and events, with delete and per-bucket export</td></tr>
+          <tr><td><strong>Query</strong></td><td>Query explorer for writing and running custom queries</td></tr>
+          <tr><td><strong>Settings</strong></td><td>Category rules (name + regex, nested), AFK timeout, excluded apps and domains, retention, theme</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>8. Privacy</h2>
+    <ul>
+      <li>The server binds to <code>127.0.0.1</code> only. Data is stored in <code>~/Library/Application Support/ScreenWatcher/</code> with permissions <code>0600</code>.</li>
+      <li><strong>Exclusions:</strong> for listed apps (password managers by default) and incognito tabs, only the app name is recorded, never titles or URLs.</li>
+      <li>URL query strings are removed by default, because they often contain tokens.</li>
+      <li>"Pause tracking" in the menu bar. Optional retention limit. Delete any bucket or time range from the UI.</li>
+    </ul>
+
+    <h2>9. Milestones</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Scope</th><th>Done when</th></tr></thead>
+        <tbody>
+          <tr><td>M1</td><td><code>sw-server</code>: buckets, events, heartbeat merge, SQLite, <code>/api/0</code> core endpoints</td><td>ActivityWatch's API test cases pass against it</td></tr>
+          <tr><td>M2</td><td><code>sw-watcher-window</code> + <code>sw-watcher-afk</code></td><td>A day's not-afk totals match ActivityWatch running alongside, within 2%</td></tr>
+          <tr><td>M3</td><td><code>sw-webui</code>: Activity and Timeline views, categories</td><td>The dashboard can replace ActivityWatch's for daily use</td></tr>
+          <tr><td>M4</td><td>Menu bar app, launch at login, supervision, permission onboarding</td><td>Survives a reboot and watcher crashes on a fresh Mac</td></tr>
+          <tr><td>M5</td><td>Browser tracking (aw-watcher-web compatibility, then Safari), <code>sw-watcher-media</code>, passive-video AFK rule</td><td>YouTube, Spotify, and Netflix sessions recorded correctly</td></tr>
+          <tr><td>M6</td><td>Query explorer, export and import (including importing ActivityWatch exports), signed and notarized build</td><td>Existing ActivityWatch history can be imported</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>10. Open questions</h2>
+    <ul>
+      <li><strong>Import ActivityWatch history?</strong> ActivityWatch is already installed, so importing its export on first run would give us months of data immediately.</li>
+      <li><strong>Separate processes or one?</strong> Separate watcher processes match ActivityWatch and isolate crashes. One process with in-process watchers is simpler to sign and give permissions to. The current plan is separate processes in one app bundle.</li>
+      <li><strong>System-wide now playing:</strong> without the MediaRemote framework we only cover apps that support AppleScript, plus browsers. Is that enough for v1?</li>
+      <li><strong>Web UI stack:</strong> fork <code>aw-webui</code> (Vue, MPL-2.0) or write a new one? A fork is faster to start, but its license terms apply to modified files.</li>
+      <li><strong>Feeding limits:</strong> the future limits feature can call the query API ("time in category X today"). Does it also need a push or subscribe endpoint?</li>
     </ul>
   </main>
 </body>
