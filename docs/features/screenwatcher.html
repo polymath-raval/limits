@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ScreenWatcher</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #1d1d1f;
+      --muted: #6e6e73;
+      --border: #e5e5ea;
+      --card: #f9f9fb;
+      --accent: #0a66d8;
+      --code-bg: #f2f2f5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161618;
+        --fg: #f2f2f7;
+        --muted: #a1a1a6;
+        --border: #2c2c2e;
+        --card: #1f1f22;
+        --accent: #5ea1ff;
+        --code-bg: #26262a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 860px; margin: 0 auto; padding: 48px 16px 96px; }
+    nav { margin-bottom: 24px; font-size: 0.9rem; }
+    h1 { margin: 0 0 8px; font-size: 2rem; }
+    h2 { margin: 48px 0 12px; font-size: 1.35rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    h3 { margin: 24px 0 8px; font-size: 1.05rem; }
+    p.lead { margin: 0 0 16px; color: var(--muted); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; }
+    code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+    pre { background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+    pre code { background: none; padding: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.95rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .pill {
+      display: inline-block; padding: 2px 10px; border-radius: 999px;
+      font-size: 0.8rem; background: var(--card); border: 1px solid var(--border);
+    }
+    .note {
+      background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 6px; padding: 12px 16px; margin: 16px 0;
+    }
+    li { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="index.html">&larr; Features</a></nav>
+
+    <h1>ScreenWatcher</h1>
+    <div class="meta">
+      <span class="pill">Status: Draft</span>
+      <span class="pill">Platform: macOS 13+</span>
+      <span class="pill">Last updated: 2026-10-20</span>
+    </div>
+    <p class="lead">
+      ScreenWatcher is an executable that runs in the background on a MacBook and records
+      what the user is doing: which app is in front, what's in its window, and what media is
+      playing. It writes this to a local database so that usage can be reported on and,
+      later, limited.
+    </p>
+
+    <h2>1. Goals</h2>
+    <ul>
+      <li>Record the <strong>frontmost application</strong> and how long it stays in front, accurate to about one second.</li>
+      <li>Record <strong>what is being viewed</strong> inside that app: the window title and, for browsers, the active tab's URL and title.</li>
+      <li>Record <strong>what is playing</strong> (song, video, podcast), even if that app is in the background.</li>
+      <li>Leave out time when the user is <strong>idle, locked, or asleep</strong>, so totals show real use.</li>
+      <li>Run on its own at login, survive crashes, and use very little CPU and battery (under 1% CPU on average).</li>
+      <li>Keep all data <strong>on the device</strong>. Nothing leaves the machine in v1.</li>
+    </ul>
+
+    <h3>Non-goals (v1)</h3>
+    <ul>
+      <li>Taking screenshots or recording the screen.</li>
+      <li>Logging keystrokes or reading what the user types.</li>
+      <li>Blocking or limiting apps. Enforcement will be its own feature built on this data.</li>
+      <li>Syncing across devices or uploading to a server.</li>
+    </ul>
+
+    <h2>2. What gets captured</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Signal</th><th>Source (macOS API)</th><th>Permission needed</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Frontmost app (name, bundle ID, PID)</td>
+            <td><code>NSWorkspace.didActivateApplicationNotification</code>, <code>NSWorkspace.frontmostApplication</code></td>
+            <td>None</td>
+          </tr>
+          <tr>
+            <td>Focused window title</td>
+            <td>Accessibility API: <code>AXUIElementCreateApplication</code> → <code>kAXFocusedWindowAttribute</code> → <code>kAXTitleAttribute</code>, plus an <code>AXObserver</code> for title changes</td>
+            <td>Accessibility</td>
+          </tr>
+          <tr>
+            <td>Browser tab URL and title (Safari, Chrome, Arc, Edge, Brave)</td>
+            <td>AppleScript / <code>NSAppleScript</code> queries to the browser</td>
+            <td>Automation (one prompt per browser)</td>
+          </tr>
+          <tr>
+            <td>Now playing (title, artist, app, playing or paused)</td>
+            <td>Per-app AppleScript for Music/Spotify; system Now Playing info for others (see Open questions)</td>
+            <td>Automation</td>
+          </tr>
+          <tr>
+            <td>User idle time</td>
+            <td><code>CGEventSource.secondsSinceLastEventType(.combinedSessionState, …)</code></td>
+            <td>None</td>
+          </tr>
+          <tr>
+            <td>Screen lock / unlock</td>
+            <td><code>DistributedNotificationCenter</code>: <code>com.apple.screenIsLocked</code> / <code>com.apple.screenIsUnlocked</code></td>
+            <td>None</td>
+          </tr>
+          <tr>
+            <td>Sleep / wake, display off / on</td>
+            <td><code>NSWorkspace.willSleepNotification</code>, <code>didWakeNotification</code>, <code>screensDidSleepNotification</code>, <code>screensDidWakeNotification</code></td>
+            <td>None</td>
+          </tr>
+          <tr>
+            <td>Fullscreen video (counts as active while idle)</td>
+            <td>Power assertions: <code>IOPMCopyAssertionsByProcess</code> (a <code>PreventUserIdleDisplaySleep</code> assertion means video is playing)</td>
+            <td>None</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <strong>Idle rule:</strong> if there has been no input for <code>idle_threshold</code> seconds (default 120),
+      the current session ends at the time of the last input. The exception is when the frontmost app holds a
+      display-sleep assertion, such as a video playing in a browser or IINA. That time still counts as
+      <em>passive viewing</em>.
+    </div>
+
+    <h2>3. Architecture</h2>
+<pre><code>┌────────────────────────── screenwatcherd (LaunchAgent) ──────────────────────────┐
+│                                                                                  │
+│  Event sources                    Session tracker              Storage           │
+│  ─────────────                    ───────────────              ───────           │
+│  NSWorkspace app activation ──┐                                                  │
+│  AXObserver title changes   ──┤                                                  │
+│  Browser poller (every 5s)  ──┼──▶  Current session  ──close──▶  SQLite writer   │
+│  Now-playing poller (5s)    ──┤     (app, title, url,            (WAL mode,      │
+│  Idle checker (every 10s)   ──┤      start, last_seen)            batched)       │
+│  Lock / sleep notifications ──┘                                                  │
+│                                                                                  │
+└──────────────────────────────────────────────────────────────────────────────────┘
+           ▲                                                         │
+           │ launchd KeepAlive                                       ▼
+  ~/Library/LaunchAgents/                     ~/Library/Application Support/
+  com.limits.screenwatcher.plist              ScreenWatcher/activity.db
+</code></pre>
+
+    <h3>Components</h3>
+    <ul>
+      <li><strong>Language:</strong> Swift, built as a Swift Package. The daemon is a single binary with no UI, using <code>NSApplication</code> with <code>.prohibited</code> activation policy so the run loop receives workspace notifications.</li>
+      <li><strong>Mostly event-driven:</strong> app switches and title changes arrive as notifications. Only browser URLs, now-playing info, and idle checks are polled, on a timer.</li>
+      <li><strong>Session tracker:</strong> keeps one open <em>session</em> at a time. Any change (a different app, title, URL, idle, or lock) closes the current session and opens a new one. Very short sessions (under 1s) are merged into the previous one to reduce noise from fast Cmd-Tab switching.</li>
+      <li><strong>Storage:</strong> SQLite in WAL mode. Writes are batched and flushed every 30s, plus on sleep, lock, and <code>SIGTERM</code>, so a crash loses at most 30s of data.</li>
+      <li><strong>Lifecycle:</strong> started by <code>launchd</code> as a per-user LaunchAgent with <code>RunAtLoad</code> and <code>KeepAlive</code>. It must be a user agent, not a system daemon, because it needs access to the user's GUI session.</li>
+    </ul>
+
+    <h3>LaunchAgent plist</h3>
+<pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"&gt;
+&lt;plist version="1.0"&gt;
+&lt;dict&gt;
+  &lt;key&gt;Label&lt;/key&gt;            &lt;string&gt;com.limits.screenwatcher&lt;/string&gt;
+  &lt;key&gt;ProgramArguments&lt;/key&gt; &lt;array&gt;&lt;string&gt;/usr/local/bin/screenwatcherd&lt;/string&gt;&lt;/array&gt;
+  &lt;key&gt;RunAtLoad&lt;/key&gt;        &lt;true/&gt;
+  &lt;key&gt;KeepAlive&lt;/key&gt;        &lt;true/&gt;
+  &lt;key&gt;ProcessType&lt;/key&gt;      &lt;string&gt;Background&lt;/string&gt;
+  &lt;key&gt;StandardErrorPath&lt;/key&gt;&lt;string&gt;/tmp/screenwatcher.err.log&lt;/string&gt;
+&lt;/dict&gt;
+&lt;/plist&gt;</code></pre>
+
+    <h2>4. Data model</h2>
+<pre><code>CREATE TABLE sessions (
+  id            INTEGER PRIMARY KEY,
+  started_at    INTEGER NOT NULL,          -- unix ms
+  ended_at      INTEGER NOT NULL,          -- unix ms
+  bundle_id     TEXT    NOT NULL,          -- e.g. com.google.Chrome
+  app_name      TEXT    NOT NULL,
+  window_title  TEXT,                      -- NULL if Accessibility not granted
+  url           TEXT,                      -- browsers only
+  domain        TEXT,                      -- derived from url, for fast grouping
+  state         TEXT    NOT NULL           -- 'active' | 'passive' (video, idle input)
+);
+
+CREATE TABLE media (
+  id            INTEGER PRIMARY KEY,
+  started_at    INTEGER NOT NULL,
+  ended_at      INTEGER NOT NULL,
+  source_bundle TEXT    NOT NULL,          -- app playing the media
+  title         TEXT,
+  artist        TEXT,
+  album         TEXT
+);
+
+CREATE TABLE events (                      -- lock, unlock, sleep, wake, start, stop
+  id            INTEGER PRIMARY KEY,
+  at            INTEGER NOT NULL,
+  kind          TEXT    NOT NULL
+);
+
+CREATE INDEX idx_sessions_started ON sessions(started_at);
+CREATE INDEX idx_sessions_bundle  ON sessions(bundle_id, started_at);</code></pre>
+    <p>Media goes in its own table because it overlaps with app sessions. For example, Spotify can play while the user is in VS Code.</p>
+
+    <h2>5. Command-line interface</h2>
+    <p>The same binary works as the daemon and as a small CLI for setup and quick reports:</p>
+<pre><code>screenwatcher install          # copy binary, write LaunchAgent plist, launchctl bootstrap
+screenwatcher uninstall        # bootout + remove plist (keeps data unless --purge)
+screenwatcher status           # running?, permissions granted?, db size, last write
+screenwatcher permissions      # open the right System Settings panes
+screenwatcher today            # per-app totals for today
+screenwatcher report --since 7d --by app|domain|title [--json]
+screenwatcher export --format csv|json --since 2026-10-01
+screenwatcher pause [30m]      # stop recording for a while
+screenwatcher run              # run in the foreground (used by launchd, handy for debugging)</code></pre>
+
+    <h2>6. Permissions and onboarding</h2>
+    <ul>
+      <li><strong>Accessibility</strong> (System Settings → Privacy &amp; Security → Accessibility) is needed for window titles. Check it with <code>AXIsProcessTrustedWithOptions</code> and show the prompt on first run.</li>
+      <li><strong>Automation</strong> is granted per target app, for browsers and music apps. macOS asks the first time ScreenWatcher sends an Apple Event to each app. The binary needs <code>NSAppleEventsUsageDescription</code> in its embedded Info.plist.</li>
+      <li><strong>Screen Recording is not needed.</strong> Titles come from the Accessibility API, not from <code>CGWindowListCopyWindowInfo</code>, so ScreenWatcher never asks for screen capture rights.</li>
+      <li>If a permission is missing, ScreenWatcher keeps working with less detail. Without Accessibility it still records apps, just without titles. <code>status</code> reports which permissions are missing.</li>
+      <li><strong>Signing:</strong> permissions are tied to the binary's code signature. Ad-hoc builds lose their grants every time they're rebuilt, so sign with a stable Developer ID and notarize for distribution.</li>
+    </ul>
+
+    <h2>7. Privacy and safety</h2>
+    <ul>
+      <li>All data stays local in <code>~/Library/Application Support/ScreenWatcher/</code>, readable only by the user (<code>0600</code>).</li>
+      <li><strong>Exclusion list</strong> in <code>config.toml</code>: bundle IDs or domains where only the app name is recorded, never titles or URLs. Password managers and private browsing windows are excluded by default.</li>
+      <li>URLs are stored without query strings or fragments by default (<code>strip_query = true</code>), because those often contain tokens.</li>
+      <li>Retention setting (default 90 days), with older rows deleted by a daily cleanup job.</li>
+      <li><code>pause</code> and <code>uninstall --purge</code> are always available.</li>
+    </ul>
+
+    <h3>Config (<code>config.toml</code>)</h3>
+<pre><code>idle_threshold_seconds = 120
+poll_interval_seconds  = 5
+flush_interval_seconds = 30
+retention_days         = 90
+strip_query            = true
+
+[exclude]
+bundle_ids = ["com.1password.1password", "com.apple.keychainaccess"]
+domains    = ["bank.example.com"]</code></pre>
+
+    <h2>8. Milestones</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Scope</th><th>Done when</th></tr></thead>
+        <tbody>
+          <tr><td>M1</td><td>Track the frontmost app, handle idle, lock, and sleep, write to SQLite, add the <code>run</code> and <code>today</code> commands</td><td>A full workday's per-app totals are within 2% of a manual stopwatch check</td></tr>
+          <tr><td>M2</td><td>Window titles through Accessibility, browser URLs for Safari and Chrome</td><td>Titles and URLs recorded; still works without permissions</td></tr>
+          <tr><td>M3</td><td>LaunchAgent <code>install</code>/<code>uninstall</code>, <code>status</code>, config file, exclusions</td><td>Survives a reboot and <code>kill -9</code>, and restarts by itself</td></tr>
+          <tr><td>M4</td><td>Now-playing tracking, passive video detection</td><td>Spotify, Music, and YouTube in a browser recorded correctly</td></tr>
+          <tr><td>M5</td><td><code>report</code> and <code>export</code>, retention cleanup, signed and notarized build</td><td>Installs cleanly on a fresh Mac</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>9. Open questions</h2>
+    <ul>
+      <li><strong>System-wide now playing:</strong> the private <code>MediaRemote</code> framework, which returns the current track from any app, is locked down for unentitled processes on recent macOS versions. Should we accept per-app AppleScript coverage (Music, Spotify, browsers), or look for another route?</li>
+      <li><strong>Packaging:</strong> a bare CLI binary or a minimal <code>.app</code> bundle? An app bundle makes permission prompts show a proper name and icon, and lets us use <code>SMAppService</code> instead of a hand-written plist.</li>
+      <li><strong>Multiple displays and split view:</strong> should only the focused window count, or also visible windows on other screens, such as a video on a second monitor?</li>
+      <li><strong>Browser poll cost:</strong> AppleScript every 5s is cheap but can wake Chrome. Should we poll only while a browser is in front?</li>
+      <li><strong>Interface for the future limits feature:</strong> should it read SQLite directly, or should the daemon provide a local XPC or Unix socket API for live "time used today" queries?</li>
+    </ul>
+  </main>
+</body>
+</html>
