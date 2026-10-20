@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ScreenWatcher Tech Stack</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #1d1d1f;
+      --muted: #6e6e73;
+      --border: #e5e5ea;
+      --card: #f9f9fb;
+      --accent: #0a66d8;
+      --code-bg: #f2f2f5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161618;
+        --fg: #f2f2f7;
+        --muted: #a1a1a6;
+        --border: #2c2c2e;
+        --card: #1f1f22;
+        --accent: #5ea1ff;
+        --code-bg: #26262a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 860px; margin: 0 auto; padding: 48px 16px 96px; }
+    nav { margin-bottom: 24px; font-size: 0.9rem; }
+    h1 { margin: 0 0 8px; font-size: 2rem; }
+    h2 { margin: 48px 0 12px; font-size: 1.35rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    h3 { margin: 28px 0 6px; font-size: 1.05rem; }
+    p.lead { margin: 0 0 16px; color: var(--muted); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; }
+    code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+    pre { background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+    pre code { background: none; padding: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.95rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .pill {
+      display: inline-block; padding: 2px 10px; border-radius: 999px;
+      font-size: 0.8rem; background: var(--card); border: 1px solid var(--border);
+    }
+    .decision {
+      background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 6px; padding: 10px 16px; margin: 8px 0 12px;
+    }
+    .decision p { margin: 4px 0; }
+    li { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="index.html">&larr; Decisions</a> · <a href="../features/screenwatcher.html">ScreenWatcher spec</a></nav>
+
+    <h1>ADR 0001: ScreenWatcher tech stack</h1>
+    <div class="meta">
+      <span class="pill">Status: Proposed</span>
+      <span class="pill">Target: Apple Silicon (M2 / M3)</span>
+      <span class="pill">Date: 2026-10-20</span>
+    </div>
+    <p class="lead">
+      The requirement behind every decision here: ScreenWatcher must be <strong>lightweight,
+      transparent, and very fast</strong>, and the user should never notice it running. If a
+      choice adds memory, wakeups, dependencies, or hidden behavior, it needs a strong reason.
+    </p>
+
+    <h2>Performance budget</h2>
+    <p>These numbers are the definition of "lightweight." CI and release checks measure against them, and a release that misses one is a regression.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Metric</th><th>Budget</th><th>How we measure</th></tr></thead>
+        <tbody>
+          <tr><td>Processes</td><td><strong>1</strong></td><td>Activity Monitor</td></tr>
+          <tr><td>Memory (resident, steady state)</td><td>&lt; 25 MB</td><td><code>footprint</code>, <code>vmmap --summary</code></td></tr>
+          <tr><td>CPU, average over 1 hour of normal use</td><td>&lt; 0.1%</td><td><code>top -stats pid,cpu,idlew</code>, Instruments</td></tr>
+          <tr><td>Idle wakeups</td><td>&lt; 1 per second on average</td><td><code>sudo powermetrics --samplers tasks</code></td></tr>
+          <tr><td>Activity Monitor "Energy Impact"</td><td>~0, never in the top 20</td><td>Energy tab, 12-hour average</td></tr>
+          <tr><td>Disk writes</td><td>&lt; 2 MB per day</td><td><code>fs_usage</code>, DB growth</td></tr>
+          <tr><td>App bundle size</td><td>&lt; 10 MB</td><td>Release artifact</td></tr>
+          <tr><td>Cold start until tracking begins</td><td>&lt; 200 ms</td><td>Signposts (<code>os_signpost</code>)</td></tr>
+          <tr><td>API: one day's summary query</td><td>p95 &lt; 10 ms</td><td>Benchmark test, 1 year of data</td></tr>
+          <tr><td>Dashboard first render</td><td>&lt; 300 ms; JS bundle &lt; 150 KB gzip</td><td>Lighthouse, bundle report</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Comparison: ActivityWatch runs several separate processes (a Python or Rust server, a Qt tray app, and one process per watcher). Check its total memory in Activity Monitor on your Mac. That total is the number to beat.</p>
+
+    <h2>Decisions</h2>
+
+    <h3>D1. Language: Swift 6, native, no runtime</h3>
+    <div class="decision">
+      <p><strong>Decision:</strong> All native code is Swift 6 with strict concurrency, built with Swift Package Manager. There is no Python, Node, Electron, or JVM.</p>
+      <p><strong>Why:</strong> Swift compiles to a native binary and uses Apple's frameworks directly (AppKit, Accessibility, IOKit, Network). The Swift runtime ships with macOS, so it costs us nothing to include. Strict concurrency (actors) catches data races at compile time.</p>
+      <p><strong>Rejected:</strong> Rust, which is just as fast but reaches every macOS API through Objective-C bridging. Electron and Tauri, which bring a browser engine. Python, which ActivityWatch uses: heavy, with interpreter startup and GC.</p>
+    </div>
+
+    <h3>D2. Apple Silicon only: arm64, macOS 14+</h3>
+    <div class="decision">
+      <p><strong>Decision:</strong> Build only for <code>arm64-apple-macos14</code>. There is no Intel slice and no universal binary.</p>
+      <p><strong>Why:</strong> We target M2 and M3 Macs. One architecture halves the binary size and the testing work. Every M2 and M3 Mac runs macOS 14 Sonoma or later, which gives us <code>SMAppService</code>, <code>MenuBarExtra</code>, and the Observation framework.</p>
+      <p><strong>Release build flags:</strong> <code>-O -wmo</code>, <code>-dead_strip</code>, stripped symbols (dSYMs kept separately), LTO on.</p>
+    </div>
+
+    <h3>D3. One process, not one per watcher</h3>
+    <div class="decision">
+      <p><strong>Decision:</strong> Everything runs in a single process: <code>ScreenWatcher.app</code>, a menu bar agent with <code>LSUIElement</code> set. Each watcher is a Swift <code>actor</code> inside it, not a separate executable. <em>This changes the ActivityWatch-style plan in the spec.</em></p>
+      <p><strong>Why:</strong></p>
+      <ul>
+        <li><strong>Permissions:</strong> macOS grants Accessibility and Automation per binary. With separate watcher executables, the user would have to approve several entries, and each rebuild would invalidate them. With one app, the user approves one entry.</li>
+        <li><strong>Memory:</strong> each extra process costs several MB of fixed overhead. With one process, watchers cost KB.</li>
+        <li><strong>Transparency:</strong> Activity Monitor shows one entry, which the user can inspect or quit.</li>
+        <li>Watchers send heartbeats in memory, without HTTP. The HTTP API is still available for external watchers such as the browser extension.</li>
+      </ul>
+      <p><strong>Trade-off:</strong> a crash in one watcher stops everything. We reduce this with Swift's memory safety, no force-unwraps in watcher code, and <code>launchd</code> <code>KeepAlive</code> through <code>SMAppService</code>, which restarts the app within seconds.</p>
+    </div>
+
+    <h3>D4. React to events instead of polling</h3>
+    <div class="decision">
+      <p><strong>Decision:</strong> Watchers react to system notifications. Timers are only used where macOS offers no event, and they are adaptive.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Signal</th><th>Trigger</th><th>Cost while nothing changes</th></tr></thead>
+          <tbody>
+            <tr><td>App switch</td><td><code>NSWorkspace.didActivateApplicationNotification</code></td><td>0 wakeups</td></tr>
+            <tr><td>Window or tab title change</td><td><code>AXObserver</code> (<code>kAXFocusedWindowChangedNotification</code>, <code>kAXTitleChangedNotification</code>) on the frontmost app only</td><td>0 wakeups</td></tr>
+            <tr><td>Safari / Chrome URL</td><td>Fetched by AppleScript <em>only when</em> a browser becomes frontmost or its title changes</td><td>0 wakeups</td></tr>
+            <tr><td>Music / Spotify track</td><td>Distributed notifications <code>com.apple.Music.playerInfo</code>, <code>com.spotify.client.PlaybackStateChanged</code></td><td>0 wakeups</td></tr>
+            <tr><td>Lock, sleep, wake</td><td><code>com.apple.screenIsLocked</code>, <code>NSWorkspace.willSleepNotification</code> and the related wake notifications</td><td>0 wakeups</td></tr>
+            <tr><td>Away from keyboard</td><td><strong>Adaptive timer:</strong> read idle seconds, then schedule the next check for <code>timeout − idle</code>. While AFK, check every 2s to notice the user's return.</td><td>About 1 wakeup per 3 minutes while active</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Why:</strong> polling wakes the CPU even when nothing happens, and wakeups are what drain battery. ActivityWatch's window watcher polls every second. Ours does nothing until something changes.</p>
+      <p><strong>Accuracy without busy timers:</strong> every event records the time it actually happened. Timer delays from coalescing or App Nap never shift the recorded times.</p>
+    </div>
+
+    <h3>D5. Run on the efficiency cores and let macOS throttle us</h3>
+    <div class="decision">
+      <p><strong>Decision:</strong> All watcher and storage work runs at <code>.utility</code> or <code>.background</code> QoS. Timers allow at least 10% tolerance (<code>DispatchSource</code> leeway) so the system can batch them. We never call <code>beginActivity</code> to opt out of App Nap.</p>
+      <p><strong>Why:</strong> on M-series chips, low-QoS work goes to the efficiency cores. This keeps the performance cores free for the user's apps and costs the least power. Letting macOS coalesce and nap our timers is good for the system, and D4 keeps accuracy intact.</p>
+    </div>
+
+    <h3>D6. Storage: SQLite through the system library, with no ORM</h3>
+    <div class="decision">
+      <p><strong>Decision:</strong> Use the <code>libsqlite3</code> that ships with macOS through a small wrapper we write (about 300 lines, prepared statements only). WAL mode, <code>synchronous=NORMAL</code>, schema as in the spec.</p>
+      <p><strong>Write path:</strong> the current event for each bucket stays in memory and is extended by heartbeats. It's written to disk only when its data changes, every 60s as a checkpoint, and on sleep, lock, or quit. That means about one row per state change, which is a few KB per day.</p>
+      <p><strong>Why:</strong> no dependency, nothing to bundle, and users can open their data with any SQLite tool. A crash loses at most 60s.</p>
+      <p><strong>Rejected:</strong> GRDB, a good library but an extra dependency we don't need. Core Data and SwiftData, which are opaque on disk and slower for time-range queries.</p>
+    </div>
+
+    <h3>D7. HTTP server: Network.framework, no web framework</h3>
+    <div class="decision">
+      <p><strong>Decision:</strong> A minimal HTTP/1.1 server on <code>NWListener</code>, bound to <code>127.0.0.1:5700</code>. It handles only the <code>/api/0/…</code> routes in the spec plus static dashboard files.</p>
+      <p><strong>Why:</strong> Network.framework is built into macOS. A listening socket costs nothing while no requests arrive. SwiftNIO or Vapor would add megabytes and their own thread pools for a server that handles a few requests per minute.</p>
+      <p><strong>Security:</strong> it accepts loopback connections only, checks the <code>Host</code> header (against DNS rebinding), and allows CORS only from our own origin and the browser extension's ID.</p>
+    </div>
+
+    <h3>D8. UI: native menu bar popover, plus a web dashboard that loads only when opened</h3>
+    <div class="decision">
+      <p><strong>Decision:</strong></p>
+      <ul>
+        <li><strong>Menu bar:</strong> an <code>NSStatusItem</code> with a small SwiftUI popover showing today's total, the top 5 apps, pause, and "Open dashboard". The popover's view hierarchy is created when it opens and freed when it closes.</li>
+        <li><strong>Dashboard:</strong> a static web app served by the app and opened in the user's own browser. Built with <strong>Svelte 5 + Vite + TypeScript</strong>, charts drawn by our own SVG/Canvas code, JS bundle under 150 KB gzip.</li>
+      </ul>
+      <p><strong>Why:</strong> the dashboard uses no memory in our process unless it's open. Svelte compiles away, so there's no framework runtime and the bundle stays small. A web dashboard also keeps us close to ActivityWatch's UX and lets advanced users read the same API.</p>
+      <p><strong>Rejected:</strong> forking <code>aw-webui</code>, which is Vue 2-era, heavy, and MPL-licensed. A full SwiftUI dashboard window, which would keep a large view hierarchy in our process.</p>
+    </div>
+
+    <h3>D9. Browser and media tracking</h3>
+    <div class="decision">
+      <p><strong>Decision:</strong></p>
+      <ul>
+        <li><strong>Chrome, Arc, Edge, Brave, and Firefox:</strong> the existing <code>aw-watcher-web</code> extension, pointed at port 5700 (supported by the API compatibility). Later, our own Manifest V3 extension.</li>
+        <li><strong>Safari:</strong> AppleScript URL lookup triggered by D4 events, and later a Safari Web Extension.</li>
+        <li><strong>Media:</strong> Music and Spotify through distributed notifications plus AppleScript, and web video through the extension's <code>audible</code> flag and display-sleep assertions (<code>IOPMCopyAssertionsByProcess</code>, checked only when the AFK watcher would otherwise mark the user AFK).</li>
+      </ul>
+      <p><strong>Rejected:</strong> the private <code>MediaRemote</code> framework and helper-process workarounds for it. They're blocked on recent macOS, fragile, and the opposite of transparent.</p>
+    </div>
+
+    <h3>D10. Dependencies: none in the native app</h3>
+    <div class="decision">
+      <p><strong>Decision:</strong> the native app uses only Apple system frameworks: AppKit, SwiftUI, ApplicationServices (AX), IOKit, Network, ServiceManagement, OSLog, and <code>libsqlite3</code>. Adding a third-party package needs an ADR.</p>
+      <p><strong>Why:</strong> less code to audit, a smaller binary, nothing to update, and no supply-chain risk in a process that can see every window title.</p>
+    </div>
+
+    <h3>D11. Transparency</h3>
+    <div class="decision">
+      <ul>
+        <li><strong>No network access</strong> except the localhost listener. No telemetry, analytics, crash uploads, or update pings. Anyone can verify this with Little Snitch or <code>nettop</code>.</li>
+        <li><strong>Open data:</strong> one SQLite file plus JSON export, documented schema.</li>
+        <li><strong>"What's being recorded":</strong> a live view in the popover of the exact current event each watcher holds.</li>
+        <li><strong>Logs:</strong> <code>os_log</code> under subsystem <code>com.limits.screenwatcher</code>, visible with <code>log stream --predicate 'subsystem == "com.limits.screenwatcher"'</code>. Window titles are logged as <code>%{private}</code>.</li>
+        <li><strong>Permissions</strong> are requested one at a time, each with a plain explanation. The app works with any subset of them.</li>
+        <li>The source is public, and builds are reproducible from tags.</li>
+      </ul>
+    </div>
+
+    <h3>D12. Packaging and distribution</h3>
+    <div class="decision">
+      <p><strong>Decision:</strong> a <code>.app</code> bundle signed with a Developer ID, using the hardened runtime, notarized, and distributed as a DMG (and a Homebrew cask later). Not sandboxed and not in the Mac App Store, because the sandbox blocks Accessibility-based title reading and Apple Events to arbitrary apps. Login start uses <code>SMAppService.mainApp</code>, so it appears in System Settings → General → Login Items where users can turn it off.</p>
+    </div>
+
+    <h2>Resulting stack</h2>
+<pre><code>ScreenWatcher.app  (single arm64 process, LSUIElement, ~5 MB)
+├── App            NSStatusItem + SwiftUI popover (lazy)
+├── Watchers       actors: Window · AFK · Media · Browser(AppleScript)
+├── Core           Heartbeat merger · Categoriser · Query engine
+├── Store          libsqlite3 (WAL) · in-memory open events
+├── Server         NWListener 127.0.0.1:5700 · /api/0 · static files
+└── Resources/web  Svelte 5 dashboard (static, &lt;150 KB gz)
+
+Repo layout
+  apps/macos/            Swift package + Xcode project for the .app
+    Sources/SWCore/      model, heartbeat merge, query engine (pure Swift, unit-tested)
+    Sources/SWStore/     SQLite wrapper
+    Sources/SWWatchers/  macOS watchers
+    Sources/SWServer/    HTTP + API
+    Sources/ScreenWatcher/  app entry, menu bar
+  apps/webui/            Svelte dashboard
+  docs/                  these docs</code></pre>
+
+    <h2>Consequences</h2>
+    <ul>
+      <li>We write more ourselves (HTTP parsing, SQLite wrapper, charts), in return for size and control. All of it is small and well covered by unit tests.</li>
+      <li>Intel Macs and macOS 13 and earlier are not supported.</li>
+      <li>System-wide "now playing" from every app is out of scope until Apple provides a public API.</li>
+      <li>External watchers still work over the HTTP API, so the ActivityWatch-style extensibility remains.</li>
+    </ul>
+  </main>
+</body>
+</html>

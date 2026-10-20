@@ -67,8 +67,9 @@
     <h1>ScreenWatcher</h1>
     <div class="meta">
       <span class="pill">Status: Draft</span>
-      <span class="pill">Platform: macOS 13+</span>
+      <span class="pill">Platform: macOS 14+, Apple Silicon</span>
       <span class="pill">Modelled on: ActivityWatch</span>
+      <span class="pill">Stack: <a href="../decisions/0001-screenwatcher-tech-stack.html">ADR 0001</a></span>
       <span class="pill">Last updated: 2026-10-20</span>
     </div>
     <p class="lead">
@@ -125,28 +126,34 @@
     </ul>
 
     <h2>3. Architecture</h2>
-<pre><code>                         ScreenWatcher.app (menu bar)
-                    starts / restarts / shows status of ↓
-┌──────────────────────────────────────────────────────────────────────────┐
-│                                                                          │
-│  sw-watcher-window ──┐                                                   │
-│  sw-watcher-afk    ──┤   heartbeats     ┌──────────── sw-server ───────┐ │
-│  sw-watcher-media  ──┼─────────────────▶│ REST API  /api/0/…           │ │
-│                      │   HTTP POST      │ Heartbeat merge (pulsetime)  │ │
-│  Browser extension ──┘                  │ Query engine                 │ │
-│  (sw-watcher-web)                       │ SQLite (buckets + events)    │ │
-│                                         │ Serves sw-webui              │ │
-│                                         └──────────────┬───────────────┘ │
-└────────────────────────────────────────────────────────┼─────────────────┘
-                                                         │
-                                       http://localhost:5700  (dashboard)</code></pre>
+    <p>We keep ActivityWatch's <em>concepts</em> (watchers, buckets, heartbeats, REST API) but put them in
+      <strong>one native process</strong>, so the app stays light and needs only one set of permissions.
+      The reasons are in <a href="../decisions/0001-screenwatcher-tech-stack.html">ADR 0001</a>.</p>
+<pre><code>┌──────────────── ScreenWatcher.app  (one arm64 process, menu bar only) ───────────────┐
+│                                                                                      │
+│  Watchers (Swift actors)          Core                         Store                 │
+│  ───────────────────────          ────                         ─────                 │
+│  Window  ◀─ NSWorkspace, AXObserver                                                  │
+│  AFK     ◀─ adaptive idle timer,  ──heartbeat──▶ Heartbeat merger ──on change──▶ SQLite│
+│             lock/sleep notifs        (in-memory)   (pulsetime)     / 60s       (WAL) │
+│  Media   ◀─ Music/Spotify notifs                       │                             │
+│  Browser ◀─ AppleScript on title change                ▼                             │
+│                                                   Query engine                       │
+│  Menu bar popover (SwiftUI, lazy) ◀────────────────────┤                             │
+│                                                        ▼                             │
+│  HTTP server (NWListener, 127.0.0.1:5700)  /api/0/… + static dashboard               │
+└──────────────────────────────▲──────────────────────────────┬────────────────────────┘
+                               │ heartbeats                   │
+                  Browser extension (aw-watcher-web)    Dashboard in user's browser</code></pre>
 
     <h3>Design decisions</h3>
     <ul>
-      <li><strong>Separate processes, same as ActivityWatch.</strong> Each watcher is a small Swift executable. If one crashes, the others keep running, and anyone can add a watcher by posting heartbeats to the API.</li>
-      <li><strong>Server:</strong> written in Swift (a Hummingbird or SwiftNIO HTTP server) with SQLite for storage. It listens only on <code>127.0.0.1</code>. It uses port <code>5700</code> by default so it can run alongside an existing ActivityWatch on 5600.</li>
-      <li><strong>Supervisor:</strong> ScreenWatcher.app is a menu bar app. It registers itself to start at login with <code>SMAppService</code>, launches and restarts the server and watchers, and shows status and "open dashboard" in its menu. Having one signed app bundle also means macOS permission prompts show a proper name and icon.</li>
-      <li><strong>Web UI:</strong> a single-page app (Vue or React, decided in M3) built to static files and served by <code>sw-server</code>.</li>
+      <li><strong>One process.</strong> Watchers are actors inside the app and send heartbeats in memory, without HTTP. External watchers, such as the browser extension, use the HTTP API.</li>
+      <li><strong>Event-driven.</strong> Nothing polls while nothing changes. App switches, title changes, track changes, and lock or sleep all arrive as notifications. AFK uses a timer that schedules itself for when the idle timeout would actually expire.</li>
+      <li><strong>Efficiency cores.</strong> All work runs at utility or background QoS with tolerant timers, so on M-series chips it runs on the efficiency cores and leaves the performance cores to the user's apps.</li>
+      <li><strong>Server:</strong> a minimal HTTP server on Network.framework, listening on <code>127.0.0.1:5700</code> only. Port 5700 lets it run alongside ActivityWatch on 5600.</li>
+      <li><strong>Lifecycle:</strong> login start through <code>SMAppService</code>, so the user can switch it off in System Settings → Login Items. <code>launchd</code> restarts it if it crashes.</li>
+      <li><strong>Web UI:</strong> Svelte 5 static app served by the app and opened in the user's browser. It uses no memory in our process unless it's open.</li>
     </ul>
 
     <h2>4. Data model: buckets, events, heartbeats</h2>
@@ -161,10 +168,10 @@
       <table>
         <thead><tr><th>Bucket type</th><th>Written by</th><th>Event <code>data</code></th><th>Poll / pulsetime</th></tr></thead>
         <tbody>
-          <tr><td><code>currentwindow</code></td><td>sw-watcher-window</td><td><code>{ app, bundle_id, title }</code></td><td>1s / 2s</td></tr>
-          <tr><td><code>afkstatus</code></td><td>sw-watcher-afk</td><td><code>{ status: "afk" | "not-afk" }</code></td><td>5s / 10s</td></tr>
+          <tr><td><code>currentwindow</code></td><td>sw-watcher-window</td><td><code>{ app, bundle_id, title, url? }</code></td><td>on change / 60s checkpoint</td></tr>
+          <tr><td><code>afkstatus</code></td><td>sw-watcher-afk</td><td><code>{ status: "afk" | "not-afk" }</code></td><td>adaptive / timeout + 10s</td></tr>
           <tr><td><code>web.tab.current</code></td><td>sw-watcher-web</td><td><code>{ url, title, audible, incognito }</code></td><td>extension default</td></tr>
-          <tr><td><code>media.nowplaying</code> (new)</td><td>sw-watcher-media</td><td><code>{ app, title, artist, album, state }</code></td><td>5s / 10s</td></tr>
+          <tr><td><code>media.nowplaying</code> (new)</td><td>sw-watcher-media</td><td><code>{ app, title, artist, album, state }</code></td><td>on change / 60s checkpoint</td></tr>
         </tbody>
       </table>
     </div>
@@ -193,12 +200,14 @@ CREATE INDEX idx_events_bucket_ts ON events(bucket_id, timestamp);</code></pre>
     <ul>
       <li>Frontmost app from <code>NSWorkspace.didActivateApplicationNotification</code> and <code>frontmostApplication</code>.</li>
       <li>Window title from the Accessibility API (<code>kAXFocusedWindowAttribute</code> → <code>kAXTitleAttribute</code>), with an <code>AXObserver</code> to catch title changes. Needs the <strong>Accessibility</strong> permission. Without it, the watcher still records the app name.</li>
-      <li>Optional: read the active URL from Safari and Chrome through AppleScript, for users who don't install the extension.</li>
+      <li>Reads the active URL from Safari and Chrome through AppleScript, only when a browser becomes frontmost or its title changes, never on a timer. This covers users who don't install the extension.</li>
+      <li>The <code>AXObserver</code> is attached only to the frontmost app and moved when the user switches apps, so the watcher never observes every running app.</li>
     </ul>
 
     <h3>sw-watcher-afk</h3>
     <ul>
       <li>Idle time from <code>CGEventSource.secondsSinceLastEventType(.combinedSessionState, …)</code>. The user is AFK after <code>timeout</code> seconds with no input (default 180, as in ActivityWatch).</li>
+      <li><strong>Adaptive timer:</strong> after each check, the next check is scheduled for <code>timeout − idle</code> seconds later, which is about one wakeup every 3 minutes while the user is active. While the user is AFK, it checks every 2s to notice their return.</li>
       <li>Also marks the user AFK right away on screen lock, sleep, or display sleep (<code>com.apple.screenIsLocked</code>, <code>NSWorkspace.willSleepNotification</code>).</li>
       <li><strong>Addition to ActivityWatch's behavior:</strong> if any process holds a <code>PreventUserIdleDisplaySleep</code> power assertion, which is how full-screen video keeps the screen awake, the user counts as <em>not-afk (passive)</em>. Watching a film then counts as screen time instead of away time.</li>
     </ul>
@@ -211,8 +220,8 @@ CREATE INDEX idx_events_bucket_ts ON events(bucket_id, timestamp);</code></pre>
 
     <h3>sw-watcher-media</h3>
     <ul>
-      <li>Records the current track or video and whether it is playing. Uses AppleScript for Music and Spotify, and the <code>audible</code> flag on browser tabs for web video.</li>
-      <li>On recent macOS versions, the system-wide Now Playing info (MediaRemote) is restricted for apps without Apple's entitlement. See Open questions.</li>
+      <li>Records the current track or video and whether it is playing. Music and Spotify are event-driven, using their distributed notifications (<code>com.apple.Music.playerInfo</code>, <code>com.spotify.client.PlaybackStateChanged</code>). Web video uses the extension's <code>audible</code> flag.</li>
+      <li>System-wide Now Playing (the private MediaRemote framework) is <strong>out of scope</strong>: it's blocked for apps without Apple's entitlement on recent macOS, and it's private API (ADR 0001, D9).</li>
     </ul>
 
     <h2>6. Server API (ActivityWatch-compatible)</h2>
@@ -267,7 +276,7 @@ RETURN = sort_by_duration(merge_events_by_keys(window, ["app"]));</code></pre>
           <tr><td>M1</td><td><code>sw-server</code>: buckets, events, heartbeat merge, SQLite, <code>/api/0</code> core endpoints</td><td>ActivityWatch's API test cases pass against it</td></tr>
           <tr><td>M2</td><td><code>sw-watcher-window</code> + <code>sw-watcher-afk</code></td><td>A day's not-afk totals match ActivityWatch running alongside, within 2%</td></tr>
           <tr><td>M3</td><td><code>sw-webui</code>: Activity and Timeline views, categories</td><td>The dashboard can replace ActivityWatch's for daily use</td></tr>
-          <tr><td>M4</td><td>Menu bar app, launch at login, supervision, permission onboarding</td><td>Survives a reboot and watcher crashes on a fresh Mac</td></tr>
+          <tr><td>M4</td><td>Menu bar popover, launch at login, permission onboarding, performance budget checks</td><td>Survives a reboot and <code>kill -9</code>. Meets every number in the ADR 0001 performance budget over a 12-hour run</td></tr>
           <tr><td>M5</td><td>Browser tracking (aw-watcher-web compatibility, then Safari), <code>sw-watcher-media</code>, passive-video AFK rule</td><td>YouTube, Spotify, and Netflix sessions recorded correctly</td></tr>
           <tr><td>M6</td><td>Query explorer, export and import (including importing ActivityWatch exports), signed and notarized build</td><td>Existing ActivityWatch history can be imported</td></tr>
         </tbody>
@@ -277,9 +286,9 @@ RETURN = sort_by_duration(merge_events_by_keys(window, ["app"]));</code></pre>
     <h2>10. Open questions</h2>
     <ul>
       <li><strong>Import ActivityWatch history?</strong> ActivityWatch is already installed, so importing its export on first run would give us months of data immediately.</li>
-      <li><strong>Separate processes or one?</strong> Separate watcher processes match ActivityWatch and isolate crashes. One process with in-process watchers is simpler to sign and give permissions to. The current plan is separate processes in one app bundle.</li>
-      <li><strong>System-wide now playing:</strong> without the MediaRemote framework we only cover apps that support AppleScript, plus browsers. Is that enough for v1?</li>
-      <li><strong>Web UI stack:</strong> fork <code>aw-webui</code> (Vue, MPL-2.0) or write a new one? A fork is faster to start, but its license terms apply to modified files.</li>
+      <li><s>Separate processes or one?</s> <strong>Decided:</strong> one process (ADR 0001, D3).</li>
+      <li><s>System-wide now playing?</s> <strong>Decided:</strong> out of scope for v1 (ADR 0001, D9).</li>
+      <li><s>Web UI stack?</s> <strong>Decided:</strong> our own Svelte 5 app, not a fork of <code>aw-webui</code> (ADR 0001, D8).</li>
       <li><strong>Feeding limits:</strong> the future limits feature can call the query API ("time in category X today"). Does it also need a push or subscribe endpoint?</li>
     </ul>
   </main>
