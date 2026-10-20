@@ -70,6 +70,7 @@
       <span class="pill">Platform: macOS 14+, Apple Silicon</span>
       <span class="pill">Modelled on: ActivityWatch</span>
       <span class="pill">Stack: <a href="../decisions/0001-screenwatcher-tech-stack.html">ADR 0001</a></span>
+      <span class="pill">Design: <a href="../architecture/screenwatcher.html">Architecture</a></span>
       <span class="pill">Last updated: 2026-10-20</span>
     </div>
     <p class="lead">
@@ -278,14 +279,14 @@ RETURN = sort_by_duration(merge_events_by_keys(window, ["app"]));</code></pre>
           <tr><td>M3</td><td><code>sw-webui</code>: Activity and Timeline views, categories</td><td>The dashboard can replace ActivityWatch's for daily use</td></tr>
           <tr><td>M4</td><td>Menu bar popover, launch at login, permission onboarding, performance budget checks</td><td>Survives a reboot and <code>kill -9</code>. Meets every number in the ADR 0001 performance budget over a 12-hour run</td></tr>
           <tr><td>M5</td><td>Browser tracking (aw-watcher-web compatibility, then Safari), <code>sw-watcher-media</code>, passive-video AFK rule</td><td>YouTube, Spotify, and Netflix sessions recorded correctly</td></tr>
-          <tr><td>M6</td><td>Query explorer, export and import (including importing ActivityWatch exports), signed and notarized build</td><td>Existing ActivityWatch history can be imported</td></tr>
+          <tr><td>M6</td><td>Query explorer, JSON export, signed and notarized build</td><td>Installs cleanly on a fresh Mac</td></tr>
         </tbody>
       </table>
     </div>
 
     <h2>10. Open questions</h2>
     <ul>
-      <li><strong>Import ActivityWatch history?</strong> ActivityWatch is already installed, so importing its export on first run would give us months of data immediately.</li>
+      <li><s>Import ActivityWatch history?</s> <strong>Decided:</strong> no, out of scope for now.</li>
       <li><s>Separate processes or one?</s> <strong>Decided:</strong> one process (ADR 0001, D3).</li>
       <li><s>System-wide now playing?</s> <strong>Decided:</strong> out of scope for v1 (ADR 0001, D9).</li>
       <li><s>Web UI stack?</s> <strong>Decided:</strong> our own Svelte 5 app, not a fork of <code>aw-webui</code> (ADR 0001, D8).</li>

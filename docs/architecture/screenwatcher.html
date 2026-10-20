@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ScreenWatcher Architecture</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #1d1d1f;
+      --muted: #6e6e73;
+      --border: #e5e5ea;
+      --card: #f9f9fb;
+      --accent: #0a66d8;
+      --code-bg: #f2f2f5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161618;
+        --fg: #f2f2f7;
+        --muted: #a1a1a6;
+        --border: #2c2c2e;
+        --card: #1f1f22;
+        --accent: #5ea1ff;
+        --code-bg: #26262a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 900px; margin: 0 auto; padding: 48px 16px 96px; }
+    nav { margin-bottom: 24px; font-size: 0.9rem; }
+    h1 { margin: 0 0 8px; font-size: 2rem; }
+    h2 { margin: 56px 0 12px; font-size: 1.35rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    h3 { margin: 28px 0 8px; font-size: 1.05rem; }
+    p.lead { margin: 0 0 16px; color: var(--muted); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86em; }
+    code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+    pre { background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+    pre code { background: none; padding: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.94rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .pill {
+      display: inline-block; padding: 2px 10px; border-radius: 999px;
+      font-size: 0.8rem; background: var(--card); border: 1px solid var(--border);
+    }
+    .note {
+      background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 6px; padding: 12px 16px; margin: 16px 0;
+    }
+    .toc { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 20px; margin: 24px 0; }
+    .toc ol { margin: 4px 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+    @media (max-width: 600px) { .toc ol { columns: 1; } }
+    li { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="index.html">&larr; Architecture</a> · <a href="../features/screenwatcher.html">Feature spec</a> · <a href="../decisions/0001-screenwatcher-tech-stack.html">ADR 0001</a></nav>
+
+    <h1>ScreenWatcher: Architecture Design</h1>
+    <div class="meta">
+      <span class="pill">Status: Draft for review</span>
+      <span class="pill">Version 1.0</span>
+      <span class="pill">Date: 2026-10-20</span>
+    </div>
+    <p class="lead">
+      What we are building and how the pieces fit together. The <a href="../features/screenwatcher.html">feature spec</a>
+      covers <em>what</em> the product does and <a href="../decisions/0001-screenwatcher-tech-stack.html">ADR 0001</a>
+      covers <em>why</em> we chose this stack. This document is the blueprint the implementation follows: modules,
+      interfaces, data flow, threading, storage, API, and lifecycle.
+    </p>
+
+    <div class="toc">
+      <strong>Contents</strong>
+      <ol>
+        <li><a href="#context">System context</a></li>
+        <li><a href="#principles">Design principles</a></li>
+        <li><a href="#components">Component overview</a></li>
+        <li><a href="#modules">Modules and dependencies</a></li>
+        <li><a href="#model">Domain model</a></li>
+        <li><a href="#heartbeat">Heartbeat pipeline</a></li>
+        <li><a href="#watchers">Watchers</a></li>
+        <li><a href="#storage">Storage</a></li>
+        <li><a href="#query">Query engine</a></li>
+        <li><a href="#server">HTTP server and API</a></li>
+        <li><a href="#ui">User interface</a></li>
+        <li><a href="#concurrency">Concurrency model</a></li>
+        <li><a href="#lifecycle">Lifecycle and system events</a></li>
+        <li><a href="#settings">Settings and files on disk</a></li>
+        <li><a href="#errors">Failure handling</a></li>
+        <li><a href="#security">Security and privacy</a></li>
+        <li><a href="#observability">Observability</a></li>
+        <li><a href="#testing">Testing strategy</a></li>
+        <li><a href="#build">Build and repository layout</a></li>
+        <li><a href="#plan">Implementation order</a></li>
+      </ol>
+    </div>
+
+    <!-- 1 -->
+    <h2 id="context">1. System context</h2>
+<pre><code>                    ┌───────────────────────────── the user's Mac ─────────────────────────────┐
+                    │                                                                            │
+   macOS services   │   NSWorkspace ─┐  Accessibility (AX) ─┐  IOKit / CGEventSource ─┐           │
+   (read only)      │   Distributed notifications ─┐        │                         │           │
+                    │                              ▼        ▼                         ▼           │
+                    │                  ┌─────────────────────────────────────────────────┐        │
+                    │                  │        ScreenWatcher.app  (one process)          │        │
+                    │                  └───────┬───────────────────────▲────────────▲────┘        │
+                    │                          │ SQLite file           │ HTTP       │ HTTP        │
+                    │                          ▼                       │ loopback   │ loopback    │
+                    │   ~/Library/Application Support/ScreenWatcher    │            │             │
+                    │                                    Browser extension     Dashboard tab     │
+                    │                                    (heartbeats)          (user's browser)  │
+                    └────────────────────────────────────────────────────────────────────────────┘
+                                         Nothing crosses this boundary. No outbound network.</code></pre>
+    <p><strong>Actors:</strong> the <em>user</em>, who views reports and changes settings. <em>macOS</em>, which is the source of all signals. The <em>browser extension</em>, an external watcher that posts heartbeats. <em>Future consumers</em>, such as the limits feature and user scripts, which read the API.</p>
+
+    <!-- 2 -->
+    <h2 id="principles">2. Design principles</h2>
+    <ol>
+      <li><strong>Do nothing when nothing changes.</strong> Every wakeup needs a cause from outside the app. No timer may fire on a fixed short interval.</li>
+      <li><strong>Timestamps come from the event, not the timer.</strong> Accuracy never depends on how quickly our code runs.</li>
+      <li><strong>Pure core, thin edges.</strong> All logic (merging, intersecting, categorizing, summarizing) lives in a pure Swift module that doesn't import AppKit and can be unit-tested. macOS APIs stay behind small adapters.</li>
+      <li><strong>One writer.</strong> Only one component writes to the database, which removes locking problems.</li>
+      <li><strong>Degrade, don't fail.</strong> A missing permission or a broken watcher reduces detail but never stops the rest of the app.</li>
+      <li><strong>Everything is inspectable.</strong> Data is plain SQLite and JSON. Logs go to the unified log. Everything the app holds can be viewed through the API.</li>
+    </ol>
+
+    <!-- 3 -->
+    <h2 id="components">3. Component overview</h2>
+<pre><code>┌────────────────────────────────── ScreenWatcher.app ───────────────────────────────────┐
+│                                                                                        │
+│  ┌──────────── Watchers (SWWatchers) ───────────┐                                      │
+│  │ WindowWatcher   AFKWatcher   MediaWatcher    │                                      │
+│  │      │  BrowserURLProbe ◀─┘ (on demand)      │                                      │
+│  └──────┼───────────┼────────────┼──────────────┘                                      │
+│         │ Heartbeat │            │                                                     │
+│         ▼           ▼            ▼                                                     │
+│  ┌──────────────── Ingest (SWCore) ─────────────┐      ┌──────── Store (SWStore) ─────┐ │
+│  │ HeartbeatMerger   (one open event / bucket)  │─────▶│ Writer  (single connection)  │ │
+│  │   merge or close+open, pulsetime rules       │ ops  │ Reader  (read-only, WAL)     │ │
+│  └──────────────▲───────────────────────────────┘      │ Migrations                   │ │
+│                 │ Heartbeat (HTTP)                     └──────────────┬───────────────┘ │
+│  ┌──────────────┴──────── Server (SWServer) ─────────────┐            │ events           │
+│  │ NWListener 127.0.0.1:5700 → Router → Handlers         │◀───────────┤                  │
+│  │ /api/0/* (AW-compatible)   /api/sw/* (summaries)      │            ▼                  │
+│  │ static /  → dashboard files                           │   ┌──── Query (SWCore) ────┐  │
+│  └───────────────────────────────────────────────────────┘◀──│ flood · intersect ·    │  │
+│                                                              │ categorize · merge ·   │  │
+│  ┌──────────── App (ScreenWatcher) ─────────────┐             │ summarize              │  │
+│  │ AppDelegate · Lifecycle · StatusItem/Popover │◀────────────└────────────────────────┘  │
+│  │ PermissionCoordinator · SettingsStore        │                                         │
+│  └──────────────────────────────────────────────┘                                         │
+└────────────────────────────────────────────────────────────────────────────────────────┘</code></pre>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Component</th><th>Responsibility</th><th>Does NOT</th></tr></thead>
+        <tbody>
+          <tr><td>Watchers</td><td>Turn macOS signals into <code>Heartbeat</code> values</td><td>Touch the database or know about HTTP</td></tr>
+          <tr><td>HeartbeatMerger</td><td>Keep one open event per bucket and decide whether each heartbeat extends it or starts a new one</td><td>Do I/O. It returns <code>StoreOp</code>s for the writer</td></tr>
+          <tr><td>Store</td><td>Persist buckets and events. Run migrations. Serve range reads</td><td>Contain business logic</td></tr>
+          <tr><td>Query</td><td>Compute reports from event lists</td><td>Do I/O. It's pure functions over arrays</td></tr>
+          <tr><td>Server</td><td>Parse HTTP, route requests, encode JSON, serve static files</td><td>Contain logic beyond adapting requests to Ingest, Store, and Query</td></tr>
+          <tr><td>App</td><td>Start and stop everything. Menu bar UI. Permissions. Settings</td><td>Compute reports itself</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 4 -->
+    <h2 id="modules">4. Modules and dependencies</h2>
+    <p>Swift Package targets. Arrows point to the module being depended on. There are no cycles, and <code>SWCore</code> depends only on Foundation.</p>
+<pre><code>            ScreenWatcher (executable, AppKit + SwiftUI)
+               │        │          │
+               ▼        ▼          ▼
+         SWWatchers  SWServer   (UI code)
+           │    │      │   │
+           │    └──┐ ┌─┘   │
+           ▼       ▼ ▼     ▼
+         SWCore ◀─ SWStore
+       (Foundation only)  (libsqlite3)</code></pre>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Target</th><th>Imports</th><th>Contents</th></tr></thead>
+        <tbody>
+          <tr><td><code>SWCore</code></td><td>Foundation</td><td>Domain types, <code>JSONValue</code>, <code>HeartbeatMerger</code>, query operators, categorizer, settings model</td></tr>
+          <tr><td><code>SWStore</code></td><td>SWCore, SQLite3</td><td><code>SQLite</code> wrapper, <code>StoreWriter</code>, <code>StoreReader</code>, migrations</td></tr>
+          <tr><td><code>SWWatchers</code></td><td>SWCore, AppKit, ApplicationServices, IOKit</td><td>Watchers, event-source adapters, AppleScript probes</td></tr>
+          <tr><td><code>SWServer</code></td><td>SWCore, SWStore, Network</td><td>HTTP/1.1 parser, router, handlers, static file serving</td></tr>
+          <tr><td><code>ScreenWatcher</code></td><td>all of the above, SwiftUI, ServiceManagement, OSLog</td><td>App entry point, lifecycle, menu bar, permissions</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 5 -->
+    <h2 id="model">5. Domain model</h2>
+<pre><code>// SWCore
+public enum JSONValue: Sendable, Hashable, Codable {
+  case null, bool(Bool), number(Double), string(String)
+  case array([JSONValue]), object([String: JSONValue])
+}
+
+public struct BucketID: Sendable, Hashable, Codable { public let raw: String }   // "sw-watcher-window_MacBook-Pro"
+
+public struct Bucket: Sendable, Codable {
+  public let id: BucketID
+  public let type: String          // "currentwindow" | "afkstatus" | "web.tab.current" | "media.nowplaying"
+  public let client: String        // "sw-watcher-window"
+  public let hostname: String
+  public let created: Date
+  public var data: [String: JSONValue]
+}
+
+public struct Event: Sendable, Codable, Equatable {
+  public var id: Int64?            // nil until persisted
+  public var timestamp: Date       // start, UTC
+  public var duration: TimeInterval
+  public var data: [String: JSONValue]
+  public var end: Date { timestamp + duration }
+}
+
+public struct Heartbeat: Sendable {
+  public let bucket: BucketID
+  public let event: Event          // usually duration 0
+  public let pulsetime: TimeInterval
+}</code></pre>
+
+    <h3>Bucket types and payloads</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Type</th><th>Data keys</th><th>Pulsetime</th></tr></thead>
+        <tbody>
+          <tr><td><code>currentwindow</code></td><td><code>app</code>, <code>bundle_id</code>, <code>title</code>, <code>url</code> (optional, from the Safari/Chrome probe)</td><td>70s</td></tr>
+          <tr><td><code>afkstatus</code></td><td><code>status</code>: <code>"afk"</code> | <code>"not-afk"</code>; <code>passive</code>: bool (video holding the display awake)</td><td><code>timeout</code> + 10s</td></tr>
+          <tr><td><code>media.nowplaying</code></td><td><code>app</code>, <code>title</code>, <code>artist</code>, <code>album</code>, <code>state</code>: <code>"playing"</code> | <code>"paused"</code></td><td>70s</td></tr>
+          <tr><td><code>web.tab.current</code></td><td>Defined by the extension: <code>url</code>, <code>title</code>, <code>audible</code>, <code>incognito</code></td><td>Sent by the extension</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Pulsetime for in-process watchers is 70s: the 60s checkpoint plus slack. This means a missed checkpoint, for example during App Nap, never splits an event.</p>
+
+    <!-- 6 -->
+    <h2 id="heartbeat">6. Heartbeat pipeline</h2>
+    <p>This is the core of the app. In-process watchers and the HTTP endpoint both send heartbeats here.</p>
+
+    <h3>6.1 Merge rule (ActivityWatch semantics)</h3>
+<pre><code>// HeartbeatMerger: pure state machine. Holds the open (last) event per bucket.
+mutating func apply(_ hb: Heartbeat) -&gt; [StoreOp] {
+  guard var last = open[hb.bucket] else {
+    open[hb.bucket] = hb.event
+    return [.insert(hb.bucket, hb.event)]                         // first event
+  }
+  let withinPulse = hb.event.timestamp &lt;= last.end + hb.pulsetime
+  let notBefore   = hb.event.timestamp &gt;= last.timestamp
+  if last.data == hb.event.data &amp;&amp; withinPulse &amp;&amp; notBefore {
+    let newEnd = max(last.end, hb.event.end)
+    last.duration = newEnd.timeIntervalSince(last.timestamp)      // extend
+    open[hb.bucket] = last
+    return [.updateDuration(hb.bucket, last)]                     // coalesced by writer
+  }
+  open[hb.bucket] = hb.event
+  return [.insert(hb.bucket, hb.event)]                           // state changed or gap
+}
+
+enum StoreOp: Sendable {
+  case insert(BucketID, Event)
+  case updateDuration(BucketID, Event)
+}</code></pre>
+
+    <h3>6.2 How event-driven watchers use it</h3>
+    <p>Watchers don't poll, so a state change is reported as <strong>two heartbeats with the same timestamp</strong>:</p>
+<pre><code>t = time of change (from the notification, or Date() at the moment it arrived)
+1. heartbeat(oldData, at: t)   → extends the open event exactly up to t
+2. heartbeat(newData, at: t)   → opens a new event at t</code></pre>
+    <p>A <strong>checkpoint</strong> runs every 60s, with 10% tolerance, and only while an open event exists. It sends <code>heartbeat(currentData, at: now)</code> to each in-process bucket, so durations on disk are never more than about 60s behind. It's the only periodic timer in the app.</p>
+
+    <h3>6.3 Write coalescing</h3>
+    <p>The <code>StoreWriter</code> keeps a small pending map keyed by event id. Several <code>updateDuration</code>s for the same event before the next flush collapse into one <code>UPDATE</code>. A flush happens when an <code>insert</code> arrives (a state change), at a checkpoint, and on sleep, lock, or quit. Each flush is one transaction.</p>
+<pre><code>Typical day, 8 h active, ~400 app or title changes:
+  inserts  ≈ 400 window + ~20 afk + ~50 media     →  ~470 rows
+  updates  ≈ 480 checkpoints × ≤3 buckets          →  ~1 400 small UPDATEs
+  disk     ≈ well under 1 MB including WAL churn</code></pre>
+
+    <!-- 7 -->
+    <h2 id="watchers">7. Watchers</h2>
+<pre><code>// SWWatchers
+public protocol Watcher: AnyObject, Sendable {
+  var bucket: Bucket { get }
+  func start(sink: HeartbeatSink) async
+  func stop() async                       // must emit a closing heartbeat
+  var status: WatcherStatus { get async } // .running, .degraded(reason), .stopped
+}
+
+public protocol HeartbeatSink: Sendable {
+  func send(_ hb: Heartbeat) async
+}</code></pre>
+    <p>Each watcher reads macOS through a <strong>source protocol</strong>, for example <code>WorkspaceEventSource</code>, <code>AXWindowSource</code>, or <code>IdleClock</code>. The real versions wrap macOS APIs. Tests use fakes that play back recorded sequences.</p>
+
+    <h3>7.1 WindowWatcher</h3>
+<pre><code>NSWorkspace.didActivateApplicationNotification
+        │  (bundle id, name, pid)
+        ▼
+  detach AXObserver from previous app ─▶ attach AXObserver to new pid
+        │                                     │ kAXFocusedWindowChangedNotification
+        │                                     │ kAXTitleChangedNotification (on focused window)
+        ▼                                     ▼
+  read focused window title (AXUIElementCopyAttributeValue, 50 ms messaging timeout)
+        │
+        ├── app is Safari/Chrome? ──▶ BrowserURLProbe (AppleScript, async, 300 ms budget)
+        ▼
+  if data != current → heartbeat(old, t), heartbeat(new, t)</code></pre>
+    <ul>
+      <li>Only <strong>one</strong> <code>AXObserver</code> exists at a time, attached to the frontmost app.</li>
+      <li><code>AXUIElementSetMessagingTimeout</code> is set to 50 ms so an app that has stopped responding can't block us.</li>
+      <li>Title changes are debounced for 300 ms, because terminals and browsers can change titles very quickly.</li>
+      <li>Excluded apps are still recorded with their <code>app</code> name, but with <code>title</code> and <code>url</code> set to <code>""</code>.</li>
+      <li>Without Accessibility permission, the watcher runs in <em>degraded</em> mode: app only, <code>title</code> = <code>""</code>.</li>
+    </ul>
+
+    <h3>7.2 AFKWatcher</h3>
+<pre><code>state NOT_AFK:
+  idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, kCGAnyInputEventType)
+  if idle ≥ timeout:
+      if displaySleepAssertionHeld() → stay NOT_AFK, passive = true, re-check in 30 s
+      else → transition to AFK at (now − idle)        // backdated to last input
+  else → schedule next check in (timeout − idle) s     // ~1 wakeup per 3 min when active
+
+state AFK:
+  check every 2 s (leeway 0.5 s); if idle &lt; 2 → NOT_AFK at (now − idle)
+
+overrides (immediate):
+  screen locked / willSleep / screensDidSleep → AFK at t
+  screen unlocked / didWake                    → re-evaluate</code></pre>
+    <p>The AFK start time is <strong>backdated</strong> to the last input. Without this, every break would count an extra 3 minutes of activity.</p>
+
+    <h3>7.3 MediaWatcher</h3>
+    <ul>
+      <li>Subscribes to <code>com.apple.Music.playerInfo</code> and <code>com.spotify.client.PlaybackStateChanged</code> through <code>DistributedNotificationCenter</code>. Their <code>userInfo</code> includes the title, artist, album, and player state, so no AppleScript call is needed.</li>
+      <li>Emits heartbeats while playing. On pause or stop, it closes the event and doesn't open a new one.</li>
+    </ul>
+
+    <h3>7.4 BrowserURLProbe</h3>
+    <ul>
+      <li>Runs <code>NSAppleScript</code> on demand only (see 7.1), on a background queue, with one request at a time per browser. If the result arrives after the user has already switched apps, it's discarded.</li>
+      <li>Scripts: Safari <code>URL of front document</code>, Chrome-family <code>URL of active tab of front window</code>. Private and incognito windows are detected and skipped.</li>
+      <li>Requires Automation permission for each browser. If denied, <code>url</code> is omitted.</li>
+    </ul>
+
+    <!-- 8 -->
+    <h2 id="storage">8. Storage</h2>
+    <h3>8.1 Schema (migration v1)</h3>
+<pre><code>PRAGMA journal_mode = WAL;
+PRAGMA synchronous  = NORMAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE buckets (
+  id        TEXT PRIMARY KEY,
+  type      TEXT NOT NULL,
+  client    TEXT NOT NULL,
+  hostname  TEXT NOT NULL,
+  created   INTEGER NOT NULL,          -- unix ms UTC
+  data      TEXT NOT NULL DEFAULT '{}' -- JSON
+);
+
+CREATE TABLE events (
+  id        INTEGER PRIMARY KEY,
+  bucket_id TEXT    NOT NULL REFERENCES buckets(id) ON DELETE CASCADE,
+  start_ms  INTEGER NOT NULL,          -- unix ms UTC
+  end_ms    INTEGER NOT NULL,          -- start_ms + duration; stored for range queries
+  data      TEXT    NOT NULL           -- JSON, keys sorted (canonical form)
+);
+CREATE INDEX events_bucket_start ON events(bucket_id, start_ms);
+CREATE INDEX events_bucket_end   ON events(bucket_id, end_ms);
+
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);   -- schema_version, etc.</code></pre>
+    <ul>
+      <li><code>end_ms</code> is stored alongside <code>start_ms</code> so a range query (<code>end_ms &gt; :start AND start_ms &lt; :end</code>) uses an index and returns events that overlap the range edges.</li>
+      <li>JSON data is stored in <strong>canonical form</strong> (keys sorted, no extra whitespace). Comparing data in the merger is then a cheap equality check.</li>
+      <li>Migrations are numbered SQL scripts compiled into the binary and applied in one transaction at launch. The <code>meta.schema_version</code> row tracks progress.</li>
+    </ul>
+
+    <h3>8.2 Connections</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Connection</th><th>Owner</th><th>Mode</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td>Writer</td><td><code>StoreWriter</code> actor</td><td>read-write</td><td>Inserts and updates from the merger, bucket create and delete, retention cleanup</td></tr>
+          <tr><td>Reader</td><td><code>StoreReader</code> actor</td><td><code>SQLITE_OPEN_READONLY</code></td><td>API reads and query input. WAL lets reads run alongside the writer</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Prepared statements are cached per connection. Reads stream rows into <code>[Event]</code> without intermediate objects.</p>
+
+    <h3>8.3 Retention</h3>
+    <p>If <code>retention_days</code> is set (off by default), a cleanup runs once a day as part of the first checkpoint after local midnight. It does <code>DELETE FROM events WHERE end_ms &lt; :cutoff</code> in batches of 5,000, followed by <code>PRAGMA incremental_vacuum</code>.</p>
+
+    <!-- 9 -->
+    <h2 id="query">9. Query engine</h2>
+    <p>The query engine is a set of pure functions over <code>[Event]</code>, modeled on ActivityWatch's query operators. The dashboard's main view uses this pipeline:</p>
+<pre><code>window   = reader.events(windowBucket, range)
+afk      = reader.events(afkBucket, range)
+media    = reader.events(mediaBucket, range)
+
+active   = filter(afk) { $0.data["status"] == "not-afk" }
+window   = flood(window, gap: 5)                  // fill tiny gaps between adjacent events
+window   = intersectPeriods(window, with: active) // only time at the keyboard (or passive video)
+window   = categorize(window, rules)              // adds data["$category"] = ["Work","Programming"]
+summary  = Summary(
+  total:      sumDurations(window),
+  byApp:      mergeByKeys(window, ["app"]).sortedByDuration(),
+  byTitle:    mergeByKeys(window, ["app","title"]).top(50),
+  byDomain:   mergeByKeys(window.map(domainOf), ["$domain"]).top(50),
+  byCategory: categoryTree(window),
+  byHour:     histogram(window, bin: .hour),
+  media:      mergeByKeys(media.filter(playing), ["artist","title"]).top(20))</code></pre>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Operator</th><th>Behavior</th><th>Complexity</th></tr></thead>
+        <tbody>
+          <tr><td><code>flood(gap:)</code></td><td>Extends each event to the start of the next one when the gap is no more than <code>gap</code> seconds</td><td>O(n)</td></tr>
+          <tr><td><code>intersectPeriods</code></td><td>Clips events to the union of the given periods (both lists sorted)</td><td>O(n + m), two pointers</td></tr>
+          <tr><td><code>categorize</code></td><td>Matches the first, most specific rule (regex on <code>app</code>, <code>title</code>, <code>url</code>). Precompiled regexes, results cached per distinct data</td><td>O(n · r) worst case, O(n) with cache</td></tr>
+          <tr><td><code>mergeByKeys</code></td><td>Groups by the given keys and sums durations</td><td>O(n) hash</td></tr>
+          <tr><td><code>histogram</code></td><td>Splits events across time bins in local time</td><td>O(n + bins)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li><strong>Day boundaries</strong> use local time with a configurable <code>day_start</code> (default 04:00, as in ActivityWatch), so late-night sessions count toward the previous day.</li>
+      <li><strong>Caching:</strong> summaries for closed days are cached in memory (LRU, 31 entries). Today's summary is recomputed per request. One day is about 500 events, which takes much less than 1 ms.</li>
+      <li>Categories are applied <strong>at query time</strong>, so editing a rule immediately re-categorizes all history.</li>
+      <li>v1 doesn't interpret ActivityWatch's text query language. The typed <code>/api/sw/*</code> endpoints cover the dashboard. An interpreter for <code>/api/0/query</code> is planned for M6 and will be built on these same operators.</li>
+    </ul>
+
+    <!-- 10 -->
+    <h2 id="server">10. HTTP server and API</h2>
+    <h3>10.1 Server internals</h3>
+<pre><code>NWListener(.tcp, port 5700, requiredLocalEndpoint 127.0.0.1)   queue: .utility
+  └─ per connection: HTTPParser (HTTP/1.1, keep-alive, max header 16 KB, max body 1 MB)
+        └─ Router (method + path pattern) ─▶ Handler(Request) async throws -&gt; Response
+              └─ JSON via JSONEncoder (.iso8601 with fractional seconds)</code></pre>
+    <ul>
+      <li>Supports keep-alive and Content-Length bodies only. No chunked uploads, TLS, or HTTP/2, since none are needed on loopback.</li>
+      <li>Idle connections close after 30s. At most 32 connections at once.</li>
+      <li>Static files are compiled into the bundle (<code>Resources/web</code>). They're served with an <code>ETag</code> and <code>Cache-Control: max-age=31536000, immutable</code> for hashed assets.</li>
+    </ul>
+
+    <h3>10.2 Endpoints</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Method and path</th><th>Purpose</th><th>Needed by</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET /api/0/info</code></td><td>Hostname, version, <code>"testing": false</code></td><td>Extension, dashboard</td></tr>
+          <tr><td><code>GET /api/0/buckets/</code></td><td>Map of buckets</td><td>Extension, dashboard</td></tr>
+          <tr><td><code>GET /api/0/buckets/{id}</code></td><td>Bucket metadata</td><td>Extension</td></tr>
+          <tr><td><code>POST /api/0/buckets/{id}</code></td><td>Create bucket (idempotent, returns 304 if it exists)</td><td>Extension</td></tr>
+          <tr><td><code>DELETE /api/0/buckets/{id}?force=1</code></td><td>Delete bucket and its events</td><td>Dashboard</td></tr>
+          <tr><td><code>GET /api/0/buckets/{id}/events?start&amp;end&amp;limit</code></td><td>Raw events, newest first</td><td>Dashboard, scripts</td></tr>
+          <tr><td><code>POST /api/0/buckets/{id}/events</code></td><td>Insert events directly</td><td>Scripts</td></tr>
+          <tr><td><code>POST /api/0/buckets/{id}/heartbeat?pulsetime=N</code></td><td>Heartbeat into the merger</td><td><strong>Extension</strong></td></tr>
+          <tr><td><code>GET /api/0/export</code></td><td>Full JSON export (ActivityWatch format)</td><td>Dashboard</td></tr>
+          <tr><td><code>GET /api/sw/summary?start&amp;end</code></td><td>The <code>Summary</code> from section 9</td><td>Dashboard, popover</td></tr>
+          <tr><td><code>GET /api/sw/timeline?start&amp;end</code></td><td>Events per bucket, clipped to the range, for the timeline view</td><td>Dashboard</td></tr>
+          <tr><td><code>GET /api/sw/current</code></td><td>Open event of each bucket plus each watcher's status (for "what's being recorded")</td><td>Dashboard, popover</td></tr>
+          <tr><td><code>GET/PUT /api/sw/settings</code></td><td>Read and update settings</td><td>Dashboard</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Errors use the same JSON body everywhere: <code>{"error": "message"}</code>, with status 400, 404, 409, 413, or 500.</p>
+
+    <!-- 11 -->
+    <h2 id="ui">11. User interface</h2>
+    <h3>11.1 Menu bar (native)</h3>
+    <ul>
+      <li>An <code>NSStatusItem</code> with a template icon. Optionally, today's active time is shown next to it as text, updated by the checkpoint and never more often than once a minute.</li>
+      <li>Clicking opens an <code>NSPopover</code> hosting SwiftUI: today's total, the top 5 apps, current recording, watcher status and permission warnings, Pause (15 min, 1 h, until tomorrow), Open dashboard, and Quit.</li>
+      <li>The popover's hosting controller is <strong>created when opened and released when closed</strong>, so it uses no memory in between. It reads data through the in-process query API, not HTTP.</li>
+    </ul>
+
+    <h3>11.2 Dashboard (web)</h3>
+<pre><code>apps/webui (Svelte 5 + Vite + TypeScript)
+  src/lib/api.ts          typed client for /api/sw/* and /api/0/*
+  src/lib/time.ts         day ranges with day_start, formatting
+  src/lib/charts/         Bar.svelte · Timeline.svelte (canvas) · Sunburst.svelte (SVG) · Hours.svelte
+  src/routes/
+    Activity.svelte       day / week / month summary (home)
+    Timeline.svelte       one row per bucket, zoom and pan
+    Buckets.svelte        raw events, delete, export
+    Settings.svelte       categories, AFK timeout, exclusions, retention
+  build → dist/ (hashed assets) → copied into ScreenWatcher.app/Contents/Resources/web</code></pre>
+    <ul>
+      <li>No state library and no CSS framework. Each view gets its data on mount. Today's view refreshes every 60s, but only while the tab is visible (<code>visibilitychange</code>).</li>
+      <li>The timeline uses canvas so that a week of events at second resolution stays smooth.</li>
+      <li>Light and dark themes follow <code>prefers-color-scheme</code>.</li>
+    </ul>
+
+    <!-- 12 -->
+    <h2 id="concurrency">12. Concurrency model</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Executor</th><th>QoS</th><th>Runs</th></tr></thead>
+        <tbody>
+          <tr><td><code>@MainActor</code> (main run loop)</td><td>user-interactive (system)</td><td>NSWorkspace and distributed notifications, <code>AXObserver</code> callbacks, the status item and popover. <strong>Rule: no more than ~1 ms of work, then hand off.</strong></td></tr>
+          <tr><td><code>IngestActor</code> (owns <code>HeartbeatMerger</code>)</td><td>.utility</td><td>All heartbeats, from watchers and HTTP, are handled here one at a time</td></tr>
+          <tr><td><code>StoreWriter</code> actor</td><td>.utility</td><td>The single SQLite writer</td></tr>
+          <tr><td><code>StoreReader</code> actor</td><td>.utility</td><td>Reads and query computation</td></tr>
+          <tr><td>Server <code>DispatchQueue</code></td><td>.utility</td><td><code>NWListener</code> and connection I/O, then hands off to async handlers</td></tr>
+          <tr><td>Probe queue</td><td>.background</td><td>AppleScript calls (they block, so they're kept off every other queue)</td></tr>
+        </tbody>
+      </table>
+    </div>
+<pre><code>main (AX/NSWorkspace callback)
+   │  capture t = Date(), read title (≤50 ms timeout)
+   └─▶ IngestActor.send(heartbeats)          // async hop, main returns immediately
+          └─▶ HeartbeatMerger.apply → [StoreOp]
+                 └─▶ StoreWriter.enqueue(ops) → flush (one transaction)</code></pre>
+    <p>The project builds with Swift 6 strict concurrency (<code>-strict-concurrency=complete</code>). Every type that crosses an actor boundary is <code>Sendable</code>.</p>
+
+    <!-- 13 -->
+    <h2 id="lifecycle">13. Lifecycle and system events</h2>
+    <h3>13.1 App state machine</h3>
+<pre><code>          launch
+            │
+            ▼
+   ┌──── Starting ────┐   load settings → open DB + migrate → start server
+   │                  │   → check permissions → start watchers
+   │  DB open fails ──┼──▶ Failed (menu bar shows error, retry button)
+   └────────┬─────────┘
+            ▼
+        ┌─ Running ◀──────────── resume ──────────────┐
+        │     │                                        │
+        │     ├── pause(duration) ──▶ Paused ──────────┘  (timer or user ends pause)
+        │     │
+        │     ├── willSleep / screensDidSleep / lock ──▶ Suspended
+        │     │        (watchers close events at t, writer flushes)
+        │     │◀── didWake / unlock ─── (re-read frontmost app, AFK re-evaluated)
+        │     │
+        └─────┴── quit / SIGTERM ──▶ Stopping: watchers.stop() → flush → close DB → exit</code></pre>
+
+    <h3>13.2 Handling system events</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>System event</th><th>Handling</th></tr></thead>
+        <tbody>
+          <tr><td>Sleep (<code>willSleep</code>)</td><td>Close all open events at <code>t</code> and flush synchronously, within the time macOS allows before sleeping</td></tr>
+          <tr><td>Wake (<code>didWake</code>)</td><td>Open new events from the current state. The gap while asleep is never counted</td></tr>
+          <tr><td>Clock change (<code>NSSystemClockDidChange</code>)</td><td>Close open events at the last known good time, then reopen</td></tr>
+          <tr><td>Fast user switching (<code>sessionDidResignActive</code>)</td><td>Treat as lock (AFK) and stop recording until the session is active again</td></tr>
+          <tr><td>Crash or <code>kill -9</code></td><td>Nothing to recover: rows on disk are always consistent and at most ~60s behind. On restart, new events start</td></tr>
+          <tr><td>Permission granted while running</td><td><code>PermissionCoordinator</code> checks again on app activation and wake, then restarts the affected watcher in full mode</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>13.3 First run</h3>
+    <ol>
+      <li>Welcome popover: what is recorded, what isn't, and where the data lives.</li>
+      <li>Ask for Accessibility (<code>AXIsProcessTrustedWithOptions</code> with prompt). The app works without it.</li>
+      <li>Automation prompts are deferred until the user first switches to a supported browser, so each prompt has context.</li>
+      <li>Register the login item (<code>SMAppService.mainApp.register()</code>), with a toggle in Settings.</li>
+    </ol>
+
+    <!-- 14 -->
+    <h2 id="settings">14. Settings and files on disk</h2>
+<pre><code>~/Library/Application Support/ScreenWatcher/      (0700)
+  activity.sqlite        (0600)   + -wal, -shm
+  settings.json          (0600)
+
+settings.json
+{
+  "version": 1,
+  "afk_timeout_seconds": 180,
+  "day_start": "04:00",
+  "retention_days": null,
+  "strip_url_query": true,
+  "exclude": { "bundle_ids": ["com.1password.1password", "com.apple.keychainaccess"], "domains": [] },
+  "categories": [
+    { "name": ["Work", "Programming"], "rule": { "regex": "Xcode|Code|Terminal|iTerm", "field": "app" } },
+    { "name": ["Media", "Video"],      "rule": { "regex": "YouTube|Netflix|IINA", "field": "any" } }
+  ],
+  "server": { "port": 5700 }
+}</code></pre>
+    <ul>
+      <li>Settings are loaded at launch and saved atomically (write a temp file, then rename). Changes made through the API or UI take effect immediately, with no restart.</li>
+      <li>Invalid or unknown settings fall back to defaults with a log warning. Settings never stop the app from starting.</li>
+    </ul>
+
+    <!-- 15 -->
+    <h2 id="errors">15. Failure handling</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Failure</th><th>Behavior</th></tr></thead>
+        <tbody>
+          <tr><td>DB write fails (disk full, I/O)</td><td>Keep store ops in an in-memory ring buffer (max 10,000) and retry with backoff (1s → 60s). Show a warning in the menu bar. Drop the oldest ops if the buffer fills</td></tr>
+          <tr><td>DB corrupt at open</td><td>Rename the file to <code>activity.corrupt-&lt;ts&gt;.sqlite</code>, create a fresh DB, notify the user. Never delete user data</td></tr>
+          <tr><td>Port 5700 in use</td><td>Try 5701–5709, save the chosen port, show it in the popover. Tracking continues regardless</td></tr>
+          <tr><td>App hangs on an AX call</td><td>The 50 ms messaging timeout returns an error. Record the app without a title for that change</td></tr>
+          <tr><td>AppleScript slow or denied</td><td>300 ms budget, then drop the result. On denial, stop probing that browser until permission changes</td></tr>
+          <tr><td>Bad heartbeat over HTTP</td><td>Return 400 and change nothing</td></tr>
+          <tr><td>Watcher throws</td><td>Log it, mark it <code>degraded</code>, restart it after 5s, 30s, then 5 min. The other watchers are unaffected</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 16 -->
+    <h2 id="security">16. Security and privacy</h2>
+    <ul>
+      <li><strong>Network:</strong> listens on <code>127.0.0.1</code> only and makes no outbound connections. The hardened runtime is on, with no unnecessary entitlements.</li>
+      <li><strong>DNS rebinding:</strong> requests whose <code>Host</code> header isn't <code>127.0.0.1:&lt;port&gt;</code> or <code>localhost:&lt;port&gt;</code> are rejected.</li>
+      <li><strong>CORS:</strong> only our own origin and <code>chrome-extension://</code> / <code>moz-extension://</code> origins listed in settings are allowed. Other web pages can't read the API from a browser.</li>
+      <li><strong>Local processes:</strong> as in ActivityWatch, any process running as the user can call the API. That's the same trust level as reading the DB file directly. An optional API token for write endpoints is planned for later.</li>
+      <li><strong>Data minimization:</strong> exclusions are applied <em>before</em> data reaches the merger, so excluded titles and URLs never touch disk. URL query strings and fragments are removed when <code>strip_url_query</code> is on.</li>
+      <li><strong>Logs:</strong> titles and URLs are logged only as <code>%{private}</code>.</li>
+    </ul>
+
+    <!-- 17 -->
+    <h2 id="observability">17. Observability</h2>
+    <ul>
+      <li><code>Logger(subsystem: "com.limits.screenwatcher", category: …)</code> with categories <code>app</code>, <code>watcher.window</code>, <code>watcher.afk</code>, <code>watcher.media</code>, <code>ingest</code>, <code>store</code>, <code>server</code>.</li>
+      <li><code>os_signpost</code> intervals around launch, flush, summary query, and AX reads, visible in Instruments.</li>
+      <li><code>GET /api/sw/current</code> and the popover show each watcher's status and last heartbeat time, so it's easy to see whether tracking is working.</li>
+      <li>A debug-only counter page (<code>/api/sw/debug/stats</code>, compiled into debug builds only) shows wakeups, flushes, and ops.</li>
+    </ul>
+
+    <!-- 18 -->
+    <h2 id="testing">18. Testing strategy</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Level</th><th>What</th><th>How</th></tr></thead>
+        <tbody>
+          <tr><td>Unit (SWCore)</td><td>Merger rules, flood, intersect, categorize, histograms, day boundaries (including DST), canonical JSON</td><td>Swift Testing, table-driven. Property tests: merging never produces overlapping events in one bucket</td></tr>
+          <tr><td>Store</td><td>Migrations, writer coalescing, range reads at range edges, corruption handling</td><td>Temp DB per test</td></tr>
+          <tr><td>Watchers</td><td>State transitions from recorded event sequences</td><td>Fake sources (<code>WorkspaceEventSource</code>, <code>IdleClock</code>, …) and a virtual clock</td></tr>
+          <tr><td>Server / contract</td><td>ActivityWatch API compatibility</td><td>HTTP tests based on <code>aw-client</code>'s expectations. Smoke test with the real <code>aw-watcher-web</code> extension</td></tr>
+          <tr><td>Web UI</td><td>Rendering and API client</td><td>Vitest and a Playwright smoke test against a fixture server</td></tr>
+          <tr><td>Performance</td><td>Every row of the ADR 0001 budget</td><td>Scripted 12-hour soak on an M2 or M3: <code>powermetrics</code>, <code>footprint</code>, DB growth. Query benchmark on a synthetic year of data</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 19 -->
+    <h2 id="build">19. Build and repository layout</h2>
+<pre><code>limits/
+├── apps/
+│   ├── macos/
+│   │   ├── Package.swift                 # SWCore, SWStore, SWWatchers, SWServer + tests
+│   │   ├── Sources/
+│   │   │   ├── SWCore/       Model/ Ingest/ Query/ Settings/
+│   │   │   ├── SWStore/      SQLite.swift  StoreWriter.swift  StoreReader.swift  Migrations/
+│   │   │   ├── SWWatchers/   Window/ AFK/ Media/ Browser/ Sources/
+│   │   │   ├── SWServer/     HTTP/ Router.swift  Handlers/
+│   │   │   └── ScreenWatcher/  App.swift  Lifecycle.swift  MenuBar/  Permissions/
+│   │   ├── Tests/            SWCoreTests/ SWStoreTests/ SWWatchersTests/ SWServerTests/
+│   │   └── ScreenWatcher.xcodeproj       # app bundle, signing, Info.plist, entitlements
+│   └── webui/                            # Svelte 5 + Vite
+├── scripts/
+│   ├── build-release.sh                  # webui build → xcodebuild (arm64) → sign → notarize → DMG
+│   └── perf-soak.sh                      # budget measurement
+└── docs/</code></pre>
+    <ul>
+      <li><strong>Info.plist:</strong> <code>LSUIElement = YES</code>, <code>NSAppleEventsUsageDescription</code>, <code>LSMinimumSystemVersion = 14.0</code>, bundle id <code>com.limits.screenwatcher</code>.</li>
+      <li><strong>Release:</strong> <code>ARCHS = arm64</code>, <code>-O -wmo</code>, dead stripping, hardened runtime, Developer ID signing, notarization through <code>notarytool</code>.</li>
+      <li><strong>CI:</strong> runs <code>swift test</code> for the packages on a macOS arm64 runner, the web UI tests, and a bundle size check (fails above 10 MB).</li>
+    </ul>
+
+    <!-- 20 -->
+    <h2 id="plan">20. Implementation order</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Step</th><th>Build</th><th>Verified by</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><code>SWCore</code>: model, <code>JSONValue</code>, <code>HeartbeatMerger</code></td><td>Unit tests for every merge rule</td></tr>
+          <tr><td>2</td><td><code>SWStore</code>: SQLite wrapper, migration v1, writer and reader</td><td>Store tests, coalescing test</td></tr>
+          <tr><td>3</td><td>WindowWatcher + AFKWatcher, IngestActor, minimal app with no UI</td><td>Run for a day and inspect the DB with <code>sqlite3</code></td></tr>
+          <tr><td>4</td><td>Query operators + <code>Summary</code></td><td>Unit tests, benchmark on a synthetic year</td></tr>
+          <tr><td>5</td><td><code>SWServer</code>: HTTP, <code>/api/0</code> core, <code>/api/sw/summary</code></td><td>Contract tests, aw-watcher-web connects</td></tr>
+          <tr><td>6</td><td>Menu bar popover, lifecycle (pause, sleep, lock), permissions, login item</td><td>Manual checklist, 12-hour soak against the budget</td></tr>
+          <tr><td>7</td><td>Web dashboard: Activity, then Timeline, Buckets, Settings</td><td>Playwright smoke test</td></tr>
+          <tr><td>8</td><td>MediaWatcher, BrowserURLProbe, passive video, categories UI</td><td>Manual scenarios: Spotify, Music, YouTube, Netflix</td></tr>
+          <tr><td>9</td><td>Signing, notarization, DMG, export</td><td>Clean install on a fresh Mac</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <strong>Out of scope for this design:</strong> importing ActivityWatch history, multi-device sync,
+      ActivityWatch's text query language (planned later on top of section 9), and the limits feature itself.
+      The limits feature will read data through <code>/api/sw/summary</code> or the in-process query API.
+    </div>
+  </main>
+</body>
+</html>
