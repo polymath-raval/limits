@@ -1,0 +1,187 @@
+"""Core simulation: a lump-sum portfolio of indices, rebalanced only when drift
+exceeds an absolute tolerance band, with a flat tax on realized gains.
+
+Mechanics
+---------
+* The portfolio holds *units* of each index (bought at the index level), so it
+  grows exactly with the index between trades. With TRI data, dividends are
+  reinvested inside the index.
+* Cost basis is tracked per asset with the *average cost* method. Selling X
+  rupees of an asset realizes ``X * (1 - basis / market_value)`` of gain.
+* On each check date, if any asset's weight differs from its target by more
+  than ``band`` (absolute, e.g. 0.10 = 10 percentage points), the whole
+  portfolio is reset to the target weights.
+* Tax = ``tax_rate * max(0, net realized gain)`` for that rebalance. Losses in
+  one asset offset gains in another within the same rebalance; there is no
+  carry-forward. Tax and trading costs are paid out of the portfolio, so the
+  post-trade portfolio is smaller and sits exactly on target weights.
+* At the end, a *liquidation value* is also reported: what you'd keep after
+  selling everything and paying the same flat tax on all unrealized gains.
+  This keeps the comparison with buy-and-hold fair (buy-and-hold defers tax,
+  it doesn't avoid it).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal
+
+import numpy as np
+import pandas as pd
+
+CheckFreq = Literal["daily", "weekly", "monthly"]
+
+
+@dataclass(frozen=True)
+class SimConfig:
+    weights: tuple[float, ...]
+    band: float | None = 0.10          # absolute drift tolerance; None = never rebalance
+    tax_rate: float = 0.125            # flat tax on net realized gains per rebalance
+    initial: float = 100_000.0
+    cost_rate: float = 0.0             # trading cost as fraction of traded value (both sides)
+    check: CheckFreq = "daily"         # how often drift is checked
+    calendar: Literal["annual"] | None = None  # rebalance every year regardless of drift
+    label: str = ""
+
+    def __post_init__(self):
+        w = np.asarray(self.weights, dtype=float)
+        if (w < 0).any() or not np.isclose(w.sum(), 1.0, atol=1e-6):
+            raise ValueError(f"weights must be non-negative and sum to 1, got {self.weights}")
+        if self.band is not None and self.band <= 0:
+            raise ValueError("band must be positive or None")
+        if not 0 <= self.tax_rate < 1:
+            raise ValueError("tax_rate must be in [0, 1)")
+
+
+@dataclass
+class RebalanceEvent:
+    date: pd.Timestamp
+    value_before: float
+    weights_before: np.ndarray
+    trades: np.ndarray          # +buy / -sell, rupees
+    realized_gain: float
+    tax: float
+    cost: float
+    trigger: str
+
+
+@dataclass
+class SimResult:
+    config: SimConfig
+    assets: list[str]
+    values: pd.Series                   # portfolio value per date
+    weights: pd.DataFrame               # weight of each asset per date (pre-trade)
+    events: list[RebalanceEvent] = field(default_factory=list)
+    final_basis: np.ndarray | None = None
+
+    @property
+    def total_tax(self) -> float:
+        return float(sum(e.tax for e in self.events))
+
+    @property
+    def total_cost(self) -> float:
+        return float(sum(e.cost for e in self.events))
+
+    @property
+    def final_value(self) -> float:
+        return float(self.values.iloc[-1])
+
+    @property
+    def liquidation_value(self) -> float:
+        """Final value after selling everything and paying tax on unrealized gains."""
+        unrealized = self.final_value - float(self.final_basis.sum())
+        return self.final_value - self.config.tax_rate * max(0.0, unrealized)
+
+
+def _check_mask(index: pd.DatetimeIndex, freq: CheckFreq) -> np.ndarray:
+    """True on the last trading day of each period (or every day)."""
+    if freq == "daily":
+        return np.ones(len(index), dtype=bool)
+    key = index.to_period("W" if freq == "weekly" else "M")
+    s = pd.Series(key, index=index)
+    return (s != s.shift(-1)).to_numpy()
+
+
+def _rebalance(values: np.ndarray, basis: np.ndarray, target: np.ndarray,
+               tax_rate: float, cost_rate: float):
+    """Return (new_values, new_basis, trades, realized_gain, tax, cost).
+
+    Solves the fixed point: post-trade total = pre-trade total - tax - cost,
+    where tax and cost themselves depend on the trades.
+    """
+    total = values.sum()
+    gain_frac = np.where(values > 0, 1.0 - basis / np.where(values > 0, values, 1.0), 0.0)
+    leak = 0.0
+    for _ in range(50):
+        new_values = target * (total - leak)
+        trades = new_values - values
+        sells = np.clip(-trades, 0, None)
+        realized = float((sells * gain_frac).sum())
+        tax = tax_rate * max(0.0, realized)
+        cost = cost_rate * float(np.abs(trades).sum())
+        new_leak = tax + cost
+        if abs(new_leak - leak) < 1e-9:
+            break
+        leak = new_leak
+    leak = tax + cost
+    new_values = target * (total - leak)
+    trades = new_values - values
+    sells = np.clip(-trades, 0, None)
+    buys = np.clip(trades, 0, None)
+    # average-cost basis: selling a fraction f of a holding removes f of its basis
+    sell_frac = np.where(values > 0, sells / np.where(values > 0, values, 1.0), 0.0)
+    new_basis = basis * (1 - sell_frac) + buys
+    return new_values, new_basis, trades, realized, tax, cost
+
+
+def simulate(prices: pd.DataFrame, cfg: SimConfig) -> SimResult:
+    """Run one strategy over ``prices`` (DatetimeIndex x assets, index levels)."""
+    if prices.shape[1] != len(cfg.weights):
+        raise ValueError(f"{prices.shape[1]} price columns but {len(cfg.weights)} weights")
+    px = prices.to_numpy(dtype=float)
+    if np.isnan(px).any() or (px <= 0).any():
+        raise ValueError("prices must be positive and contain no gaps")
+    idx = prices.index
+    target = np.asarray(cfg.weights, dtype=float)
+
+    values = target * cfg.initial
+    basis = values.copy()
+    units = values / px[0]
+
+    check = _check_mask(idx, cfg.check)
+    years = idx.year.to_numpy()
+
+    out_val = np.empty(len(idx))
+    out_w = np.empty((len(idx), len(target)))
+    events: list[RebalanceEvent] = []
+
+    for t in range(len(idx)):
+        values = units * px[t]
+        total = values.sum()
+        w = values / total
+        out_w[t] = w
+
+        trigger = None
+        if t > 0:
+            if cfg.calendar == "annual" and years[t] != years[t - 1]:
+                trigger = "annual"
+            elif cfg.band is not None and check[t] and np.abs(w - target).max() > cfg.band + 1e-12:
+                i = int(np.abs(w - target).argmax())
+                trigger = f"{prices.columns[i]} at {w[i]:.1%} (target {target[i]:.0%})"
+
+        if trigger:
+            new_values, basis, trades, realized, tax, cost = _rebalance(
+                values, basis, target, cfg.tax_rate, cfg.cost_rate)
+            events.append(RebalanceEvent(idx[t], float(total), w.copy(), trades,
+                                         realized, tax, cost, trigger))
+            units = new_values / px[t]
+            total = new_values.sum()
+        out_val[t] = total
+
+    return SimResult(
+        config=cfg,
+        assets=list(prices.columns),
+        values=pd.Series(out_val, index=idx, name=cfg.label or "portfolio"),
+        weights=pd.DataFrame(out_w, index=idx, columns=prices.columns),
+        events=events,
+        final_basis=basis,
+    )

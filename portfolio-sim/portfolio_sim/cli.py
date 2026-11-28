@@ -1,0 +1,115 @@
+"""Command line entry point.
+
+    python -m portfolio_sim --demo
+    python -m portfolio_sim --large "data/nifty100_*.csv" --mid "data/midcap150_*.csv" \
+        --small "data/smallcap250_*.csv" --weights 33.3,33.3,33.4 --band 10 --tax 12.5
+"""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import pandas as pd
+
+from .data import load_prices
+from .engine import SimConfig, simulate
+from .metrics import summarize
+from .report import build_report
+from .synthetic import synthetic_prices
+
+DEFAULT_NAMES = ["Nifty 100", "Nifty Midcap 150", "Nifty Smallcap 250"]
+BANDS = [None, 0.05, 0.10, 0.15, 0.20, 0.25]
+
+
+def parse_weights(s: str) -> tuple[float, ...]:
+    w = [float(x) for x in s.split(",")]
+    tot = sum(w)
+    return tuple(x / tot for x in w)
+
+
+def comparison(prices: pd.DataFrame, base: SimConfig) -> pd.DataFrame:
+    rows = []
+    for b in BANDS:
+        label = "Buy & hold" if b is None else f"Band ±{b * 100:.0f} pts"
+        rows.append(summarize(simulate(prices, SimConfig(**{**base.__dict__, "band": b, "label": label}))))
+    rows.append(summarize(simulate(prices, SimConfig(**{**base.__dict__, "band": None,
+                                                         "calendar": "annual", "label": "Every year"}))))
+    for i, name in enumerate(prices.columns):
+        w = tuple(1.0 if j == i else 0.0 for j in range(prices.shape[1]))
+        rows.append(summarize(simulate(prices, SimConfig(**{**base.__dict__, "weights": w, "band": None,
+                                                             "label": f"100% {name}"}))))
+    return pd.DataFrame(rows).set_index("strategy")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="portfolio_sim", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--large", help="CSV path/glob for the large-cap index")
+    p.add_argument("--mid", help="CSV path/glob for the mid-cap index")
+    p.add_argument("--small", help="CSV path/glob for the small-cap index")
+    p.add_argument("--names", default=",".join(DEFAULT_NAMES), help="display names, comma separated")
+    p.add_argument("--demo", action="store_true", help="use synthetic data (pipeline check only)")
+    p.add_argument("--weights", default="1,1,1", help="target weights, e.g. 33,33,34 or 50,30,20")
+    p.add_argument("--band", type=float, default=10, help="drift tolerance in percentage points; 0 = never")
+    p.add_argument("--tax", type=float, default=12.5, help="flat tax %% on net realized gains")
+    p.add_argument("--cost", type=float, default=0.0, help="trading cost in basis points of traded value")
+    p.add_argument("--initial", type=float, default=100_000)
+    p.add_argument("--check", choices=["daily", "weekly", "monthly"], default="daily")
+    p.add_argument("--start")
+    p.add_argument("--end")
+    p.add_argument("--out", default="reports", help="output directory")
+    a = p.parse_args(argv)
+
+    names = [n.strip() for n in a.names.split(",")]
+    warning = None
+    if a.demo:
+        prices = synthetic_prices()
+        source = "synthetic random-walk data"
+        warning = ("Demo mode: these are randomly generated index paths, not real market data. "
+                   "Results say nothing about how Nifty indices actually performed.")
+    else:
+        if not (a.large and a.mid and a.small):
+            p.error("pass --large, --mid and --small CSVs (see data/README.md), or --demo")
+        prices = load_prices(dict(zip(names, [a.large, a.mid, a.small])), a.start, a.end)
+        source = "niftyindices.com Total Return Index history"
+    if a.demo and (a.start or a.end):
+        prices = prices.loc[a.start:a.end]
+
+    cfg = SimConfig(weights=parse_weights(a.weights), band=a.band / 100 if a.band > 0 else None,
+                    tax_rate=a.tax / 100, initial=a.initial, cost_rate=a.cost / 10_000,
+                    check=a.check, label="selected")
+
+    table = comparison(prices, cfg)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out / "comparison.csv")
+
+    res = simulate(prices, cfg)
+    events = pd.DataFrame([{
+        "date": e.date.date(), "trigger": e.trigger, "value_before": e.value_before,
+        **{f"w_{c}": w for c, w in zip(prices.columns, e.weights_before)},
+        **{f"trade_{c}": x for c, x in zip(prices.columns, e.trades)},
+        "realized_gain": e.realized_gain, "tax": e.tax, "cost": e.cost} for e in res.events])
+    events.to_csv(out / "rebalances.csv", index=False)
+    report = build_report(prices, cfg, out / "report.html", source=source, warning=warning,
+                          short_names=["Large", "Mid", "Small"],
+                          kind="synthetic levels" if a.demo else "Total Return Index levels")
+
+    pd.set_option("display.width", 200)
+    fmt = table[["final_value", "after_tax_if_sold", "cagr", "after_tax_cagr", "max_drawdown",
+                 "rebalances", "tax_paid"]].copy()
+    for c in ["final_value", "after_tax_if_sold", "tax_paid"]:
+        fmt[c] = fmt[c].map(lambda x: f"₹{x:,.0f}")
+    for c in ["cagr", "after_tax_cagr", "max_drawdown"]:
+        fmt[c] = fmt[c].map(lambda x: f"{x:.2%}")
+    if warning:
+        print("!!", warning)
+    print(f"{prices.index[0].date()} → {prices.index[-1].date()} | weights "
+          + ", ".join(f"{n} {w:.0%}" for n, w in zip(prices.columns, cfg.weights))
+          + f" | tax {a.tax}% | check {a.check}\n")
+    print(fmt.to_string())
+    print(f"\nWrote {out / 'comparison.csv'}, {out / 'rebalances.csv'}, {report}")
+
+
+if __name__ == "__main__":
+    main()

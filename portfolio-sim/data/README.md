@@ -1,0 +1,23 @@
+# Index data
+
+Put one or more CSVs per index here. Recommended (Total Return Index, so dividends count):
+
+| Role  | Index              | Suggested file names        |
+|-------|--------------------|-----------------------------|
+| Large | NIFTY 100          | `nifty100_*.csv`            |
+| Mid   | NIFTY MIDCAP 150   | `midcap150_*.csv`           |
+| Small | NIFTY SMALLCAP 250 | `smallcap250_*.csv`         |
+
+## Downloading from niftyindices.com
+
+1. Open https://www.niftyindices.com/reports/historical-data
+2. Choose **Total Returns Index Values**, pick the index, set a date range, and click **Submit**, then download the CSV.
+   The site limits each request to about a year, so download year by year (2005 → today). The loader merges
+   every file that matches the glob, and duplicate dates are fine.
+3. Save the files here with the names above.
+
+Midcap 150 and Smallcap 250 history starts on **1 Apr 2005**, which is the earliest common start date.
+To use Nifty 50 / Midcap 100 / Smallcap 100 instead (from 2003/04), point `--large/--mid/--small` at those files.
+
+Any CSV with a `Date` column and a `Total Returns Index`, `Close` or `Value` column works. Dates can be
+`01 Apr 2005`, `01-Apr-2005`, `01-04-2005` (day first) or `2005-04-01`.

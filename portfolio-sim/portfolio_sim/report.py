@@ -1,0 +1,39 @@
+"""Write the interactive HTML report (data embedded, engine re-run in the browser)."""
+from __future__ import annotations
+
+import json
+from importlib.resources import files
+from pathlib import Path
+
+import pandas as pd
+
+from .engine import SimConfig
+
+
+def build_report(prices: pd.DataFrame, cfg: SimConfig, out: str | Path, *,
+                 source: str, kind: str = "Total Return Index levels",
+                 short_names: list[str] | None = None, warning: str | None = None) -> Path:
+    payload = {
+        "assets": list(prices.columns),
+        "short": short_names or [c.split()[-1] if " " in c else c for c in prices.columns],
+        "dates": [d.strftime("%Y-%m-%d") for d in prices.index],
+        "prices": [[round(float(x), 4) for x in row] for row in prices.to_numpy()],
+        "source": source,
+        "kind": kind,
+        "warning": warning,
+        "defaults": {
+            "weights": list(cfg.weights),
+            "band": cfg.band if cfg.calendar is None else None,
+            "tax_rate": cfg.tax_rate,
+            "initial": cfg.initial,
+            "check": "monthly" if cfg.check == "monthly" else "daily",
+            "cost_rate": cfg.cost_rate,
+        },
+    }
+    template = files("portfolio_sim").joinpath("report_template.html").read_text(encoding="utf-8")
+    blob = json.dumps(payload, separators=(",", ":")).replace("</", "<\\/")
+    html = template.replace("/*__DATA__*/null", blob, 1)
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    return out

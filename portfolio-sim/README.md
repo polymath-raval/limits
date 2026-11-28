@@ -1,0 +1,55 @@
+# portfolio-sim: does band rebalancing across Nifty large/mid/small caps pay off?
+
+Backtests a lump-sum portfolio split across three Nifty indices. The portfolio is
+rebalanced only when an index drifts more than a set tolerance from its target weight,
+which keeps trades (and capital-gains tax) rare.
+
+## Rules
+
+- Invest `₹1,00,000` (configurable) on the first day at the target weights, e.g. 33/33/33.
+- Check drift daily (or at month-end). If any index's weight differs from its target by more than
+  **±band percentage points** (default 10, so 33% → above 43% or below 23%), reset the whole portfolio to target.
+- Selling realizes gains at **average cost**. A **flat tax** (default 12.5%) applies to net realized gains
+  of that rebalance and is paid from the portfolio.
+- Results show both the final value and the **after-tax-if-sold** value (as if you sell everything on the last
+  day and pay the flat tax on remaining gains). The second is the fair comparison with buy & hold,
+  which postpones tax rather than avoiding it.
+
+Each run compares: buy & hold, bands of ±5/10/15/20/25 pts, calendar-year rebalancing, and 100% in each index.
+
+## Usage
+
+```bash
+pip install -e .            # or just: pip install pandas numpy
+python -m portfolio_sim --demo                       # synthetic data, to try the pipeline
+python -m portfolio_sim \
+    --large "data/nifty100_*.csv" --mid "data/midcap150_*.csv" --small "data/smallcap250_*.csv" \
+    --weights 33,33,34 --band 10 --tax 12.5 --initial 100000
+```
+
+See `data/README.md` for how to download the index history.
+
+Outputs in `reports/`:
+
+- `report.html`: an interactive report (open it in a browser). Change weights, band, tax rate and start year,
+  and the simulation re-runs live. It shows the growth chart, drift vs band, drawdowns, a rule comparison,
+  a heatmap of every 10%-step mix, and the rebalance log.
+- `comparison.csv`: metrics for each rule.
+- `rebalances.csv`: every rebalance, with weights, trades, realized gain and tax.
+
+Options: `--check daily|weekly|monthly`, `--cost <bps>` for trading costs, `--start/--end` dates,
+`--names` for display names, `--band 0` for buy & hold.
+
+## Not modelled (yet)
+
+Separate STCG/LTCG rates and holding periods, the ₹1.25 L LTCG exemption, index-fund expense ratio and
+tracking error, monthly SIPs, and using new money to rebalance instead of selling.
+
+## Tests
+
+```bash
+python -m pytest
+```
+
+The browser report re-implements the engine in JavaScript. Its rule-comparison table is checked against
+`comparison.csv` for the same inputs.

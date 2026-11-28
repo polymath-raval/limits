@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Index Rebalancing Backtest</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5;
+  --surface-1: #ffffff;
+  --border: #e3e3e0;
+  --grid: #ececea;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --series-1: #257de0;   /* large */
+  --series-2: #f47230;   /* mid */
+  --series-3: #00b894;   /* small */
+  --ink-strong: #191919; /* rebalanced portfolio */
+  --ink-muted: #8a8a8a;  /* buy & hold */
+  --good: #0a7d24;
+  --bad: #c62828;
+  --warn-bg: #fff4d6;
+  --warn-ink: #6b4e00;
+  --seq-0: #eef5fe; --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1;
+  --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #1757ac; --seq-7: #0e3d7e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --ink-strong: #efefef; --ink-muted: #8a8a8a;
+    --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
+    --seq-0: #1d2530; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac;
+    --seq-4: #1b64be; --seq-5: #338ced; --seq-6: #6aabf1; --seq-7: #b6d5f8;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+  --ink-strong: #efefef; --ink-muted: #8a8a8a;
+  --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
+  --seq-0: #1d2530; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac;
+  --seq-4: #1b64be; --seq-5: #338ced; --seq-6: #6aabf1; --seq-7: #b6d5f8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); margin: 0 0 16px; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 12px; }
+.banner { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 14px;
+  border-radius: 8px; margin: 0 0 16px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; margin: 0 0 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; }
+.controls label { display: flex; flex-direction: column; font-size: 12px; color: var(--text-secondary); gap: 4px; }
+.controls input, .controls select {
+  font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; width: 96px;
+}
+.controls select { width: auto; }
+.sum { font-size: 12px; padding-bottom: 8px; }
+.sum.bad { color: var(--bad); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12px; color: var(--text-secondary); }
+.tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .d { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.up { color: var(--good); } .down { color: var(--bad); }
+.chart-box { position: relative; height: 340px; }
+.chart-box.short { height: 240px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.legend label { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; }
+.line-key.dash { border-top-style: dashed; }
+.row-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.toggle { font-size: 12px; color: var(--text-secondary); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; }
+tr.sel td { font-weight: 600; }
+.heat-wrap { overflow-x: auto; }
+.heat { display: grid; gap: 2px; font-size: 11px; font-variant-numeric: tabular-nums; min-width: 520px; }
+.heat .cell { border-radius: 4px; padding: 6px 0; text-align: center; cursor: pointer; }
+.heat .cell.empty { background: transparent; cursor: default; }
+.heat .cell.cur { outline: 2px solid var(--text-primary); outline-offset: -2px; }
+.heat .ax { color: var(--text-secondary); text-align: center; padding: 6px 0; }
+.scale { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
+.scale .bar { display: flex; } .scale .bar span { width: 22px; height: 10px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Index rebalancing backtest</h1>
+  <p class="sub" id="subtitle"></p>
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="card">
+    <div class="controls">
+      <label><span><span class="swatch" style="background:var(--series-1)"></span><span class="aname" data-i="0"></span> %</span><input type="number" id="w0" min="0" max="100" step="0.1"></label>
+      <label><span><span class="swatch" style="background:var(--series-2)"></span><span class="aname" data-i="1"></span> %</span><input type="number" id="w1" min="0" max="100" step="0.1"></label>
+      <label><span><span class="swatch" style="background:var(--series-3)"></span><span class="aname" data-i="2"></span> %</span><input type="number" id="w2" min="0" max="100" step="0.1"></label>
+      <span class="sum" id="wsum"></span>
+      <label>Rebalance when drift exceeds
+        <select id="band">
+          <option value="none">Never (buy &amp; hold)</option>
+          <option value="0.05">±5 pts</option>
+          <option value="0.10">±10 pts</option>
+          <option value="0.15">±15 pts</option>
+          <option value="0.20">±20 pts</option>
+          <option value="0.25">±25 pts</option>
+          <option value="annual">Every year (calendar)</option>
+        </select></label>
+      <label>Check drift
+        <select id="check"><option value="daily">Daily</option><option value="monthly">Month-end</option></select></label>
+      <label>Tax on gains %<input type="number" id="tax" min="0" max="50" step="0.5"></label>
+      <label>Start<select id="start"></select></label>
+      <label>Invest ₹<input type="number" id="initial" min="1000" step="1000" style="width:110px"></label>
+    </div>
+  </section>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <div class="row-head">
+      <h2>Growth of your investment</h2>
+      <label class="toggle"><input type="checkbox" id="logscale" checked> Log scale</label>
+    </div>
+    <div class="legend" id="growthLegend"></div>
+    <div class="chart-box"><canvas id="growth" aria-label="Portfolio value over time"></canvas></div>
+    <p class="note">Ticks along the bottom mark rebalance dates. Values before tax on unrealized gains.</p>
+  </section>
+
+  <section class="card">
+    <h2>Drift: actual weights vs target band</h2>
+    <p class="note">Each line is that index's share of the rebalanced portfolio. Dotted lines show its target ± band; crossing one triggers a rebalance.</p>
+    <div class="legend" id="driftLegend"></div>
+    <div class="chart-box short"><canvas id="drift" aria-label="Portfolio weights over time"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Drawdown</h2>
+    <p class="note">How far below its previous peak each portfolio was.</p>
+    <div class="chart-box short"><canvas id="dd" aria-label="Drawdown over time"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Same mix, different rebalancing rules</h2>
+    <p class="note">"After tax if sold" = what you keep if you sell everything on the last date and pay tax on remaining gains. It's the fair comparison, because buy &amp; hold only postpones the tax.</p>
+    <div class="table-wrap"><table id="bandTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Which mix worked best?</h2>
+    <p class="note">After-tax-if-sold CAGR for every mix in 10% steps, using the current rebalancing rule, tax rate and start date. Click a cell to load that mix.</p>
+    <div class="heat-wrap"><div class="heat" id="heat"></div></div>
+    <div class="scale" id="heatScale"></div>
+  </section>
+
+  <section class="card">
+    <h2>Rebalance log</h2>
+    <div class="table-wrap"><table id="eventTable"></table></div>
+  </section>
+
+  <section class="card">
+    <details><summary>How the simulation works</summary>
+      <ul>
+        <li>You invest the lump sum on the first trading day at the target weights. Index levels are <b id="kind"></b>, so if they are Total Return Indices, dividends are reinvested.</li>
+        <li>Drift is checked daily (or at month-end). If any index's weight is more than the band away from its target (absolute percentage points), the whole portfolio is reset to target.</li>
+        <li>Selling realizes gains at average cost. Tax = flat rate × net realized gain for that rebalance (losses offset gains on the same day, no carry-forward). Tax is paid from the portfolio.</li>
+        <li>Not modelled: fund expense ratios and tracking error, exit loads, STT and the ₹1.25 L LTCG exemption, or separate STCG/LTCG rates. Set the tax rate to the one you expect to pay.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+// ---------- engine (mirrors portfolio_sim/engine.py) ----------
+function rebalance(values, basis, target, taxRate, costRate) {
+  const n = values.length, total = values.reduce((a, b) => a + b, 0);
+  const gainFrac = values.map((v, i) => v > 0 ? 1 - basis[i] / v : 0);
+  let leak = 0, tax = 0, cost = 0, realized = 0;
+  for (let it = 0; it < 50; it++) {
+    realized = 0; let turnover = 0;
+    for (let i = 0; i < n; i++) {
+      const tr = target[i] * (total - leak) - values[i];
+      if (tr < 0) realized += -tr * gainFrac[i];
+      turnover += Math.abs(tr);
+    }
+    tax = taxRate * Math.max(0, realized); cost = costRate * turnover;
+    const nl = tax + cost;
+    if (Math.abs(nl - leak) < 1e-9) { leak = nl; break; }
+    leak = nl;
+  }
+  leak = tax + cost;
+  const newValues = [], newBasis = [], trades = [];
+  for (let i = 0; i < n; i++) {
+    const nv = target[i] * (total - leak), tr = nv - values[i];
+    const sell = Math.max(0, -tr), buy = Math.max(0, tr);
+    const sf = values[i] > 0 ? sell / values[i] : 0;
+    newValues.push(nv); trades.push(tr); newBasis.push(basis[i] * (1 - sf) + buy);
+  }
+  return { newValues, newBasis, trades, realized, tax, cost };
+}
+
+function simulate(px, dates, cfg) {
+  const n = cfg.weights.length, T = px.length, target = cfg.weights;
+  let values = target.map(w => w * cfg.initial), basis = values.slice();
+  let units = values.map((v, i) => v / px[0][i]);
+  const outV = new Float64Array(T), outW = [], events = [];
+  for (let t = 0; t < T; t++) {
+    let total = 0;
+    for (let i = 0; i < n; i++) { values[i] = units[i] * px[t][i]; total += values[i]; }
+    const w = values.map(v => v / total);
+    if (cfg.keepWeights) outW.push(w);
+    let trigger = null;
+    if (t > 0) {
+      if (cfg.mode === "annual") {
+        if (dates[t].slice(0, 4) !== dates[t - 1].slice(0, 4)) trigger = "Calendar year";
+      } else if (cfg.mode === "band") {
+        const isCheck = cfg.check === "daily" || t === T - 1 || dates[t].slice(0, 7) !== dates[t + 1].slice(0, 7);
+        if (isCheck) {
+          let worst = -1, dev = 0;
+          for (let i = 0; i < n; i++) { const d = Math.abs(w[i] - target[i]); if (d > dev) { dev = d; worst = i; } }
+          if (dev > cfg.band + 1e-12) trigger = `${DATA.assets[worst]} at ${(w[worst] * 100).toFixed(1)}%`;
+        }
+      }
+    }
+    if (trigger) {
+      const r = rebalance(values.slice(), basis, target, cfg.taxRate, cfg.costRate || 0);
+      events.push({ t, before: total, w, trades: r.trades, realized: r.realized, tax: r.tax, cost: r.cost, trigger });
+      basis = r.newBasis;
+      units = r.newValues.map((v, i) => v / px[t][i]);
+      total = r.newValues.reduce((a, b) => a + b, 0);
+    }
+    outV[t] = total;
+  }
+  const finalV = outV[T - 1], unreal = finalV - basis.reduce((a, b) => a + b, 0);
+  const liq = finalV - cfg.taxRate * Math.max(0, unreal);
+  return { values: outV, weights: outW, events, final: finalV, liq,
+           tax: events.reduce((a, e) => a + e.tax, 0) };
+}
+
+function stats(values, dates, initial, liq) {
+  const yrs = (Date.parse(dates[dates.length - 1]) - Date.parse(dates[0])) / (365.25 * 864e5);
+  let peak = values[0], mdd = 0;
+  for (const v of values) { if (v > peak) peak = v; mdd = Math.min(mdd, v / peak - 1); }
+  const fin = values[values.length - 1];
+  return { cagr: Math.pow(fin / initial, 1 / yrs) - 1,
+           liqCagr: liq != null ? Math.pow(liq / initial, 1 / yrs) - 1 : null, mdd, yrs };
+}
+
+// ---------- formatting ----------
+const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+function money(x) {
+  const a = Math.abs(x);
+  if (a >= 1e7) return "₹" + (x / 1e7).toFixed(2) + " Cr";
+  if (a >= 1e5) return "₹" + (x / 1e5).toFixed(2) + " L";
+  return "₹" + inr.format(x);
+}
+const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
+const signed = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%";
+const isDark = () => getComputedStyle(document.documentElement).colorScheme === "dark";
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// ---------- state ----------
+const $ = id => document.getElementById(id);
+const SERIES = ["--series-1", "--series-2", "--series-3"];
+let charts = {};
+const showIdx = [false, false, false];
+
+function readCfg() {
+  const raw = [0, 1, 2].map(i => Math.max(0, +$("w" + i).value || 0));
+  const sum = raw.reduce((a, b) => a + b, 0);
+  const b = $("band").value;
+  return {
+    raw, sum,
+    weights: sum > 0 ? raw.map(x => x / sum) : [1 / 3, 1 / 3, 1 / 3],
+    mode: b === "none" ? "none" : b === "annual" ? "annual" : "band",
+    band: b === "none" || b === "annual" ? null : +b,
+    check: $("check").value,
+    taxRate: (+$("tax").value || 0) / 100,
+    initial: +$("initial").value || 100000,
+    costRate: DATA.defaults.cost_rate || 0,
+  };
+}
+
+function sliceData(startYear) {
+  let s = DATA.dates.findIndex(d => +d.slice(0, 4) >= startYear);
+  if (s < 0) s = 0;
+  return { dates: DATA.dates.slice(s), px: DATA.prices.slice(s) };
+}
+
+// weekly sampling for charts (last trading day of each ISO-ish week + final day)
+function sampleIdx(dates) {
+  const out = [];
+  for (let t = 0; t < dates.length; t++) {
+    if (t === dates.length - 1) { out.push(t); break; }
+    const a = new Date(dates[t]), b = new Date(dates[t + 1]);
+    if (b.getUTCDay() < a.getUTCDay() || (b - a) > 6 * 864e5) out.push(t);
+  }
+  return out;
+}
+
+function render() {
+  const cfg = readCfg();
+  const ok = Math.abs(cfg.sum - 100) < 0.5;
+  $("wsum").textContent = ok ? `Total ${+cfg.sum.toFixed(1)}%` : `Total ${+cfg.sum.toFixed(1)}% (scaled to 100%)`;
+  $("wsum").className = "sum" + (ok ? "" : " bad");
+  const { dates, px } = sliceData(+$("start").value);
+
+  const main = simulate(px, dates, { ...cfg, keepWeights: true });
+  const hold = simulate(px, dates, { ...cfg, mode: "none" });
+  const sMain = stats(main.values, dates, cfg.initial, main.liq);
+  const sHold = stats(hold.values, dates, cfg.initial, hold.liq);
+  const idxSeries = [0, 1, 2].map(i => px.map(p => cfg.initial * p[i] / px[0][i]));
+
+  renderTiles(cfg, main, hold, sMain, sHold, dates);
+  if (window.Chart) {
+    renderGrowth(cfg, dates, main, hold, idxSeries);
+    renderDrift(cfg, dates, main);
+    renderDD(dates, main, hold);
+  }
+  renderBandTable(cfg, dates, px);
+  renderHeat(cfg, dates, px);
+  renderEvents(dates, main);
+}
+
+function tile(k, v, d, cls = "") { return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d ${cls}">${d}</div></div>`; }
+
+function renderTiles(cfg, m, h, sm, sh, dates) {
+  const isHold = cfg.mode === "none";
+  const vs = (a, b, fmt) => isHold ? "Buy &amp; hold baseline" : `${fmt(a - b)} vs buy &amp; hold`;
+  const cls = (a, b) => isHold ? "" : (a >= b ? "up" : "down");
+  $("tiles").innerHTML =
+    tile("Final value", money(m.final), vs(m.final, h.final, x => (x >= 0 ? "+" : "−") + money(Math.abs(x))), cls(m.final, h.final)) +
+    tile("After tax if sold", money(m.liq), vs(m.liq, h.liq, x => (x >= 0 ? "+" : "−") + money(Math.abs(x))), cls(m.liq, h.liq)) +
+    tile("CAGR (after tax if sold)", pct(sm.liqCagr, 2), vs(sm.liqCagr, sh.liqCagr, x => signed(x, 2)), cls(sm.liqCagr, sh.liqCagr)) +
+    tile("Max drawdown", pct(sm.mdd), vs(sm.mdd, sh.mdd, x => signed(x)), cls(sm.mdd, sh.mdd)) +
+    tile("Rebalances", String(m.events.length), `over ${sm.yrs.toFixed(1)} years`) +
+    tile("Tax paid on rebalances", money(m.tax), `${pct(m.tax / Math.max(m.final, 1))} of final value`);
+}
+
+function baseOpts(yFmt, extra = {}) {
+  const grid = css("--grid"), txt = css("--text-secondary");
+  return {
+    animation: false, responsive: true, maintainAspectRatio: false,
+    interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${yFmt(c.parsed.y)}` },
+        filter: c => !c.dataset.noTip } },
+    scales: {
+      x: { type: "category", grid: { display: false }, ticks: { color: txt, maxTicksLimit: 10, autoSkip: true,
+           callback: function (v) { return this.getLabelForValue(v).slice(0, 4); } }, border: { color: grid } },
+      y: { grid: { color: grid }, border: { display: false }, ticks: { color: txt, callback: v => yFmt(v) }, ...extra.y },
+    },
+  };
+}
+
+function line(label, data, color, o = {}) {
+  return { label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0,
+           pointHoverRadius: 4, tension: 0, ...o };
+}
+
+function upsert(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), cfg);
+}
+
+// plugin: rebalance ticks along the x axis
+const eventTicks = {
+  id: "eventTicks",
+  afterDatasetsDraw(chart, _a, opts) {
+    if (!opts || !opts.positions) return;
+    const { ctx, chartArea: a, scales: { x } } = chart;
+    ctx.save(); ctx.strokeStyle = css("--text-secondary"); ctx.lineWidth = 1.5;
+    for (const p of opts.positions) { const px = x.getPixelForValue(p); ctx.beginPath(); ctx.moveTo(px, a.bottom); ctx.lineTo(px, a.bottom - 8); ctx.stroke(); }
+    ctx.restore();
+  },
+};
+
+function eventPositions(sIdx, events) {
+  // map event day -> index in the sampled array
+  return events.map(e => { let j = sIdx.findIndex(t => t >= e.t); return j < 0 ? sIdx.length - 1 : j; });
+}
+
+function renderGrowth(cfg, dates, m, h, idx) {
+  const sIdx = sampleIdx(dates), labels = sIdx.map(t => dates[t]);
+  const mainLabel = cfg.mode === "none" ? "Buy & hold" : "Your rule";
+  const ds = [line(mainLabel, sIdx.map(t => m.values[t]), css("--ink-strong"), { borderWidth: 2.5 })];
+  if (cfg.mode !== "none") ds.push(line("Buy & hold", sIdx.map(t => h.values[t]), css("--ink-muted"), { borderDash: [5, 4] }));
+  [0, 1, 2].forEach(i => { if (showIdx[i]) ds.push(line(DATA.assets[i] + " only", sIdx.map(t => idx[i][t]), css(SERIES[i]), { borderWidth: 1.5 })); });
+
+  $("growthLegend").innerHTML =
+    `<span><span class="line-key" style="border-color:${css("--ink-strong")}"></span> ${mainLabel}</span>` +
+    (cfg.mode !== "none" ? `<span><span class="line-key dash" style="border-color:${css("--ink-muted")}"></span> Buy &amp; hold (same mix)</span>` : "") +
+    [0, 1, 2].map(i => `<label><input type="checkbox" data-idx="${i}" ${showIdx[i] ? "checked" : ""}><span class="line-key" style="border-color:${css(SERIES[i])}"></span> 100% ${DATA.assets[i]}</label>`).join("");
+  $("growthLegend").querySelectorAll("input").forEach(el => el.onchange = () => { showIdx[+el.dataset.idx] = el.checked; render(); });
+
+  const opts = baseOpts(money, { y: { type: $("logscale").checked ? "logarithmic" : "linear" } });
+  opts.plugins.eventTicks = { positions: cfg.mode === "none" ? [] : eventPositions(sIdx, m.events) };
+  upsert("growth", { type: "line", data: { labels, datasets: ds }, options: opts, plugins: [eventTicks] });
+}
+
+function renderDrift(cfg, dates, m) {
+  const sIdx = sampleIdx(dates), labels = sIdx.map(t => dates[t]);
+  const ds = [];
+  [0, 1, 2].forEach(i => {
+    const c = css(SERIES[i]);
+    ds.push(line(DATA.assets[i], sIdx.map(t => m.weights[t][i]), c));
+    if (cfg.band != null) {
+      const w = cfg.weights[i];
+      ds.push(line("", sIdx.map(() => w + cfg.band), c, { borderWidth: 1, borderDash: [2, 3], noTip: true, pointHoverRadius: 0 }));
+      ds.push(line("", sIdx.map(() => Math.max(0, w - cfg.band)), c, { borderWidth: 1, borderDash: [2, 3], noTip: true, pointHoverRadius: 0 }));
+    }
+  });
+  $("driftLegend").innerHTML = [0, 1, 2].map(i =>
+    `<span><span class="line-key" style="border-color:${css(SERIES[i])}"></span> ${DATA.assets[i]} (target ${pct(cfg.weights[i], 0)})</span>`).join("");
+  const opts = baseOpts(v => pct(v, 0), { y: { min: 0 } });
+  opts.plugins.eventTicks = { positions: cfg.mode === "none" ? [] : eventPositions(sIdx, m.events) };
+  upsert("drift", { type: "line", data: { labels, datasets: ds }, options: opts, plugins: [eventTicks] });
+}
+
+function ddSeries(v) { let p = -Infinity; return Array.from(v, x => { p = Math.max(p, x); return x / p - 1; }); }
+
+function renderDD(dates, m, h) {
+  const sIdx = sampleIdx(dates), labels = sIdx.map(t => dates[t]);
+  const dm = ddSeries(m.values), dh = ddSeries(h.values);
+  // sample the minimum within each week so troughs aren't lost
+  const pick = (d) => sIdx.map((t, j) => { const s = j ? sIdx[j - 1] + 1 : 0; let mn = 0; for (let k = s; k <= t; k++) mn = Math.min(mn, d[k]); return mn; });
+  const ds = [line("Your rule", pick(dm), css("--ink-strong")), line("Buy & hold", pick(dh), css("--ink-muted"), { borderDash: [5, 4] })];
+  upsert("dd", { type: "line", data: { labels, datasets: ds }, options: baseOpts(v => pct(v, 0), { y: { max: 0 } }) });
+}
+
+const RULES = [
+  { name: "Never (buy & hold)", mode: "none", key: "none" },
+  { name: "±5 pts", mode: "band", band: 0.05, key: "0.05" },
+  { name: "±10 pts", mode: "band", band: 0.10, key: "0.10" },
+  { name: "±15 pts", mode: "band", band: 0.15, key: "0.15" },
+  { name: "±20 pts", mode: "band", band: 0.20, key: "0.20" },
+  { name: "±25 pts", mode: "band", band: 0.25, key: "0.25" },
+  { name: "Every year", mode: "annual", key: "annual" },
+];
+
+function renderBandTable(cfg, dates, px) {
+  let html = "<thead><tr><th>Rule</th><th>Final value</th><th>After tax if sold</th><th>CAGR</th><th>After-tax CAGR</th><th>Max drawdown</th><th>Rebalances</th><th>Tax paid</th></tr></thead><tbody>";
+  const sel = $("band").value;
+  for (const r of RULES) {
+    const res = simulate(px, dates, { ...cfg, mode: r.mode, band: r.band ?? null });
+    const s = stats(res.values, dates, cfg.initial, res.liq);
+    html += `<tr class="${r.key === sel ? "sel" : ""}"><td>${r.name}</td><td>${money(res.final)}</td><td>${money(res.liq)}</td><td>${pct(s.cagr, 2)}</td><td>${pct(s.liqCagr, 2)}</td><td>${pct(s.mdd)}</td><td>${res.events.length}</td><td>${money(res.tax)}</td></tr>`;
+  }
+  $("bandTable").innerHTML = html + "</tbody>";
+}
+
+function renderHeat(cfg, dates, px) {
+  const vals = {}; let lo = Infinity, hi = -Infinity;
+  for (let a = 0; a <= 10; a++) for (let b = 0; a + b <= 10; b++) {
+    const w = [a / 10, b / 10, (10 - a - b) / 10];
+    const res = simulate(px, dates, { ...cfg, weights: w });
+    const s = stats(res.values, dates, cfg.initial, res.liq);
+    vals[a + "," + b] = s.liqCagr; lo = Math.min(lo, s.liqCagr); hi = Math.max(hi, s.liqCagr);
+  }
+  const steps = 8, seq = [...Array(steps).keys()].map(i => css("--seq-" + i));
+  const bucket = v => Math.min(steps - 1, Math.floor((v - lo) / ((hi - lo) || 1) * steps));
+  const curA = Math.round(cfg.weights[0] * 10), curB = Math.round(cfg.weights[1] * 10);
+  const exact = cfg.weights.every(w => Math.abs(w * 10 - Math.round(w * 10)) < 1e-9);
+  const heat = $("heat");
+  heat.style.gridTemplateColumns = `56px repeat(11, 1fr)`;
+  let html = "";
+  for (let b = 10; b >= 0; b--) {
+    html += `<div class="ax">${DATA.short[1]} ${b * 10}%</div>`;
+    for (let a = 0; a <= 10; a++) {
+      if (a + b > 10) { html += `<div class="cell empty"></div>`; continue; }
+      const v = vals[a + "," + b], k = bucket(v), fg = (isDark() ? k < 4 : k >= 4) ? "#ffffff" : "#191919";
+      const cur = exact && a === curA && b === curB ? " cur" : "";
+      html += `<div class="cell${cur}" data-a="${a}" data-b="${b}" style="background:${seq[k]};color:${fg}" title="${DATA.short[0]} ${a * 10}% · ${DATA.short[1]} ${b * 10}% · ${DATA.short[2]} ${(10 - a - b) * 10}% → ${pct(v, 2)} after-tax CAGR">${(v * 100).toFixed(1)}</div>`;
+    }
+  }
+  html += `<div></div>` + [...Array(11).keys()].map(a => `<div class="ax">${a * 10}%</div>`).join("");
+  html += `<div></div><div class="ax" style="grid-column: span 11">${DATA.short[0]} → (${DATA.short[2]} gets the remainder)</div>`;
+  heat.innerHTML = html;
+  heat.querySelectorAll(".cell[data-a]").forEach(el => el.onclick = () => {
+    const a = +el.dataset.a, b = +el.dataset.b;
+    $("w0").value = a * 10; $("w1").value = b * 10; $("w2").value = (10 - a - b) * 10; render();
+  });
+  $("heatScale").innerHTML = `<span>${pct(lo, 1)}</span><span class="bar">${seq.map(c => `<span style="background:${c}"></span>`).join("")}</span><span>${pct(hi, 1)}</span><span>after-tax CAGR</span>`;
+}
+
+function renderEvents(dates, m) {
+  if (!m.events.length) { $("eventTable").innerHTML = "<tbody><tr><td>No rebalances with this rule.</td></tr></tbody>"; return; }
+  let html = `<thead><tr><th>Date</th><th>Trigger</th><th>Portfolio</th>${DATA.short.map(s => `<th>${s} weight</th>`).join("")}${DATA.short.map(s => `<th>${s} trade</th>`).join("")}<th>Gain realized</th><th>Tax</th></tr></thead><tbody>`;
+  for (const e of m.events) {
+    html += `<tr><td>${dates[e.t]}</td><td>${e.trigger}</td><td>${money(e.before)}</td>${e.w.map(w => `<td>${pct(w)}</td>`).join("")}${e.trades.map(x => `<td>${x >= 0 ? "+" : "−"}${money(Math.abs(x))}</td>`).join("")}<td>${money(e.realized)}</td><td>${money(e.tax)}</td></tr>`;
+  }
+  $("eventTable").innerHTML = html + "</tbody>";
+}
+
+// ---------- init ----------
+function init() {
+  const d = DATA.defaults;
+  document.querySelectorAll(".aname").forEach(el => el.textContent = DATA.assets[+el.dataset.i]);
+  d.weights.forEach((w, i) => $("w" + i).value = Math.round(w * 1000) / 10);
+  $("band").value = d.band == null ? "none" : d.band.toFixed(2);
+  $("check").value = d.check; $("tax").value = d.tax_rate * 100; $("initial").value = d.initial;
+  $("kind").textContent = DATA.kind;
+  const y0 = +DATA.dates[0].slice(0, 4), y1 = +DATA.dates[DATA.dates.length - 1].slice(0, 4);
+  $("start").innerHTML = [...Array(y1 - y0).keys()].map(k => `<option value="${y0 + k}">${k === 0 ? DATA.dates[0] : y0 + k}</option>`).join("");
+  $("subtitle").textContent = `${DATA.assets.join(" · ")} — ${DATA.dates[0]} to ${DATA.dates[DATA.dates.length - 1]}. Source: ${DATA.source}.`;
+  const warn = [DATA.warning, window.Chart ? null : "Charts unavailable: the Chart.js library could not be loaded (offline?). Tables below still work."].filter(Boolean);
+  if (warn.length) { $("banner").hidden = false; $("banner").textContent = warn.join(" "); }
+  ["w0", "w1", "w2", "tax", "initial"].forEach(id => $(id).addEventListener("change", render));
+  ["band", "check", "start", "logscale"].forEach(id => $(id).addEventListener("change", render));
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  render();
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>
