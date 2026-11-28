@@ -13,7 +13,8 @@ import pandas as pd
 
 from .data import load_prices
 from .engine import SimConfig, simulate
-from .metrics import summarize
+from .metrics import rolling_cagr, summarize
+from .data import load_series
 from .report import build_report
 from .synthetic import synthetic_prices
 
@@ -55,6 +56,9 @@ def main(argv=None):
     p.add_argument("--cost", type=float, default=0.0, help="trading cost in basis points of traded value")
     p.add_argument("--initial", type=float, default=100_000)
     p.add_argument("--check", choices=["daily", "weekly", "monthly"], default="daily")
+    p.add_argument("--benchmark", help="CSV for a single benchmark index held as buy & hold, e.g. data/nifty500.csv")
+    p.add_argument("--benchmark-name", default="Nifty 500")
+    p.add_argument("--rolling", type=int, default=7, help="rolling window in years for rolling_<N>y.csv; 0 = skip")
     p.add_argument("--start")
     p.add_argument("--end")
     p.add_argument("--out", default="reports", help="output directory")
@@ -79,7 +83,17 @@ def main(argv=None):
                     tax_rate=a.tax / 100, initial=a.initial, cost_rate=a.cost / 10_000,
                     check=a.check, label="selected")
 
+    bench = None
+    if a.benchmark and not a.demo:
+        bench = load_series(a.benchmark).rename(a.benchmark_name)
+        bench = bench.reindex(prices.index.union(bench.index)).ffill().reindex(prices.index)
+        if bench.isna().any():
+            p.error("benchmark history does not cover the whole period")
+
     table = comparison(prices, cfg)
+    if bench is not None:
+        bcfg = SimConfig(**{**cfg.__dict__, "weights": (1.0,), "band": None, "label": f"{a.benchmark_name} buy & hold"})
+        table.loc[bcfg.label] = pd.Series(summarize(simulate(bench.to_frame(), bcfg))).drop("strategy")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     table.to_csv(out / "comparison.csv")
@@ -91,7 +105,15 @@ def main(argv=None):
         **{f"trade_{c}": x for c, x in zip(prices.columns, e.trades)},
         "realized_gain": e.realized_gain, "tax": e.tax, "cost": e.cost} for e in res.events])
     events.to_csv(out / "rebalances.csv", index=False)
-    report = build_report(prices, cfg, out / "report.html", source=source, warning=warning,
+    if a.rolling:
+        roll = {"Your rule": rolling_cagr(prices, cfg, a.rolling),
+                "Buy & hold (same mix)": rolling_cagr(prices, SimConfig(**{**cfg.__dict__, "band": None}), a.rolling)}
+        if bench is not None:
+            roll[f"{a.benchmark_name} buy & hold"] = rolling_cagr(
+                bench.to_frame(), SimConfig(**{**cfg.__dict__, "weights": (1.0,), "band": None}), a.rolling)
+        pd.DataFrame(roll).to_csv(out / f"rolling_{a.rolling}y.csv", index_label="start")
+
+    report = build_report(prices, cfg, out / "report.html", source=source, warning=warning, benchmark=bench,
                           short_names=["Large", "Mid", "Small"],
                           kind="synthetic levels" if a.demo else "Total Return Index levels")
 

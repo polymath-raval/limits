@@ -24,7 +24,7 @@ pip install -e .            # or just: pip install pandas numpy
 python -m portfolio_sim.fetch                        # refresh data/*.csv from niftyindices.com
 python -m portfolio_sim \
     --large data/nifty100.csv --mid data/midcap150.csv --small data/smallcap250.csv \
-    --weights 33,33,34 --band 10 --tax 12.5 --initial 100000
+    --benchmark data/nifty500.csv --weights 33,33,34 --band 10 --tax 12.5 --initial 100000
 ```
 
 `--demo` runs on synthetic data instead. See `data/README.md` for the data files.
@@ -32,10 +32,12 @@ python -m portfolio_sim \
 Outputs in `reports/`:
 
 - `report.html`: an interactive report (open it in a browser). Change weights, band, tax rate and start year,
-  and the simulation re-runs live. It shows the growth chart, drift vs band, drawdowns, a rule comparison,
-  a heatmap of every 10%-step mix, and the rebalance log.
+  and the simulation re-runs live. It shows the growth chart, drift vs band, drawdowns, rolling 3/5/7/10-year
+  returns, a rule comparison, a heatmap of every 10%-step mix, and the rebalance log. With `--benchmark` the chosen
+  index (e.g. Nifty 500, held as buy & hold) appears alongside.
 - `comparison.csv`: metrics for each rule.
 - `rebalances.csv`: every rebalance, with weights, trades, realized gain and tax.
+- `rolling_7y.csv`: after-tax CAGR for every monthly start, held 7 years (`--rolling N` to change).
 
 Options: `--check daily|weekly|monthly`, `--cost <bps>` for trading costs, `--start/--end` dates,
 `--names` for display names, `--band 0` for buy & hold.

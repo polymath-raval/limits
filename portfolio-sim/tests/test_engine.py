@@ -92,3 +92,14 @@ def test_zero_tax_rebalance_conserves_value():
 def test_bad_weights_rejected():
     with pytest.raises(ValueError):
         SimConfig(weights=(0.5, 0.6))
+
+
+def test_rolling_cagr_windows_and_values():
+    from portfolio_sim.metrics import rolling_cagr
+    idx = pd.bdate_range("2010-01-01", "2015-12-31")
+    growth = 1.10 ** ((idx - idx[0]).days / 365.25)          # exactly 10%/yr
+    px = pd.DataFrame({"A": 100 * growth, "B": 100 * growth}, index=idx)
+    r = rolling_cagr(px, SimConfig(weights=(.5, .5), band=0.1, tax_rate=0.0), years=3)
+    assert r.index[0] == idx[0] and r.index[-1] <= pd.Timestamp("2013-01-01")
+    assert len(r) == 36   # starts Jan 2010 .. Dec 2012; Jan 2013 would need data to Jan 2016
+    np.testing.assert_allclose(r.to_numpy(), 0.10, atol=2e-3)

@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .engine import SimResult
+from .engine import SimConfig, SimResult, simulate
 
 
 def years_between(index: pd.DatetimeIndex) -> float:
@@ -60,3 +60,18 @@ def summarize(res: SimResult) -> dict:
         "tax_paid": res.total_tax,
         "costs_paid": res.total_cost,
     }
+
+
+def rolling_cagr(prices: pd.DataFrame, cfg: SimConfig, years: int) -> pd.Series:
+    """After-tax-if-sold CAGR of a fresh investment started on the first trading
+    day of every month and held ``years`` years (rebalancing restarts per window)."""
+    starts = prices.groupby(prices.index.to_period("M")).head(1).index
+    out = {}
+    for s in starts:
+        end = s + pd.DateOffset(years=years)
+        if end > prices.index[-1]:
+            break
+        win = prices.loc[s:end]
+        r = simulate(win, cfg)
+        out[s] = cagr(cfg.initial, r.liquidation_value, years_between(win.index))
+    return pd.Series(out, name=cfg.label or "portfolio")

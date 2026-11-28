@@ -17,6 +17,7 @@
   --series-1: #257de0;   /* large */
   --series-2: #f47230;   /* mid */
   --series-3: #00b894;   /* small */
+  --series-4: #f2a600;   /* benchmark */
   --ink-strong: #191919; /* rebalanced portfolio */
   --ink-muted: #8a8a8a;  /* buy & hold */
   --good: #0a7d24;
@@ -31,7 +32,7 @@
     color-scheme: dark;
     --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
     --text-primary: #efefef; --text-secondary: #9c9c9c;
-    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
     --ink-strong: #efefef; --ink-muted: #8a8a8a;
     --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
     --seq-0: #1d2530; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac;
@@ -42,7 +43,7 @@
   color-scheme: dark;
   --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
   --text-primary: #efefef; --text-secondary: #9c9c9c;
-  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
   --ink-strong: #efefef; --ink-muted: #8a8a8a;
   --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
   --seq-0: #1d2530; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac;
@@ -86,6 +87,7 @@ h2 { font-size: 16px; margin: 0 0 4px; }
 .line-key.dash { border-top-style: dashed; }
 .row-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 .toggle { font-size: 12px; color: var(--text-secondary); }
+.toggle select { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; margin-left: 4px; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
 th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
@@ -156,6 +158,18 @@ details summary { cursor: pointer; color: var(--text-secondary); }
     <h2>Drawdown</h2>
     <p class="note">How far below its previous peak each portfolio was.</p>
     <div class="chart-box short"><canvas id="dd" aria-label="Drawdown over time"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="row-head">
+      <h2>Rolling returns</h2>
+      <label class="toggle">Holding period
+        <select id="rollYears"><option value="3">3 years</option><option value="5">5 years</option><option value="7" selected>7 years</option><option value="10">10 years</option></select></label>
+    </div>
+    <p class="note">Each point is a fresh investment made on the first trading day of that month and held for the chosen period. It shows the after-tax-if-sold CAGR, with rebalancing restarting in each window. It uses the full history (the Start setting is ignored) with your current mix, rule and tax rate.</p>
+    <div class="legend" id="rollLegend"></div>
+    <div class="chart-box"><canvas id="rolling" aria-label="Rolling CAGR by start month"></canvas></div>
+    <div class="table-wrap" style="margin-top:12px"><table id="rollTable"></table></div>
   </section>
 
   <section class="card">
@@ -284,6 +298,7 @@ const $ = id => document.getElementById(id);
 const SERIES = ["--series-1", "--series-2", "--series-3"];
 let charts = {};
 const showIdx = [false, false, false];
+let showBench = true;
 
 function readCfg() {
   const raw = [0, 1, 2].map(i => Math.max(0, +$("w" + i).value || 0));
@@ -304,7 +319,8 @@ function readCfg() {
 function sliceData(startYear) {
   let s = DATA.dates.findIndex(d => +d.slice(0, 4) >= startYear);
   if (s < 0) s = 0;
-  return { dates: DATA.dates.slice(s), px: DATA.prices.slice(s) };
+  return { dates: DATA.dates.slice(s), px: DATA.prices.slice(s),
+           bench: DATA.bench ? DATA.bench.prices.slice(s).map(x => [x]) : null };
 }
 
 // weekly sampling for charts (last trading day of each ISO-ish week + final day)
@@ -323,21 +339,23 @@ function render() {
   const ok = Math.abs(cfg.sum - 100) < 0.5;
   $("wsum").textContent = ok ? `Total ${+cfg.sum.toFixed(1)}%` : `Total ${+cfg.sum.toFixed(1)}% (scaled to 100%)`;
   $("wsum").className = "sum" + (ok ? "" : " bad");
-  const { dates, px } = sliceData(+$("start").value);
+  const { dates, px, bench } = sliceData(+$("start").value);
 
   const main = simulate(px, dates, { ...cfg, keepWeights: true });
   const hold = simulate(px, dates, { ...cfg, mode: "none" });
   const sMain = stats(main.values, dates, cfg.initial, main.liq);
   const sHold = stats(hold.values, dates, cfg.initial, hold.liq);
   const idxSeries = [0, 1, 2].map(i => px.map(p => cfg.initial * p[i] / px[0][i]));
+  const benchRes = bench ? simulate(bench, dates, { ...cfg, weights: [1], mode: "none" }) : null;
 
   renderTiles(cfg, main, hold, sMain, sHold, dates);
   if (window.Chart) {
-    renderGrowth(cfg, dates, main, hold, idxSeries);
+    renderGrowth(cfg, dates, main, hold, idxSeries, benchRes);
     renderDrift(cfg, dates, main);
-    renderDD(dates, main, hold);
+    renderDD(dates, main, hold, benchRes);
   }
-  renderBandTable(cfg, dates, px);
+  renderRolling(cfg);
+  renderBandTable(cfg, dates, px, bench);
   renderHeat(cfg, dates, px);
   renderEvents(dates, main);
 }
@@ -400,22 +418,36 @@ function eventPositions(sIdx, events) {
   return events.map(e => { let j = sIdx.findIndex(t => t >= e.t); return j < 0 ? sIdx.length - 1 : j; });
 }
 
-function renderGrowth(cfg, dates, m, h, idx) {
+function renderGrowth(cfg, dates, m, h, idx, b) {
   const sIdx = sampleIdx(dates), labels = sIdx.map(t => dates[t]);
   const mainLabel = cfg.mode === "none" ? "Buy & hold" : "Your rule";
   const ds = [line(mainLabel, sIdx.map(t => m.values[t]), css("--ink-strong"), { borderWidth: 2.5 })];
   if (cfg.mode !== "none") ds.push(line("Buy & hold", sIdx.map(t => h.values[t]), css("--ink-muted"), { borderDash: [5, 4] }));
+  if (b && showBench) ds.push(line(DATA.bench.name, sIdx.map(t => b.values[t]), css("--series-4")));
   [0, 1, 2].forEach(i => { if (showIdx[i]) ds.push(line(DATA.assets[i] + " only", sIdx.map(t => idx[i][t]), css(SERIES[i]), { borderWidth: 1.5 })); });
 
   $("growthLegend").innerHTML =
     `<span><span class="line-key" style="border-color:${css("--ink-strong")}"></span> ${mainLabel}</span>` +
     (cfg.mode !== "none" ? `<span><span class="line-key dash" style="border-color:${css("--ink-muted")}"></span> Buy &amp; hold (same mix)</span>` : "") +
-    [0, 1, 2].map(i => `<label><input type="checkbox" data-idx="${i}" ${showIdx[i] ? "checked" : ""}><span class="line-key" style="border-color:${css(SERIES[i])}"></span> 100% ${DATA.assets[i]}</label>`).join("");
-  $("growthLegend").querySelectorAll("input").forEach(el => el.onchange = () => { showIdx[+el.dataset.idx] = el.checked; render(); });
+    benchToggle() + idxToggles();
+  bindToggles("growthLegend");
 
   const opts = baseOpts(money, { y: { type: $("logscale").checked ? "logarithmic" : "linear" } });
   opts.plugins.eventTicks = { positions: cfg.mode === "none" ? [] : eventPositions(sIdx, m.events) };
   upsert("growth", { type: "line", data: { labels, datasets: ds }, options: opts, plugins: [eventTicks] });
+}
+
+function benchToggle() {
+  return DATA.bench ? `<label><input type="checkbox" data-bench="1" ${showBench ? "checked" : ""}><span class="line-key" style="border-color:${css("--series-4")}"></span> ${DATA.bench.name} buy &amp; hold</label>` : "";
+}
+function idxToggles() {
+  return [0, 1, 2].map(i => `<label><input type="checkbox" data-idx="${i}" ${showIdx[i] ? "checked" : ""}><span class="line-key" style="border-color:${css(SERIES[i])}"></span> 100% ${DATA.assets[i]}</label>`).join("");
+}
+function bindToggles(id) {
+  $(id).querySelectorAll("input").forEach(el => el.onchange = () => {
+    if (el.dataset.bench) showBench = el.checked; else showIdx[+el.dataset.idx] = el.checked;
+    render();
+  });
 }
 
 function renderDrift(cfg, dates, m) {
@@ -439,13 +471,69 @@ function renderDrift(cfg, dates, m) {
 
 function ddSeries(v) { let p = -Infinity; return Array.from(v, x => { p = Math.max(p, x); return x / p - 1; }); }
 
-function renderDD(dates, m, h) {
+function renderDD(dates, m, h, b) {
   const sIdx = sampleIdx(dates), labels = sIdx.map(t => dates[t]);
   const dm = ddSeries(m.values), dh = ddSeries(h.values);
   // sample the minimum within each week so troughs aren't lost
   const pick = (d) => sIdx.map((t, j) => { const s = j ? sIdx[j - 1] + 1 : 0; let mn = 0; for (let k = s; k <= t; k++) mn = Math.min(mn, d[k]); return mn; });
   const ds = [line("Your rule", pick(dm), css("--ink-strong")), line("Buy & hold", pick(dh), css("--ink-muted"), { borderDash: [5, 4] })];
+  if (b && showBench) ds.push(line(DATA.bench.name, pick(ddSeries(b.values)), css("--series-4")));
   upsert("dd", { type: "line", data: { labels, datasets: ds }, options: baseOpts(v => pct(v, 0), { y: { max: 0 } }) });
+}
+
+function rollingCagr(px, cfg, years) {
+  // fresh investment on the first trading day of each month, held `years` years
+  const dates = DATA.dates, out = { labels: [], values: [] };
+  for (let s = 0; s < dates.length; s++) {
+    if (s > 0 && dates[s].slice(0, 7) === dates[s - 1].slice(0, 7)) continue;
+    const d = new Date(dates[s]); d.setUTCFullYear(d.getUTCFullYear() + years);
+    const endKey = d.toISOString().slice(0, 10);
+    if (endKey > dates[dates.length - 1]) break;
+    let e = s; while (e < dates.length - 1 && dates[e + 1] <= endKey) e++;  // last day on or before the anniversary
+    const r = simulate(px.slice(s, e + 1), dates.slice(s, e + 1), cfg);
+    const yrs = (Date.parse(dates[e]) - Date.parse(dates[s])) / (365.25 * 864e5);
+    out.labels.push(dates[s]); out.values.push(Math.pow(r.liq / cfg.initial, 1 / yrs) - 1);
+  }
+  return out;
+}
+
+function quantile(a, q) { const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * q, lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); }
+
+function renderRolling(cfg) {
+  const years = +$("rollYears").value, px = DATA.prices;
+  const series = [];
+  const mainLabel = cfg.mode === "none" ? "Buy & hold (your mix)" : "Your rule";
+  series.push({ label: mainLabel, color: css("--ink-strong"), o: { borderWidth: 2.5 }, r: rollingCagr(px, cfg, years) });
+  if (cfg.mode !== "none") series.push({ label: "Buy & hold (same mix)", color: css("--ink-muted"), o: { borderDash: [5, 4] }, r: rollingCagr(px, { ...cfg, mode: "none" }, years) });
+  if (DATA.bench && showBench) series.push({ label: DATA.bench.name + " buy & hold", color: css("--series-4"), o: {}, r: rollingCagr(DATA.bench.prices.map(x => [x]), { ...cfg, weights: [1], mode: "none" }, years) });
+  [0, 1, 2].forEach(i => { if (showIdx[i]) series.push({ label: "100% " + DATA.assets[i], color: css(SERIES[i]), o: { borderWidth: 1.5 }, r: rollingCagr(px.map(p => [p[i]]), { ...cfg, weights: [1], mode: "none" }, years) }); });
+
+  $("rollLegend").innerHTML =
+    `<span><span class="line-key" style="border-color:${css("--ink-strong")}"></span> ${mainLabel}</span>` +
+    (cfg.mode !== "none" ? `<span><span class="line-key dash" style="border-color:${css("--ink-muted")}"></span> Buy &amp; hold (same mix)</span>` : "") +
+    benchToggle() + idxToggles();
+  bindToggles("rollLegend");
+
+  if (!series[0].r.values.length) {
+    $("rollTable").innerHTML = `<tbody><tr><td>Not enough history for ${years}-year windows.</td></tr></tbody>`;
+    if (charts.rolling) { charts.rolling.destroy(); delete charts.rolling; }
+    return;
+  }
+  if (window.Chart) {
+    const ds = series.map(s => line(s.label, s.r.values, s.color, s.o));
+    const opts = baseOpts(v => pct(v, 1));
+    opts.plugins.tooltip.callbacks.title = items => `Invested ${items[0].label}, held ${years} years`;
+    upsert("rolling", { type: "line", data: { labels: series[0].r.labels, datasets: ds }, options: opts });
+  }
+
+  const ref = series.find(s => s.label.startsWith(DATA.bench ? DATA.bench.name : "\u0000"));
+  let html = `<thead><tr><th>Strategy</th><th>Median</th><th>Worst</th><th>Worst start</th><th>Best</th><th>10th pct</th>${ref ? `<th>Beats ${DATA.bench.name}</th>` : ""}</tr></thead><tbody>`;
+  for (const s of series) {
+    const v = s.r.values, wi = v.indexOf(Math.min(...v));
+    const beats = ref ? v.filter((x, i) => x > ref.r.values[i]).length / v.length : null;
+    html += `<tr><td><span class="line-key${s.o.borderDash ? " dash" : ""}" style="border-color:${s.color}"></span> ${s.label}</td><td>${pct(quantile(v, .5), 2)}</td><td>${pct(Math.min(...v), 2)}</td><td>${s.r.labels[wi]}</td><td>${pct(Math.max(...v), 2)}</td><td>${pct(quantile(v, .1), 2)}</td>${ref ? `<td>${s === ref ? "—" : pct(beats, 0)}</td>` : ""}</tr>`;
+  }
+  $("rollTable").innerHTML = html + `</tbody><caption style="caption-side:bottom;text-align:left;padding-top:8px;color:var(--text-secondary);font-size:12px">${series[0].r.values.length} windows, starting ${series[0].r.labels[0]} to ${series[0].r.labels[series[0].r.labels.length - 1]}.</caption>`;
 }
 
 const RULES = [
@@ -458,13 +546,18 @@ const RULES = [
   { name: "Every year", mode: "annual", key: "annual" },
 ];
 
-function renderBandTable(cfg, dates, px) {
+function renderBandTable(cfg, dates, px, bench) {
   let html = "<thead><tr><th>Rule</th><th>Final value</th><th>After tax if sold</th><th>CAGR</th><th>After-tax CAGR</th><th>Max drawdown</th><th>Rebalances</th><th>Tax paid</th></tr></thead><tbody>";
   const sel = $("band").value;
   for (const r of RULES) {
     const res = simulate(px, dates, { ...cfg, mode: r.mode, band: r.band ?? null });
     const s = stats(res.values, dates, cfg.initial, res.liq);
     html += `<tr class="${r.key === sel ? "sel" : ""}"><td>${r.name}</td><td>${money(res.final)}</td><td>${money(res.liq)}</td><td>${pct(s.cagr, 2)}</td><td>${pct(s.liqCagr, 2)}</td><td>${pct(s.mdd)}</td><td>${res.events.length}</td><td>${money(res.tax)}</td></tr>`;
+  }
+  if (bench) {
+    const res = simulate(bench, dates, { ...cfg, weights: [1], mode: "none" });
+    const s = stats(res.values, dates, cfg.initial, res.liq);
+    html += `<tr style="border-top:2px solid var(--border)"><td><span class="swatch" style="background:var(--series-4)"></span>${DATA.bench.name} buy &amp; hold</td><td>${money(res.final)}</td><td>${money(res.liq)}</td><td>${pct(s.cagr, 2)}</td><td>${pct(s.liqCagr, 2)}</td><td>${pct(s.mdd)}</td><td>—</td><td>${money(0)}</td></tr>`;
   }
   $("bandTable").innerHTML = html + "</tbody>";
 }
@@ -526,7 +619,7 @@ function init() {
   const warn = [DATA.warning, window.Chart ? null : "Charts unavailable: the Chart.js library could not be loaded (offline?). Tables below still work."].filter(Boolean);
   if (warn.length) { $("banner").hidden = false; $("banner").textContent = warn.join(" "); }
   ["w0", "w1", "w2", "tax", "initial"].forEach(id => $(id).addEventListener("change", render));
-  ["band", "check", "start", "logscale"].forEach(id => $(id).addEventListener("change", render));
+  ["band", "check", "start", "logscale", "rollYears"].forEach(id => $(id).addEventListener("change", render));
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
   render();
 }
