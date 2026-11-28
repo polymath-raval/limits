@@ -83,7 +83,7 @@ def main(argv=None):
     p.add_argument("--pause", type=float, default=1.0, help="seconds between requests")
     a = p.parse_args(argv)
 
-    targets = {i.upper(): i.lower().replace("nifty", "").replace(" ", "") or "nifty50"
+    targets = {i.upper(): i.lower().replace(" ", "")
                for i in a.indices} or DEFAULT_INDICES
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
