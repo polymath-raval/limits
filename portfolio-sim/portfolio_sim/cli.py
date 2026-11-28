@@ -49,8 +49,11 @@ def main(argv=None):
     p.add_argument("--mid", help="CSV path/glob for the mid-cap index")
     p.add_argument("--small", help="CSV path/glob for the small-cap index")
     p.add_argument("--names", default=",".join(DEFAULT_NAMES), help="display names, comma separated")
+    p.add_argument("--asset", action="append", default=[], metavar="NAME=CSV",
+                   help="extra asset, repeatable, e.g. --asset \"Gold=data/gold_inr.csv\"")
+    p.add_argument("--short", help="short names for tables, comma separated (default Large,Mid,Small,<asset names>)")
     p.add_argument("--demo", action="store_true", help="use synthetic data (pipeline check only)")
-    p.add_argument("--weights", default="1,1,1", help="target weights, e.g. 33,33,34 or 50,30,20")
+    p.add_argument("--weights", help="target weights in asset order, e.g. 33,33,34 or 25,20,15,20,20 (default: equal)")
     p.add_argument("--band", type=float, default=10, help="drift tolerance in percentage points; 0 = never")
     p.add_argument("--tax", type=float, default=12.5, help="flat tax %% on net realized gains")
     p.add_argument("--cost", type=float, default=0.0, help="trading cost in basis points of traded value")
@@ -74,12 +77,23 @@ def main(argv=None):
     else:
         if not (a.large and a.mid and a.small):
             p.error("pass --large, --mid and --small CSVs (see data/README.md), or --demo")
-        prices = load_prices(dict(zip(names, [a.large, a.mid, a.small])), a.start, a.end)
+        sources = dict(zip(names, [a.large, a.mid, a.small]))
+        for spec in a.asset:
+            name, _, path = spec.partition("=")
+            if not path:
+                p.error(f"--asset expects NAME=CSV, got {spec!r}")
+            sources[name.strip()] = path.strip()
+        prices = load_prices(sources, a.start, a.end, calendar=names[0])
         source = "niftyindices.com Total Return Index history"
+        if a.asset:
+            source += "; global assets from Yahoo Finance, converted to INR"
     if a.demo and (a.start or a.end):
         prices = prices.loc[a.start:a.end]
 
-    cfg = SimConfig(weights=parse_weights(a.weights), band=a.band / 100 if a.band > 0 else None,
+    weights = parse_weights(a.weights) if a.weights else tuple([1 / prices.shape[1]] * prices.shape[1])
+    if len(weights) != prices.shape[1]:
+        p.error(f"{len(weights)} weights for {prices.shape[1]} assets ({', '.join(prices.columns)})")
+    cfg = SimConfig(weights=weights, band=a.band / 100 if a.band > 0 else None,
                     tax_rate=a.tax / 100, initial=a.initial, cost_rate=a.cost / 10_000,
                     check=a.check, label="selected")
 
@@ -114,7 +128,15 @@ def main(argv=None):
         pd.DataFrame(roll).to_csv(out / f"rolling_{a.rolling}y.csv", index_label="start")
 
     report = build_report(prices, cfg, out / "report.html", source=source, warning=warning, benchmark=bench,
-                          short_names=["Large", "Mid", "Small"],
+                          short_names=[x.strip() for x in a.short.split(",")] if a.short
+                          else (["Large", "Mid", "Small"] + list(prices.columns[3:])),
+                          notes=None if not a.asset else (
+                              "Global assets are in rupees: the S&P 500 Total Return index (dividends reinvested) "
+                              "and COMEX gold futures, each multiplied by the daily USD/INR rate and aligned to "
+                              "Indian trading days. Indian gold prices also include import duty, which has changed "
+                              "over time (2% to 15%), so domestic gold returns differ somewhat. Gold and "
+                              "international funds have had different Indian tax rules over the years; the "
+                              "flat rate applies to all."),
                           kind="synthetic levels" if a.demo else "Total Return Index levels")
 
     pd.set_option("display.width", 200)

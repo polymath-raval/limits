@@ -13,7 +13,7 @@ from .engine import SimConfig
 def build_report(prices: pd.DataFrame, cfg: SimConfig, out: str | Path, *,
                  source: str, kind: str = "Total Return Index levels",
                  short_names: list[str] | None = None, warning: str | None = None,
-                 benchmark: pd.Series | None = None) -> Path:
+                 benchmark: pd.Series | None = None, notes: str | None = None) -> Path:
     """``benchmark``: optional single index (e.g. Nifty 500) shown as buy & hold,
     reindexed onto ``prices``' dates."""
     bench = None
@@ -29,6 +29,7 @@ def build_report(prices: pd.DataFrame, cfg: SimConfig, out: str | Path, *,
         "kind": kind,
         "warning": warning,
         "bench": bench,
+        "notes": notes,
         "defaults": {
             "weights": list(cfg.weights),
             "band": cfg.band if cfg.calendar is None else None,

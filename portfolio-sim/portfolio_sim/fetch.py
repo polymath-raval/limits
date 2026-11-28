@@ -15,6 +15,7 @@ import time
 from datetime import date, timedelta
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -81,7 +82,13 @@ def main(argv=None):
     p.add_argument("--end", default=date.today().isoformat())
     p.add_argument("--out", default="data")
     p.add_argument("--pause", type=float, default=1.0, help="seconds between requests")
+    p.add_argument("--global", dest="glob", action="store_true",
+                   help="fetch S&P 500 TR and gold in INR from Yahoo Finance instead of Nifty indices")
     a = p.parse_args(argv)
+    if a.glob:
+        out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+        fetch_global(date.fromisoformat(a.start), date.fromisoformat(a.end), out)
+        return
 
     targets = {i.upper(): i.lower().replace(" ", "")
                for i in a.indices} or DEFAULT_INDICES
@@ -93,6 +100,58 @@ def main(argv=None):
         path = out / f"{slug}.csv"
         df.to_csv(path, index=False, date_format="%Y-%m-%d")
         print(f"{name}: {len(df)} days, {df.Date.iloc[0].date()} → {df.Date.iloc[-1].date()} → {path}")
+
+
+
+# ---------------------------------------------------------------------------
+# Global assets from Yahoo Finance, converted to INR
+# ---------------------------------------------------------------------------
+YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
+GLOBAL_ASSETS = {
+    # slug: (yahoo symbol, description)
+    "sp500tr_inr": ("^SP500TR", "S&P 500 Total Return (USD) x USD/INR"),
+    "gold_inr": ("GC=F", "COMEX gold front-month (USD/oz) x USD/INR"),
+}
+
+
+def yahoo_daily(sym: str, start: date, end: date) -> pd.Series:
+    import calendar
+    p1 = calendar.timegm(start.timetuple())
+    p2 = calendar.timegm((end + timedelta(days=1)).timetuple())
+    r = requests.get(YAHOO.format(sym=requests.utils.quote(sym)),
+                     params={"period1": p1, "period2": p2, "interval": "1d"},
+                     headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
+    r.raise_for_status()
+    res = r.json()["chart"]["result"][0]
+    q = res["indicators"]["quote"][0]
+    adj = res["indicators"].get("adjclose", [{}])[0].get("adjclose")
+    vals = adj or q["close"]
+    idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert(
+        res["meta"].get("exchangeTimezoneName", "UTC")).tz_localize(None).normalize()
+    s = pd.Series(vals, index=idx, dtype=float).dropna()
+    return s[~s.index.duplicated(keep="last")].sort_index()
+
+
+def clean_fx(s: pd.Series, max_jump: float = 0.04) -> pd.Series:
+    """Drop isolated bad ticks: a day that jumps > max_jump and reverts next day."""
+    r = s.pct_change()
+    bad = (r.abs() > max_jump) & (r.shift(-1).abs() > max_jump) & (np.sign(r) != np.sign(r.shift(-1)))
+    return s[~bad.fillna(False)]
+
+
+def fetch_global(start: date, end: date, out: Path) -> None:
+    fx = clean_fx(yahoo_daily("INR=X", start - timedelta(days=10), end))
+    fx.rename("Close").to_frame().to_csv(out / "usdinr.csv", index_label="Date", date_format="%Y-%m-%d")
+    print(f"USD/INR: {len(fx)} days, {fx.index[0].date()} → {fx.index[-1].date()}")
+    for slug, (sym, desc) in GLOBAL_ASSETS.items():
+        usd = yahoo_daily(sym, start - timedelta(days=10), end)
+        days = usd.index.union(fx.index)
+        fxa = fx.reindex(days).ffill()
+        inr = (usd.reindex(days).ffill() * fxa).dropna().loc[str(start):]
+        inr = inr[inr.index.isin(usd.index)]          # keep the asset's own trading days
+        df = pd.DataFrame({"Date": inr.index, "Close": inr.round(4).to_numpy()})
+        df.to_csv(out / f"{slug}.csv", index=False, date_format="%Y-%m-%d")
+        print(f"{desc}: {len(df)} days, {df.Date.iloc[0].date()} → {df.Date.iloc[-1].date()} → {out / slug}.csv")
 
 
 if __name__ == "__main__":

@@ -27,6 +27,20 @@ python -m portfolio_sim \
     --benchmark data/nifty500.csv --weights 33,33,34 --band 10 --tax 12.5 --initial 100000
 ```
 
+Add more assets with `--asset NAME=CSV` (repeatable); weights follow the asset order. For example, with gold and
+the S&P 500 in rupees:
+
+```bash
+python -m portfolio_sim.fetch --global     # S&P 500 TR, gold and USD/INR from Yahoo Finance -> data/*_inr.csv
+python -m portfolio_sim \
+    --large data/nifty100.csv --mid data/midcap150.csv --small data/smallcap250.csv \
+    --asset "Gold=data/gold_inr.csv" --asset "S&P 500=data/sp500tr_inr.csv" --short "Large,Mid,Small,Gold,S&P" \
+    --benchmark data/nifty500.csv --weights 25,20,15,20,20 --out reports/global
+```
+
+Global assets are converted at the daily USD/INR rate and aligned to Indian trading days. Gold is COMEX futures ×
+USD/INR, so it leaves out India's import duty (which ranged from 2% to 15%); Indian gold ETFs track the domestic price.
+
 `--demo` runs on synthetic data instead. See `data/README.md` for the data files.
 
 Outputs in `reports/`:

@@ -27,3 +27,11 @@ To use Nifty 50 / Midcap 100 / Smallcap 100 instead (from 2003/04), point `--lar
 
 Any CSV with a `Date` column and a `Total Returns Index`, `Close` or `Value` column works. Dates can be
 `01 Apr 2005`, `01-Apr-2005`, `01-04-2005` (day first) or `2005-04-01`.
+
+## Global assets (rupees)
+
+`python -m portfolio_sim.fetch --global` writes, from Yahoo Finance:
+
+- `usdinr.csv`: USD/INR (isolated bad ticks removed)
+- `sp500tr_inr.csv`: S&P 500 Total Return index (dividends reinvested) × USD/INR
+- `gold_inr.csv`: COMEX gold front-month futures (USD/oz) × USD/INR. This excludes Indian import duty, so it differs from domestic gold prices.

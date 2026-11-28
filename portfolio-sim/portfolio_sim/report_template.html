@@ -14,10 +14,9 @@
   --grid: #ececea;
   --text-primary: #191919;
   --text-secondary: #666666;
-  --series-1: #257de0;   /* large */
-  --series-2: #f47230;   /* mid */
-  --series-3: #00b894;   /* small */
-  --series-4: #f2a600;   /* benchmark */
+  /* categorical slots in fixed order: assets take 1..N, the benchmark takes N+1 */
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17;
   --ink-strong: #191919; /* rebalanced portfolio */
   --ink-muted: #8a8a8a;  /* buy & hold */
   --good: #0a7d24;
@@ -32,7 +31,7 @@
     color-scheme: dark;
     --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
     --text-primary: #efefef; --text-secondary: #9c9c9c;
-    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23;
     --ink-strong: #efefef; --ink-muted: #8a8a8a;
     --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
     --seq-0: #1d2530; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac;
@@ -43,7 +42,7 @@
   color-scheme: dark;
   --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
   --text-primary: #efefef; --text-secondary: #9c9c9c;
-  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23;
   --ink-strong: #efefef; --ink-muted: #8a8a8a;
   --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
   --seq-0: #1d2530; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac;
@@ -113,9 +112,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 
   <section class="card">
     <div class="controls">
-      <label><span><span class="swatch" style="background:var(--series-1)"></span><span class="aname" data-i="0"></span> %</span><input type="number" id="w0" min="0" max="100" step="0.1"></label>
-      <label><span><span class="swatch" style="background:var(--series-2)"></span><span class="aname" data-i="1"></span> %</span><input type="number" id="w1" min="0" max="100" step="0.1"></label>
-      <label><span><span class="swatch" style="background:var(--series-3)"></span><span class="aname" data-i="2"></span> %</span><input type="number" id="w2" min="0" max="100" step="0.1"></label>
+      <span id="weightInputs" style="display:contents"></span>
       <span class="sum" id="wsum"></span>
       <label>Rebalance when drift exceeds
         <select id="band">
@@ -149,7 +146,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 
   <section class="card">
     <h2>Drift: actual weights vs target band</h2>
-    <p class="note">Each line is that index's share of the rebalanced portfolio. Dotted lines show its target ± band; crossing one triggers a rebalance.</p>
+    <p class="note">Each line is that asset's share of the rebalanced portfolio. Leaving its allowed range (target ± band; dotted lines when there are three assets or fewer) triggers a rebalance.</p>
     <div class="legend" id="driftLegend"></div>
     <div class="chart-box short"><canvas id="drift" aria-label="Portfolio weights over time"></canvas></div>
   </section>
@@ -180,7 +177,8 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 
   <section class="card">
     <h2>Which mix worked best?</h2>
-    <p class="note">After-tax-if-sold CAGR for every mix in 10% steps, using the current rebalancing rule, tax rate and start date. Click a cell to load that mix.</p>
+    <p class="note">After-tax-if-sold CAGR for every mix of two assets in 10% steps, using the current rule, tax rate and start date. Whatever is left goes to the other assets in proportion to your current mix. Click a cell to load that mix.</p>
+    <div class="controls" id="heatAxes" style="margin-bottom:10px"></div>
     <div class="heat-wrap"><div class="heat" id="heat"></div></div>
     <div class="scale" id="heatScale"></div>
   </section>
@@ -196,6 +194,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
         <li>You invest the lump sum on the first trading day at the target weights. Index levels are <b id="kind"></b>, so if they are Total Return Indices, dividends are reinvested.</li>
         <li>Drift is checked daily (or at month-end). If any index's weight is more than the band away from its target (absolute percentage points), the whole portfolio is reset to target.</li>
         <li>Selling realizes gains at average cost. Tax = flat rate × net realized gain for that rebalance (losses offset gains on the same day, no carry-forward). Tax is paid from the portfolio.</li>
+        <li id="globalNote" hidden></li>
         <li>Not modelled: fund expense ratios and tracking error, exit loads, STT and the ₹1.25 L LTCG exemption, or separate STCG/LTCG rates. Set the tax rate to the one you expect to pay.</li>
       </ul>
     </details>
@@ -295,18 +294,21 @@ const css = name => getComputedStyle(document.documentElement).getPropertyValue(
 
 // ---------- state ----------
 const $ = id => document.getElementById(id);
-const SERIES = ["--series-1", "--series-2", "--series-3"];
+const N = () => DATA.assets.length;
+const SERIES = ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5", "--series-6"];
+const BENCH = () => SERIES[Math.min(N(), SERIES.length - 1)];
+const IDX = () => [...Array(N()).keys()];
 let charts = {};
-const showIdx = [false, false, false];
+const showIdx = [];
 let showBench = true;
 
 function readCfg() {
-  const raw = [0, 1, 2].map(i => Math.max(0, +$("w" + i).value || 0));
+  const raw = IDX().map(i => Math.max(0, +$("w" + i).value || 0));
   const sum = raw.reduce((a, b) => a + b, 0);
   const b = $("band").value;
   return {
     raw, sum,
-    weights: sum > 0 ? raw.map(x => x / sum) : [1 / 3, 1 / 3, 1 / 3],
+    weights: sum > 0 ? raw.map(x => x / sum) : raw.map(() => 1 / raw.length),
     mode: b === "none" ? "none" : b === "annual" ? "annual" : "band",
     band: b === "none" || b === "annual" ? null : +b,
     check: $("check").value,
@@ -345,7 +347,7 @@ function render() {
   const hold = simulate(px, dates, { ...cfg, mode: "none" });
   const sMain = stats(main.values, dates, cfg.initial, main.liq);
   const sHold = stats(hold.values, dates, cfg.initial, hold.liq);
-  const idxSeries = [0, 1, 2].map(i => px.map(p => cfg.initial * p[i] / px[0][i]));
+  const idxSeries = IDX().map(i => px.map(p => cfg.initial * p[i] / px[0][i]));
   const benchRes = bench ? simulate(bench, dates, { ...cfg, weights: [1], mode: "none" }) : null;
 
   renderTiles(cfg, main, hold, sMain, sHold, dates);
@@ -423,8 +425,8 @@ function renderGrowth(cfg, dates, m, h, idx, b) {
   const mainLabel = cfg.mode === "none" ? "Buy & hold" : "Your rule";
   const ds = [line(mainLabel, sIdx.map(t => m.values[t]), css("--ink-strong"), { borderWidth: 2.5 })];
   if (cfg.mode !== "none") ds.push(line("Buy & hold", sIdx.map(t => h.values[t]), css("--ink-muted"), { borderDash: [5, 4] }));
-  if (b && showBench) ds.push(line(DATA.bench.name, sIdx.map(t => b.values[t]), css("--series-4")));
-  [0, 1, 2].forEach(i => { if (showIdx[i]) ds.push(line(DATA.assets[i] + " only", sIdx.map(t => idx[i][t]), css(SERIES[i]), { borderWidth: 1.5 })); });
+  if (b && showBench) ds.push(line(DATA.bench.name, sIdx.map(t => b.values[t]), css(BENCH())));
+  IDX().forEach(i => { if (showIdx[i]) ds.push(line(DATA.assets[i] + " only", sIdx.map(t => idx[i][t]), css(SERIES[i]), { borderWidth: 1.5 })); });
 
   $("growthLegend").innerHTML =
     `<span><span class="line-key" style="border-color:${css("--ink-strong")}"></span> ${mainLabel}</span>` +
@@ -432,16 +434,18 @@ function renderGrowth(cfg, dates, m, h, idx, b) {
     benchToggle() + idxToggles();
   bindToggles("growthLegend");
 
-  const opts = baseOpts(money, { y: { type: $("logscale").checked ? "logarithmic" : "linear" } });
+  const log = $("logscale").checked;
+  const opts = baseOpts(money, { y: { type: log ? "logarithmic" : "linear" } });
+  if (log) opts.scales.y.ticks.callback = v => { const m = v / Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 5].some(k => Math.abs(m - k) < 1e-6) ? money(v) : ""; };
   opts.plugins.eventTicks = { positions: cfg.mode === "none" ? [] : eventPositions(sIdx, m.events) };
   upsert("growth", { type: "line", data: { labels, datasets: ds }, options: opts, plugins: [eventTicks] });
 }
 
 function benchToggle() {
-  return DATA.bench ? `<label><input type="checkbox" data-bench="1" ${showBench ? "checked" : ""}><span class="line-key" style="border-color:${css("--series-4")}"></span> ${DATA.bench.name} buy &amp; hold</label>` : "";
+  return DATA.bench ? `<label><input type="checkbox" data-bench="1" ${showBench ? "checked" : ""}><span class="line-key" style="border-color:${css(BENCH())}"></span> ${DATA.bench.name} buy &amp; hold</label>` : "";
 }
 function idxToggles() {
-  return [0, 1, 2].map(i => `<label><input type="checkbox" data-idx="${i}" ${showIdx[i] ? "checked" : ""}><span class="line-key" style="border-color:${css(SERIES[i])}"></span> 100% ${DATA.assets[i]}</label>`).join("");
+  return IDX().map(i => `<label><input type="checkbox" data-idx="${i}" ${showIdx[i] ? "checked" : ""}><span class="line-key" style="border-color:${css(SERIES[i])}"></span> 100% ${DATA.assets[i]}</label>`).join("");
 }
 function bindToggles(id) {
   $(id).querySelectorAll("input").forEach(el => el.onchange = () => {
@@ -453,17 +457,18 @@ function bindToggles(id) {
 function renderDrift(cfg, dates, m) {
   const sIdx = sampleIdx(dates), labels = sIdx.map(t => dates[t]);
   const ds = [];
-  [0, 1, 2].forEach(i => {
+  IDX().forEach(i => {
     const c = css(SERIES[i]);
     ds.push(line(DATA.assets[i], sIdx.map(t => m.weights[t][i]), c));
-    if (cfg.band != null) {
+    if (cfg.band != null && N() <= 3) {
       const w = cfg.weights[i];
       ds.push(line("", sIdx.map(() => w + cfg.band), c, { borderWidth: 1, borderDash: [2, 3], noTip: true, pointHoverRadius: 0 }));
       ds.push(line("", sIdx.map(() => Math.max(0, w - cfg.band)), c, { borderWidth: 1, borderDash: [2, 3], noTip: true, pointHoverRadius: 0 }));
     }
   });
-  $("driftLegend").innerHTML = [0, 1, 2].map(i =>
-    `<span><span class="line-key" style="border-color:${css(SERIES[i])}"></span> ${DATA.assets[i]} (target ${pct(cfg.weights[i], 0)})</span>`).join("");
+  $("driftLegend").innerHTML = IDX().map(i =>
+    `<span><span class="line-key" style="border-color:${css(SERIES[i])}"></span> ${DATA.assets[i]} (target ${pct(cfg.weights[i], 0)}` +
+    (cfg.band != null && N() > 3 ? `, allowed ${pct(Math.max(0, cfg.weights[i] - cfg.band), 0)}–${pct(Math.min(1, cfg.weights[i] + cfg.band), 0)}` : "") + `)</span>`).join("");
   const opts = baseOpts(v => pct(v, 0), { y: { min: 0 } });
   opts.plugins.eventTicks = { positions: cfg.mode === "none" ? [] : eventPositions(sIdx, m.events) };
   upsert("drift", { type: "line", data: { labels, datasets: ds }, options: opts, plugins: [eventTicks] });
@@ -477,7 +482,7 @@ function renderDD(dates, m, h, b) {
   // sample the minimum within each week so troughs aren't lost
   const pick = (d) => sIdx.map((t, j) => { const s = j ? sIdx[j - 1] + 1 : 0; let mn = 0; for (let k = s; k <= t; k++) mn = Math.min(mn, d[k]); return mn; });
   const ds = [line("Your rule", pick(dm), css("--ink-strong")), line("Buy & hold", pick(dh), css("--ink-muted"), { borderDash: [5, 4] })];
-  if (b && showBench) ds.push(line(DATA.bench.name, pick(ddSeries(b.values)), css("--series-4")));
+  if (b && showBench) ds.push(line(DATA.bench.name, pick(ddSeries(b.values)), css(BENCH())));
   upsert("dd", { type: "line", data: { labels, datasets: ds }, options: baseOpts(v => pct(v, 0), { y: { max: 0 } }) });
 }
 
@@ -505,8 +510,8 @@ function renderRolling(cfg) {
   const mainLabel = cfg.mode === "none" ? "Buy & hold (your mix)" : "Your rule";
   series.push({ label: mainLabel, color: css("--ink-strong"), o: { borderWidth: 2.5 }, r: rollingCagr(px, cfg, years) });
   if (cfg.mode !== "none") series.push({ label: "Buy & hold (same mix)", color: css("--ink-muted"), o: { borderDash: [5, 4] }, r: rollingCagr(px, { ...cfg, mode: "none" }, years) });
-  if (DATA.bench && showBench) series.push({ label: DATA.bench.name + " buy & hold", color: css("--series-4"), o: {}, r: rollingCagr(DATA.bench.prices.map(x => [x]), { ...cfg, weights: [1], mode: "none" }, years) });
-  [0, 1, 2].forEach(i => { if (showIdx[i]) series.push({ label: "100% " + DATA.assets[i], color: css(SERIES[i]), o: { borderWidth: 1.5 }, r: rollingCagr(px.map(p => [p[i]]), { ...cfg, weights: [1], mode: "none" }, years) }); });
+  if (DATA.bench && showBench) series.push({ label: DATA.bench.name + " buy & hold", color: css(BENCH()), o: {}, r: rollingCagr(DATA.bench.prices.map(x => [x]), { ...cfg, weights: [1], mode: "none" }, years) });
+  IDX().forEach(i => { if (showIdx[i]) series.push({ label: "100% " + DATA.assets[i], color: css(SERIES[i]), o: { borderWidth: 1.5 }, r: rollingCagr(px.map(p => [p[i]]), { ...cfg, weights: [1], mode: "none" }, years) }); });
 
   $("rollLegend").innerHTML =
     `<span><span class="line-key" style="border-color:${css("--ink-strong")}"></span> ${mainLabel}</span>` +
@@ -557,41 +562,55 @@ function renderBandTable(cfg, dates, px, bench) {
   if (bench) {
     const res = simulate(bench, dates, { ...cfg, weights: [1], mode: "none" });
     const s = stats(res.values, dates, cfg.initial, res.liq);
-    html += `<tr style="border-top:2px solid var(--border)"><td><span class="swatch" style="background:var(--series-4)"></span>${DATA.bench.name} buy &amp; hold</td><td>${money(res.final)}</td><td>${money(res.liq)}</td><td>${pct(s.cagr, 2)}</td><td>${pct(s.liqCagr, 2)}</td><td>${pct(s.mdd)}</td><td>—</td><td>${money(0)}</td></tr>`;
+    html += `<tr style="border-top:2px solid var(--border)"><td><span class="swatch" style="background:var(${BENCH()})"></span>${DATA.bench.name} buy &amp; hold</td><td>${money(res.final)}</td><td>${money(res.liq)}</td><td>${pct(s.cagr, 2)}</td><td>${pct(s.liqCagr, 2)}</td><td>${pct(s.mdd)}</td><td>—</td><td>${money(0)}</td></tr>`;
   }
   $("bandTable").innerHTML = html + "</tbody>";
 }
 
+function heatWeights(cfg, xa, ya, a, b) {
+  // x asset a/10, y asset b/10, others share the remainder in proportion to the current mix
+  const rest = IDX().filter(i => i !== xa && i !== ya);
+  const restW = rest.reduce((t, i) => t + cfg.weights[i], 0);
+  const w = IDX().map(() => 0);
+  w[xa] = a / 10; w[ya] = b / 10;
+  const rem = (10 - a - b) / 10;
+  rest.forEach(i => w[i] = rem * (restW > 0 ? cfg.weights[i] / restW : 1 / rest.length));
+  if (!rest.length) w[ya] += rem;  // two-asset case: y takes the remainder
+  return w;
+}
+
 function renderHeat(cfg, dates, px) {
+  const xa = +($("heatX") || { value: 0 }).value, ya = +($("heatY") || { value: 1 }).value;
+  const others = IDX().filter(i => i !== xa && i !== ya).map(i => DATA.short[i]);
   const vals = {}; let lo = Infinity, hi = -Infinity;
   for (let a = 0; a <= 10; a++) for (let b = 0; a + b <= 10; b++) {
-    const w = [a / 10, b / 10, (10 - a - b) / 10];
+    const w = heatWeights(cfg, xa, ya, a, b);
     const res = simulate(px, dates, { ...cfg, weights: w });
     const s = stats(res.values, dates, cfg.initial, res.liq);
     vals[a + "," + b] = s.liqCagr; lo = Math.min(lo, s.liqCagr); hi = Math.max(hi, s.liqCagr);
   }
   const steps = 8, seq = [...Array(steps).keys()].map(i => css("--seq-" + i));
   const bucket = v => Math.min(steps - 1, Math.floor((v - lo) / ((hi - lo) || 1) * steps));
-  const curA = Math.round(cfg.weights[0] * 10), curB = Math.round(cfg.weights[1] * 10);
-  const exact = cfg.weights.every(w => Math.abs(w * 10 - Math.round(w * 10)) < 1e-9);
+  const curA = Math.round(cfg.weights[xa] * 10), curB = Math.round(cfg.weights[ya] * 10);
+  const exact = [xa, ya].every(i => Math.abs(cfg.weights[i] * 10 - Math.round(cfg.weights[i] * 10)) < 1e-9);
   const heat = $("heat");
   heat.style.gridTemplateColumns = `56px repeat(11, 1fr)`;
   let html = "";
   for (let b = 10; b >= 0; b--) {
-    html += `<div class="ax">${DATA.short[1]} ${b * 10}%</div>`;
+    html += `<div class="ax">${DATA.short[ya]} ${b * 10}%</div>`;
     for (let a = 0; a <= 10; a++) {
       if (a + b > 10) { html += `<div class="cell empty"></div>`; continue; }
       const v = vals[a + "," + b], k = bucket(v), fg = (isDark() ? k < 4 : k >= 4) ? "#ffffff" : "#191919";
       const cur = exact && a === curA && b === curB ? " cur" : "";
-      html += `<div class="cell${cur}" data-a="${a}" data-b="${b}" style="background:${seq[k]};color:${fg}" title="${DATA.short[0]} ${a * 10}% · ${DATA.short[1]} ${b * 10}% · ${DATA.short[2]} ${(10 - a - b) * 10}% → ${pct(v, 2)} after-tax CAGR">${(v * 100).toFixed(1)}</div>`;
+      html += `<div class="cell${cur}" data-a="${a}" data-b="${b}" style="background:${seq[k]};color:${fg}" title="${heatWeights(cfg, xa, ya, a, b).map((w, i) => `${DATA.short[i]} ${pct(w, 0)}`).join(" · ")} → ${pct(v, 2)} after-tax CAGR">${(v * 100).toFixed(1)}</div>`;
     }
   }
   html += `<div></div>` + [...Array(11).keys()].map(a => `<div class="ax">${a * 10}%</div>`).join("");
-  html += `<div></div><div class="ax" style="grid-column: span 11">${DATA.short[0]} → (${DATA.short[2]} gets the remainder)</div>`;
+  html += `<div></div><div class="ax" style="grid-column: span 11">${DATA.short[xa]} → (remainder to ${others.length ? others.join(", ") : DATA.short[ya]})</div>`;
   heat.innerHTML = html;
   heat.querySelectorAll(".cell[data-a]").forEach(el => el.onclick = () => {
     const a = +el.dataset.a, b = +el.dataset.b;
-    $("w0").value = a * 10; $("w1").value = b * 10; $("w2").value = (10 - a - b) * 10; render();
+    heatWeights(cfg, xa, ya, a, b).forEach((w, i) => $("w" + i).value = Math.round(w * 1000) / 10); render();
   });
   $("heatScale").innerHTML = `<span>${pct(lo, 1)}</span><span class="bar">${seq.map(c => `<span style="background:${c}"></span>`).join("")}</span><span>${pct(hi, 1)}</span><span>after-tax CAGR</span>`;
 }
@@ -608,17 +627,26 @@ function renderEvents(dates, m) {
 // ---------- init ----------
 function init() {
   const d = DATA.defaults;
-  document.querySelectorAll(".aname").forEach(el => el.textContent = DATA.assets[+el.dataset.i]);
+  $("weightInputs").innerHTML = IDX().map(i =>
+    `<label><span><span class="swatch" style="background:var(${SERIES[i]})"></span>${DATA.assets[i]} %</span><input type="number" id="w${i}" min="0" max="100" step="0.1"></label>`).join("");
+  IDX().forEach(i => showIdx.push(false));
   d.weights.forEach((w, i) => $("w" + i).value = Math.round(w * 1000) / 10);
+  const opt = sel => IDX().map(i => `<option value="${i}" ${i === sel ? "selected" : ""}>${DATA.assets[i]}</option>`).join("");
+  if (N() > 2) {
+    $("heatAxes").innerHTML = `<label>Across<select id="heatX">${opt(0)}</select></label><label>Up<select id="heatY">${opt(1)}</select></label>`;
+    const fix = (changed, other) => { if ($(changed).value === $(other).value) $(other).value = String((+$(changed).value + 1) % N()); render(); };
+    $("heatX").onchange = () => fix("heatX", "heatY"); $("heatY").onchange = () => fix("heatY", "heatX");
+  }
   $("band").value = d.band == null ? "none" : d.band.toFixed(2);
   $("check").value = d.check; $("tax").value = d.tax_rate * 100; $("initial").value = d.initial;
   $("kind").textContent = DATA.kind;
+  if (DATA.notes) { $("globalNote").hidden = false; $("globalNote").textContent = DATA.notes; }
   const y0 = +DATA.dates[0].slice(0, 4), y1 = +DATA.dates[DATA.dates.length - 1].slice(0, 4);
   $("start").innerHTML = [...Array(y1 - y0).keys()].map(k => `<option value="${y0 + k}">${k === 0 ? DATA.dates[0] : y0 + k}</option>`).join("");
   $("subtitle").textContent = `${DATA.assets.join(" · ")} — ${DATA.dates[0]} to ${DATA.dates[DATA.dates.length - 1]}. Source: ${DATA.source}.`;
   const warn = [DATA.warning, window.Chart ? null : "Charts unavailable: the Chart.js library could not be loaded (offline?). Tables below still work."].filter(Boolean);
   if (warn.length) { $("banner").hidden = false; $("banner").textContent = warn.join(" "); }
-  ["w0", "w1", "w2", "tax", "initial"].forEach(id => $(id).addEventListener("change", render));
+  [...IDX().map(i => "w" + i), "tax", "initial"].forEach(id => $(id).addEventListener("change", render));
   ["band", "check", "start", "logscale", "rollYears"].forEach(id => $(id).addEventListener("change", render));
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
   render();

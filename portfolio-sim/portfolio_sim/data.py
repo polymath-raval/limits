@@ -64,14 +64,20 @@ def load_series(pattern: str | Path) -> pd.Series:
     return s
 
 
-def load_prices(sources: dict[str, str | Path], start=None, end=None) -> pd.DataFrame:
+def load_prices(sources: dict[str, str | Path], start=None, end=None,
+                calendar: str | None = None) -> pd.DataFrame:
     """Load several indices and align them on common trading days.
 
     Days where one index is missing are forward-filled from its previous
-    close; the range is trimmed to where every index has data.
+    close; the range is trimmed to where every index has data. With
+    ``calendar`` set to one of the names, only that series' trading days are
+    kept (e.g. the Indian calendar when mixing in US-traded assets).
     """
-    frame = pd.DataFrame({name: load_series(src) for name, src in sources.items()})
-    frame = frame.sort_index().ffill().dropna()
+    series = {name: load_series(src) for name, src in sources.items()}
+    frame = pd.DataFrame(series).sort_index().ffill()
+    if calendar is not None:
+        frame = frame.loc[frame.index.isin(series[calendar].index)]
+    frame = frame.dropna()
     if start is not None:
         frame = frame.loc[pd.Timestamp(start):]
     if end is not None:
