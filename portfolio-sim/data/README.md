@@ -4,11 +4,17 @@ Put one or more CSVs per index here. Recommended (Total Return Index, so dividen
 
 | Role  | Index              | Suggested file names        |
 |-------|--------------------|-----------------------------|
-| Large | NIFTY 100          | `nifty100_*.csv`            |
-| Mid   | NIFTY MIDCAP 150   | `midcap150_*.csv`           |
-| Small | NIFTY SMALLCAP 250 | `smallcap250_*.csv`         |
+| Large | NIFTY 100          | `nifty100.csv`              |
+| Mid   | NIFTY MIDCAP 150   | `midcap150.csv`             |
+| Small | NIFTY SMALLCAP 250 | `smallcap250.csv`           |
 
 ## Downloading from niftyindices.com
+
+Automatic: `python -m portfolio_sim.fetch` (from the `portfolio-sim/` folder) writes
+`nifty100.csv`, `midcap150.csv` and `smallcap250.csv` here. Pass other index names to fetch those,
+e.g. `python -m portfolio_sim.fetch "NIFTY 50" --start 1999-07-01`.
+
+Manual:
 
 1. Open https://www.niftyindices.com/reports/historical-data
 2. Choose **Total Returns Index Values**, pick the index, set a date range, and click **Submit**, then download the CSV.

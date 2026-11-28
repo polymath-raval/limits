@@ -21,13 +21,13 @@ Each run compares: buy & hold, bands of ±5/10/15/20/25 pts, calendar-year rebal
 
 ```bash
 pip install -e .            # or just: pip install pandas numpy
-python -m portfolio_sim --demo                       # synthetic data, to try the pipeline
+python -m portfolio_sim.fetch                        # refresh data/*.csv from niftyindices.com
 python -m portfolio_sim \
-    --large "data/nifty100_*.csv" --mid "data/midcap150_*.csv" --small "data/smallcap250_*.csv" \
+    --large data/nifty100.csv --mid data/midcap150.csv --small data/smallcap250.csv \
     --weights 33,33,34 --band 10 --tax 12.5 --initial 100000
 ```
 
-See `data/README.md` for how to download the index history.
+`--demo` runs on synthetic data instead. See `data/README.md` for the data files.
 
 Outputs in `reports/`:
 
