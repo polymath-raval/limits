@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -62,6 +63,8 @@ def main(argv=None):
     p.add_argument("--benchmark", help="CSV for a single benchmark index held as buy & hold, e.g. data/nifty500.csv")
     p.add_argument("--benchmark-name", default="Nifty 500")
     p.add_argument("--rolling", type=int, default=7, help="rolling window in years for rolling_<N>y.csv; 0 = skip")
+    p.add_argument("--instruments", default=str(Path(__file__).resolve().parents[1] / "data" / "instruments.json"),
+                   help="JSON list of Indian funds per asset, shown in the report ('' to omit)")
     p.add_argument("--start")
     p.add_argument("--end")
     p.add_argument("--out", default="reports", help="output directory")
@@ -127,7 +130,11 @@ def main(argv=None):
                 bench.to_frame(), SimConfig(**{**cfg.__dict__, "weights": (1.0,), "band": None}), a.rolling)
         pd.DataFrame(roll).to_csv(out / f"rolling_{a.rolling}y.csv", index_label="start")
 
+    instruments = None
+    if a.instruments and Path(a.instruments).exists() and not a.demo:
+        instruments = json.loads(Path(a.instruments).read_text(encoding="utf-8"))
     report = build_report(prices, cfg, out / "report.html", source=source, warning=warning, benchmark=bench,
+                          instruments=instruments,
                           short_names=[x.strip() for x in a.short.split(",")] if a.short
                           else (["Large", "Mid", "Small"] + list(prices.columns[3:])),
                           notes=None if not a.asset else (

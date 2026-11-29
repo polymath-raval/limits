@@ -49,6 +49,9 @@ Outputs in `reports/`:
   and the simulation re-runs live. It shows the growth chart, drift vs band, drawdowns, rolling 3/5/7/10-year
   returns, a rule comparison, a heatmap of every 10%-step mix, and the rebalance log. With `--benchmark` the chosen
   index (e.g. Nifty 500, held as buy & hold) appears alongside.
+  The "What to buy in India" section lists ETFs and index funds tracking each asset (from `data/instruments.json`,
+  as of Nov 2026), with the rupee amount for each at your current weights. Edit that file to update funds or
+  expense ratios, or pass `--instruments ''` to leave the section out.
 - `comparison.csv`: metrics for each rule.
 - `rebalances.csv`: every rebalance, with weights, trades, realized gain and tax.
 - `rolling_7y.csv`: after-tax CAGR for every monthly start, held 7 years (`--rolling N` to change).

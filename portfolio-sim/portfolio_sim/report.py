@@ -10,10 +10,21 @@ import pandas as pd
 from .engine import SimConfig
 
 
+def _pick_instruments(instruments: dict | None, names: list[str]) -> dict | None:
+    """Keep only the fund lists for assets in this report; None if none match."""
+    if not instruments:
+        return None
+    assets = {n: instruments["assets"][n] for n in names if n in instruments.get("assets", {})}
+    if not assets:
+        return None
+    return {**{k: v for k, v in instruments.items() if k != "assets"}, "assets": assets}
+
+
 def build_report(prices: pd.DataFrame, cfg: SimConfig, out: str | Path, *,
                  source: str, kind: str = "Total Return Index levels",
                  short_names: list[str] | None = None, warning: str | None = None,
-                 benchmark: pd.Series | None = None, notes: str | None = None) -> Path:
+                 benchmark: pd.Series | None = None, notes: str | None = None,
+                 instruments: dict | None = None) -> Path:
     """``benchmark``: optional single index (e.g. Nifty 500) shown as buy & hold,
     reindexed onto ``prices``' dates."""
     bench = None
@@ -30,6 +41,8 @@ def build_report(prices: pd.DataFrame, cfg: SimConfig, out: str | Path, *,
         "warning": warning,
         "bench": bench,
         "notes": notes,
+        "instruments": _pick_instruments(instruments, list(prices.columns)
+                                         + ([str(benchmark.name)] if benchmark is not None else [])),
         "defaults": {
             "weights": list(cfg.weights),
             "band": cfg.band if cfg.calendar is None else None,

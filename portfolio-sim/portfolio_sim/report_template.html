@@ -94,6 +94,26 @@ th:first-child, td:first-child { text-align: left; }
 th { color: var(--text-secondary); font-weight: 500; }
 tr.sel td { font-weight: 600; }
 .heat-wrap { overflow-x: auto; }
+.inv-asset { margin: 16px 0 4px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.inv-asset h3 { font-size: 15px; margin: 0; }
+.inv-asset .amt { color: var(--text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+.inv-table td, .inv-table th { white-space: normal; }
+.inv-table td:first-child { min-width: 200px; }
+.inv-table td.sym { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.inv-table th:nth-child(2), .inv-table td:nth-child(2), .inv-table th:nth-child(3), .inv-table td:nth-child(3) { text-align: left; }
+@media (max-width: 640px) {
+  .inv-table thead { display: none; }
+  .inv-table tr { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--grid); }
+  .inv-table td { border: 0; padding: 0; }
+  .inv-table td:first-child { grid-column: 1 / -1; min-width: 0; font-weight: 500; }
+  .inv-table td:nth-child(2) { color: var(--text-secondary); font-size: 12px; }
+  .inv-table td:nth-child(3) { grid-column: 1; color: var(--text-secondary); }
+  .inv-table td:nth-child(4) { grid-column: 2; grid-row: 2 / span 2; align-self: center; }
+}
+.inv-warn { color: var(--warn-ink); background: var(--warn-bg); border-radius: 6px; padding: 4px 8px; display: inline-block; margin-top: 4px; font-size: 12px; }
+.inv-note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 0; }
+.jump { font-size: 12px; color: var(--text-secondary); margin: -8px 0 16px; }
+.jump a { color: inherit; }
 .heat { display: grid; gap: 2px; font-size: 11px; font-variant-numeric: tabular-nums; min-width: 520px; }
 .heat .cell { border-radius: 4px; padding: 6px 0; text-align: center; cursor: pointer; }
 .heat .cell.empty { background: transparent; cursor: default; }
@@ -132,6 +152,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
     </div>
   </section>
 
+  <p class="jump" id="investJump" hidden><a href="#invest">Which funds can I buy in India? ↓</a></p>
   <div class="tiles" id="tiles"></div>
 
   <section class="card">
@@ -181,6 +202,14 @@ details summary { cursor: pointer; color: var(--text-secondary); }
     <div class="controls" id="heatAxes" style="margin-bottom:10px"></div>
     <div class="heat-wrap"><div class="heat" id="heat"></div></div>
     <div class="scale" id="heatScale"></div>
+  </section>
+
+  <section class="card" id="invest" hidden>
+    <h2>What to buy in India</h2>
+    <p class="note" id="investIntro"></p>
+    <div id="investBody"></div>
+    <ul class="inv-note" id="investGeneral" style="padding-left:18px"></ul>
+    <details style="margin-top:8px"><summary>Sources</summary><ul class="inv-note" id="investSources" style="padding-left:18px"></ul></details>
   </section>
 
   <section class="card">
@@ -360,6 +389,7 @@ function render() {
   renderBandTable(cfg, dates, px, bench);
   renderHeat(cfg, dates, px);
   renderEvents(dates, main);
+  renderInvest(cfg);
 }
 
 function tile(k, v, d, cls = "") { return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d ${cls}">${d}</div></div>`; }
@@ -615,6 +645,32 @@ function renderHeat(cfg, dates, px) {
   $("heatScale").innerHTML = `<span>${pct(lo, 1)}</span><span class="bar">${seq.map(c => `<span style="background:${c}"></span>`).join("")}</span><span>${pct(hi, 1)}</span><span>after-tax CAGR</span>`;
 }
 
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function renderInvest(cfg) {
+  const inv = DATA.instruments;
+  if (!inv) return;
+  const block = (title, color, sub, entry) => {
+    let h = `<div class="inv-asset"><span class="swatch" style="background:${color}"></span><h3>${esc(title)}</h3><span class="amt">${sub}</span></div>`;
+    if (!entry) return h + `<p class="inv-note">No fund list for this asset yet.</p>`;
+    h += `<div class="table-wrap"><table class="inv-table"><thead><tr><th>Fund</th><th>Type</th><th>NSE symbol</th><th>Expense ratio</th></tr></thead><tbody>`;
+    for (const o of entry.options) {
+      h += `<tr><td>${esc(o.name)}${o.warning ? `<br><span class="inv-warn">${esc(o.warning)}</span>` : ""}</td><td>${esc(o.type)}</td><td class="sym">${o.symbol ? esc(o.symbol) : (matchMedia("(max-width: 640px)").matches ? "" : "—")}</td><td>${esc(o.ter)}</td></tr>`;
+    }
+    h += `</tbody></table></div>`;
+    if (entry.notes) h += `<p class="inv-note">${esc(entry.notes)}</p>`;
+    return h;
+  };
+  let html = "";
+  IDX().forEach(i => {
+    if (cfg.weights[i] <= 0) return;
+    html += block(DATA.assets[i], `var(${SERIES[i]})`,
+      `${pct(cfg.weights[i], 1)} of the portfolio · ${money(cfg.weights[i] * cfg.initial)} of ${money(cfg.initial)}`, inv.assets[DATA.assets[i]]);
+  });
+  if (DATA.bench) html += block(`Or simply: ${DATA.bench.name}`, `var(${BENCH()})`, "single-fund alternative (the benchmark line)", inv.assets[DATA.bench.name]);
+  $("investBody").innerHTML = html;
+}
+
 function renderEvents(dates, m) {
   if (!m.events.length) { $("eventTable").innerHTML = "<tbody><tr><td>No rebalances with this rule.</td></tr></tbody>"; return; }
   let html = `<thead><tr><th>Date</th><th>Trigger</th><th>Portfolio</th>${DATA.short.map(s => `<th>${s} weight</th>`).join("")}${DATA.short.map(s => `<th>${s} trade</th>`).join("")}<th>Gain realized</th><th>Tax</th></tr></thead><tbody>`;
@@ -640,6 +696,13 @@ function init() {
   $("band").value = d.band == null ? "none" : d.band.toFixed(2);
   $("check").value = d.check; $("tax").value = d.tax_rate * 100; $("initial").value = d.initial;
   $("kind").textContent = DATA.kind;
+  if (DATA.instruments) {
+    const inv = DATA.instruments;
+    $("invest").hidden = false; $("investJump").hidden = false;
+    $("investIntro").textContent = `Funds that track each index in your mix, as of ${inv.as_of}. ${inv.disclaimer}`;
+    $("investGeneral").innerHTML = (inv.general_notes || []).map(n => `<li>${esc(n)}</li>`).join("");
+    $("investSources").innerHTML = (inv.sources || []).map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(x.title)}</a></li>`).join("");
+  }
   if (DATA.notes) { $("globalNote").hidden = false; $("globalNote").textContent = DATA.notes; }
   const y0 = +DATA.dates[0].slice(0, 4), y1 = +DATA.dates[DATA.dates.length - 1].slice(0, 4);
   $("start").innerHTML = [...Array(y1 - y0).keys()].map(k => `<option value="${y0 + k}">${k === 0 ? DATA.dates[0] : y0 + k}</option>`).join("");
