@@ -52,7 +52,7 @@ def build_report(prices: pd.DataFrame, cfg: SimConfig, out: str | Path, *,
             "tax_rate": cfg.tax_rate,
             "debt_tax_rate": next((r for r, k in zip(cfg.rates, kinds or []) if k == "debt"), 0.30),
             "initial": cfg.initial,
-            "check": "monthly" if cfg.check == "monthly" else "daily",
+            "check": cfg.check if cfg.check in ("daily", "monthly", "quarterly", "yearly") else "daily",
             "cost_rate": cfg.cost_rate,
         },
     }

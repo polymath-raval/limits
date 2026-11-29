@@ -29,7 +29,7 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 
-CheckFreq = Literal["daily", "weekly", "monthly"]
+CheckFreq = Literal["daily", "weekly", "monthly", "quarterly", "yearly"]
 
 
 @dataclass(frozen=True)
@@ -108,7 +108,7 @@ def _check_mask(index: pd.DatetimeIndex, freq: CheckFreq) -> np.ndarray:
     """True on the last trading day of each period (or every day)."""
     if freq == "daily":
         return np.ones(len(index), dtype=bool)
-    key = index.to_period("W" if freq == "weekly" else "M")
+    key = index.to_period({"weekly": "W", "monthly": "M", "quarterly": "Q", "yearly": "Y"}[freq])
     s = pd.Series(key, index=index)
     return (s != s.shift(-1)).to_numpy()
 

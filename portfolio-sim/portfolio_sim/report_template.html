@@ -146,7 +146,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
           <option value="annual">Every year (calendar)</option>
         </select></label>
       <label>Check drift
-        <select id="check"><option value="daily">Daily</option><option value="monthly">Month-end</option></select></label>
+        <select id="check"><option value="daily">Daily</option><option value="monthly">Month-end</option><option value="quarterly">Quarter-end</option><option value="yearly">Year-end</option></select></label>
       <label><span id="taxLabel">Tax on gains %</span><input type="number" id="tax" min="0" max="50" step="0.5"></label>
       <label id="taxDebtWrap" hidden>Tax on bond gains %<input type="number" id="taxDebt" min="0" max="50" step="0.5"></label>
       <label>Start<select id="start"></select></label>
@@ -223,7 +223,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
     <details><summary>How the simulation works</summary>
       <ul>
         <li>You invest the lump sum on the first trading day at the target weights. Index levels are <b id="kind"></b>, so if they are Total Return Indices, dividends are reinvested.</li>
-        <li>Drift is checked daily (or at month-end). If any index's weight is more than the band away from its target (absolute percentage points), the whole portfolio is reset to target.</li>
+        <li>Drift is checked daily, or only on the last trading day of each month, quarter or year. If any index's weight is more than the band away from its target (absolute percentage points), the whole portfolio is reset to target.</li>
         <li>Selling realizes gains at average cost. Tax = flat rate × net realized gain for that rebalance (bonds use their own rate when the mix has them; losses offset gains on the same day, no carry-forward). Tax is paid from the portfolio.</li>
         <li id="globalNote" hidden></li>
         <li>Not modelled: fund expense ratios and tracking error, exit loads, STT and the ₹1.25 L LTCG exemption, or separate STCG/LTCG rates. Set the tax rate to the one you expect to pay.</li>
@@ -263,6 +263,14 @@ function rebalance(values, basis, target, rates, costRate) {
   return { newValues, newBasis, trades, realized, tax, cost };
 }
 
+// period a date belongs to, for checking drift only on the last trading day of each month / quarter / year
+function periodKey(d, check) {
+  if (check === "monthly") return d.slice(0, 7);
+  if (check === "quarterly") return d.slice(0, 4) + "Q" + Math.floor((+d.slice(5, 7) - 1) / 3);
+  if (check === "yearly") return d.slice(0, 4);
+  return d;
+}
+
 function simulate(px, dates, cfg) {
   const n = cfg.weights.length, T = px.length, target = cfg.weights;
   // per-asset tax rates (bonds can be taxed at the slab rate); single-asset runs pass rates: [r]
@@ -280,7 +288,7 @@ function simulate(px, dates, cfg) {
       if (cfg.mode === "annual") {
         if (dates[t].slice(0, 4) !== dates[t - 1].slice(0, 4)) trigger = "Calendar year";
       } else if (cfg.mode === "band") {
-        const isCheck = cfg.check === "daily" || t === T - 1 || dates[t].slice(0, 7) !== dates[t + 1].slice(0, 7);
+        const isCheck = cfg.check === "daily" || t === T - 1 || periodKey(dates[t], cfg.check) !== periodKey(dates[t + 1], cfg.check);
         if (isCheck) {
           let worst = -1, dev = 0;
           for (let i = 0; i < n; i++) { const d = Math.abs(w[i] - target[i]); if (d > dev) { dev = d; worst = i; } }

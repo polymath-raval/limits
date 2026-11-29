@@ -117,3 +117,13 @@ def test_per_asset_tax_rates():
     r = simulate(frame([[100, 100], [200, 300]]), SimConfig(weights=(.5, .5), band=None,
                                                             asset_tax=(0.1, 0.3), initial=1000))
     assert r.liquidation_value == pytest.approx(2500 - (0.1 * 500 + 0.3 * 1000))   # 1000 + 1500 held
+
+
+def test_quarterly_and_yearly_checks_wait_for_period_end():
+    idx = pd.to_datetime(["2020-01-02", "2020-02-14", "2020-03-31", "2020-04-01", "2020-12-31", "2021-01-04"])
+    px = pd.DataFrame([[100, 100], [300, 100], [300, 100], [300, 100], [300, 100], [300, 100]],
+                      index=idx, columns=["A", "B"])
+    q = simulate(px, SimConfig(weights=(.5, .5), band=0.10, tax_rate=0, check="quarterly"))
+    assert [e.date for e in q.events] == [pd.Timestamp("2020-03-31")]
+    y = simulate(px, SimConfig(weights=(.5, .5), band=0.10, tax_rate=0, check="yearly"))
+    assert [e.date for e in y.events] == [pd.Timestamp("2020-12-31")]

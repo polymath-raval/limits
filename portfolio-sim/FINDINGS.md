@@ -247,6 +247,25 @@ afterwards, against 14.6% for the bottom quarter: a small edge, not a reliable o
 Tables: `reports/analysis/funds_trailing.csv`, `funds_rolling_strategies.csv`, `funds_rolling_funds.csv`. Fund data:
 `data/mf/navs.csv.gz` and `data/mf/universe.csv` (refresh with `python -m portfolio_sim.mf --out data/mf`).
 
+### How often to check drift
+
+The band can be checked daily or only on the last trading day of each month, quarter or year (the report's
+"Check drift" option). Apr 2005 – Nov 2026, after tax if sold:
+
+| Mix | Rule | After-tax CAGR | Worst fall | Trades | Tax paid | 3y worst |
+|---|---|---|---|---|---|---|
+| 5-asset | ±10, checked daily | 15.34% | −48.8% | 4 | ₹10k | −2.69% |
+| 5-asset | ±10, checked year-end | 15.73% | −44.4% | 3 | ₹13k | −2.50% |
+| 5-asset | ±5, checked year-end | 15.90% | −44.4% | 9 | ₹54k | +1.24% |
+| 5-asset | every year | 15.93% | −44.5% | 21 | ₹82k | +0.85% |
+| 6-asset, 20% bonds | ±10, checked daily | 14.04% | −37.6% | 4 | ₹54k | −0.14% |
+| 6-asset, 20% bonds | ±10, checked quarter-end | 14.60% | −34.1% | 5 | ₹71k | +0.51% |
+| 6-asset, 20% bonds | every year | 14.05% | −34.3% | 21 | ₹70k | +1.76% |
+
+Checking less often helped slightly every time: trends get to run before the portfolio is reset. ±5 checked at
+year-end matched yearly rebalancing with fewer than half the trades. The differences (0.1–0.6%/yr) come from a
+handful of trades in one history, so treat them as a tie-breaker. Full grid: `reports/analysis/check_frequency.csv`.
+
 ## 6. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have

@@ -40,6 +40,9 @@ python3 analysis/rolling_7y_global.py
 echo "== Rolling 3/5/7-year comparison of all strategies"
 python3 analysis/rolling_windows.py
 
+echo "== Drift-check frequency"
+python3 analysis/check_frequency.py
+
 echo "== Adding government bonds"
 python3 analysis/bonds_mix.py
 

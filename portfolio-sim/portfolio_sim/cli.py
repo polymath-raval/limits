@@ -62,7 +62,7 @@ def main(argv=None):
     p.add_argument("--tax", type=float, default=12.5, help="flat tax %% on net realized gains")
     p.add_argument("--cost", type=float, default=0.0, help="trading cost in basis points of traded value")
     p.add_argument("--initial", type=float, default=100_000)
-    p.add_argument("--check", choices=["daily", "weekly", "monthly"], default="daily")
+    p.add_argument("--check", choices=["daily", "weekly", "monthly", "quarterly", "yearly"], default="daily")
     p.add_argument("--benchmark", help="CSV for a single benchmark index held as buy & hold, e.g. data/nifty500.csv")
     p.add_argument("--benchmark-name", default="Nifty 500")
     p.add_argument("--rolling", type=int, default=7, help="rolling window in years for rolling_<N>y.csv; 0 = skip")
