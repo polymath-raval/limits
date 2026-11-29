@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allocation Scenarios</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  /* assets: same fixed order and hues as the other reports */
+  --a1: #257de0; --a2: #f47230; --a3: #00b894; --a4: #f2a600; --a5: #ee7fac;
+  /* scenarios: an ordinal violet ramp from least to most equity risk, plus green for the global tilt */
+  --s-preserve: #9d8cf0; --s-balanced: #7a5ee8; --s-growth: #5a3fd0; --s-aggressive: #3a2496; --s-global: #008a17;
+  --s-bench: #8a8a8a;
+  --good: #0a7d24; --bad: #c62828;
+  --heat-pos: 37, 125, 224; --heat-neg: 236, 70, 71;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --a1: #338ced; --a2: #e76624; --a3: #00a888; --a4: #d28e05; --a5: #e24d8b;
+    --s-preserve: #6a55d6; --s-balanced: #8a74ee; --s-growth: #ab9bf4; --s-aggressive: #d2c9fa; --s-global: #0aac23;
+    --s-bench: #9c9c9c; --good: #3ecf5c; --bad: #ff6b6b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+  --a1: #338ced; --a2: #e76624; --a3: #00a888; --a4: #d28e05; --a5: #e24d8b;
+  --s-preserve: #6a55d6; --s-balanced: #8a74ee; --s-growth: #ab9bf4; --s-aggressive: #d2c9fa; --s-global: #0aac23;
+  --s-bench: #9c9c9c; --good: #3ecf5c; --bad: #ff6b6b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 0 0 6px; }
+h3 { font-size: 15px; margin: 0 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; }
+.back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 16px; max-width: 80ch; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.scen { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.scen > div { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px; min-width: 0; }
+.scen .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.scen p { margin: 6px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+.mixbar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 8px 0 4px; background: var(--surface-1); }
+.mixbar span { display: block; height: 100%; }
+.mixlab { font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.line-key.dash { border-top-style: dashed; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+table.wide { font-size: 12px; }
+table.wide th, table.wide td { padding: 5px 6px; }
+table.wide th { white-space: normal; min-width: 52px; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; }
+tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+tr.bench td { color: var(--text-secondary); }
+td.lead, th.lead { border-left: 1px solid var(--grid); }
+td:first-child, th:first-child { position: sticky; left: 0; background: var(--surface-1); }
+table.sortable th button.sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; display: inline-block; text-align: inherit; white-space: nowrap; line-height: 1.35; }
+table.sortable th button.sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+table.sortable th button.sort .arrow { display: inline-block; width: 0.8em; color: var(--accent); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.charts > div { min-width: 0; }
+.chart-box { position: relative; height: 340px; }
+.heat { border-collapse: separate; border-spacing: 2px; width: auto; }
+.heat td, .heat th { border: 0; text-align: center; padding: 6px 8px; border-radius: 4px; position: static; }
+.research li { margin: 6px 0; }
+.pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.pick > div { border: 1px solid var(--grid); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.pick b { display: block; margin-bottom: 2px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>Allocation scenarios</h1>
+  <p class="sub" id="subtitle"></p>
+
+  <div class="legend" id="cardKey" style="margin-bottom:8px"></div>
+  <div class="scen" id="cards"></div>
+
+  <section class="card">
+    <h2>Returns by horizon</h2>
+    <p class="note">After-tax return a year. Trailing = the most recent 1/3/5/10 years to <span class="end"></span>. Rolling = every window starting each month since 2005: median, worst, and the share of windows that lost money. Click a heading to sort.</p>
+    <h3 style="margin-top:6px">Near and mid term</h3>
+    <div class="table-wrap"><table class="sortable wide" id="horizon"></table></div>
+    <h3 style="margin-top:16px">Long term and all time</h3>
+    <div class="table-wrap"><table class="sortable wide" id="horizonLong"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Risk and volatility</h2>
+    <p class="note">Worst fall = largest drop from a previous high. Recovery = time from that high back to it. Crashes are the largest drop inside each episode.</p>
+    <div class="table-wrap"><table class="sortable wide" id="risk"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>The trade-off</h2>
+    <div class="charts">
+      <div>
+        <h3>Return vs worst fall</h3>
+        <p class="note">Up is more return; right is a deeper worst fall.</p>
+        <div class="chart-box"><canvas id="scatter" aria-label="All-time return against worst fall for each scenario"></canvas></div>
+      </div>
+      <div>
+        <h3>Growth of ₹1 lakh</h3>
+        <div class="legend" id="growthLegend"></div>
+        <div class="chart-box"><canvas id="growth" aria-label="Growth of each scenario"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Stress tests</h2>
+    <p class="note">The same scenarios over periods that challenge them. Gold had an unusual 2025, so the first column leaves it out; 2013–2018 is when gold went nowhere.</p>
+    <div class="table-wrap"><table class="sortable" id="stress"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Why the mix matters: how the assets move together</h2>
+    <p class="note">Correlation of monthly returns, Apr 2005 – <span class="end"></span>. Near 1 = move together (little diversification); near 0 = independent.</p>
+    <div class="table-wrap"><table class="heat" id="corr"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Which scenario for whom</h2>
+    <div class="pick" id="pick"></div>
+    <p class="note" style="margin-top:10px">Horizon and the ability to hold through a fall matter more than age alone. Keep money you need within 1–2 years in a liquid or short-term debt fund, outside all of these mixes.</p>
+  </section>
+
+  <section class="card">
+    <h2>What the research says</h2>
+    <ul class="research">
+      <li><b>More equity when young, less near the goal.</b> Vanguard's target-date glide path holds about 90% equity at 25, falling to 50% at 65 and 30% by about 72; its newer growth version stays at 95% until 45. Its 2024 study argues age-appropriate paths improve outcomes. <a href="https://corporate.vanguard.com/content/dam/corp/research/pdf/vanguards_approach_to_target_date_funds.pdf" target="_blank" rel="noopener">Vanguard</a>, <a href="https://workplace.vanguard.com/content/dam/inst/iig-transformation/insights/pdf/2024/how-americans-can-benefit-from-age-appropriate-allocations-in-target-date-funds.pdf" target="_blank" rel="noopener">2024 study</a>, <a href="https://workplace.vanguard.com/insights-and-research/perspective/expanding-the-target-retirement-lineup-with-a-growth-oriented-glide-path.html" target="_blank" rel="noopener">growth glide path</a>.</li>
+      <li><b>Young investors hold too little equity relative to their lifetime wealth.</b> Ayres &amp; Nalebuff argue that because most of a young person's wealth is future earnings, they should hold more equity early (even with modest leverage) and less later; critics note it's hard to stick to in practice. <a href="https://papers.ssrn.com/abstract=1687272" target="_blank" rel="noopener">Diversification Across Time</a>, <a href="https://www.moneysense.ca/columns/review-lifecycle-investing" target="_blank" rel="noopener">critique</a>.</li>
+      <li><b>Gold: about 7.5–15% for Indian portfolios.</b> The World Gold Council's India studies find higher risk-adjusted returns and smaller drawdowns with gold in that range (in a 70/30 equity/bond portfolio, 2006–2025). Our Balanced and Preserver mixes hold more because gold replaces bonds here. <a href="https://www.gold.org/goldhub/research/why-gold-2026-anchor-indian-portfolios" target="_blank" rel="noopener">WGC 2026</a>, <a href="https://www.gold.org/goldhub/research/why-gold-2025-building-indian-portfolio-resilience" target="_blank" rel="noopener">WGC 2025</a>.</li>
+      <li><b>International equity: commonly 15–25% of equity, with no agreed optimum.</b> India is about 4% of world market value; US equity lowers volatility for Indian portfolios and gains when the rupee weakens, but loses some of that if the rupee strengthens. Sources are industry analyses, not peer-reviewed. <a href="https://www.spglobal.com/en/research-insights/market-insights/081420-why-the-sp-500-reduces-portfolio-volatility-for-indian-investors" target="_blank" rel="noopener">S&amp;P Global</a>, <a href="https://chiraghasija.cc/posts/48-global-diversification-usd-exposure-india/" target="_blank" rel="noopener">USD exposure</a>, <a href="https://www.business-standard.com/amp/article/pf/rupee-s-weakness-worrying-you-beat-depreciation-with-international-funds-118082400092_1.html" target="_blank" rel="noopener">Business Standard</a>.</li>
+      <li><b>Age rules are rules of thumb, not regulation.</b> "100 (or 110, 120) minus age in equity" is common in Indian personal finance. SEBI doesn't prescribe allocations; it requires advisers to profile risk (age, income, goals, horizon, liabilities, comfort with losses). <a href="https://cleartax.in/s/asset-allocation-by-age" target="_blank" rel="noopener">ClearTax</a>, <a href="https://www.finnovate.in/learn/blog/asset-allocation-by-age-india" target="_blank" rel="noopener">Finnovate</a>.</li>
+      <li><b>Rebalancing pays when assets don't move together</b> (low correlation, similar returns) and mostly controls risk otherwise. That's why the cap-segment-only mixes gained little and these mixes gain more. <a href="https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits" target="_blank" rel="noopener">EDHEC</a>, <a href="https://www.kitces.com/blog/how-rebalancing-usually-reduces-long-term-returns-but-is-good-risk-management-anyway/" target="_blank" rel="noopener">Kitces</a>.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <details><summary>Method and caveats</summary>
+      <ul>
+        <li>Index data (total return; gold and S&amp;P 500 in rupees), ₹1 lakh lump sum, rebalanced when any asset is more than 5 points off target, checked on the last trading day of each year. After tax if sold at 12.5%; index-fund costs not deducted (≈0.2–0.5% a year).</li>
+        <li>One history, Apr 2005 – <span class="end"></span>, in which mid caps and gold did unusually well; the stress tests show how much that matters.</li>
+        <li>Gold is COMEX gold × USD/INR (excludes Indian import duty). S&amp;P 500 access from India is restricted (fund caps, LRS).</li>
+        <li>The scenarios are illustrations for discussion, not personal advice.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const inr = x => x >= 1e7 ? "₹" + (x / 1e7).toFixed(2) + " Cr" : "₹" + (x / 1e5).toFixed(1) + " L";
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ASSET_VARS = ["--a1", "--a2", "--a3", "--a4", "--a5"];
+const SHORT = ["Large", "Mid", "Small", "Gold", "S&P"];
+const color = k => css("--s-" + (k === "n500" ? "bench" : k));
+const rows = () => DATA.rows;
+const nameCell = r => `<td><span class="sw" style="background:${color(r.key)}"></span>${esc(r.name.replace(" (current candidate)", "").replace(" buy & hold (benchmark)", ""))}</td>`;
+
+function makeSortable(table) {
+  const body = table.tBodies[0];
+  [...body.rows].forEach((r, i) => r.dataset.order = i);
+  const heads = [...table.tHead.rows[table.tHead.rows.length - 1].cells];
+  const value = c => { const t = (c.dataset.v ?? c.textContent).toString().replace(/−/g, "-").replace(/[%,\s+₹LCr]/g, "");
+    if (t === "" || t === "—") return null; return /^-?\d+(\.\d+)?(e-?\d+)?$/.test(t) ? parseFloat(t) : c.textContent.trim().toLowerCase(); };
+  heads.forEach((th, col) => {
+    th.innerHTML = `<button type="button" class="sort">${th.innerHTML}<span class="arrow" aria-hidden="true"></span></button>`;
+    th.querySelector("button").addEventListener("click", () => {
+      const isText = typeof value(body.rows[0].cells[col]) === "string";
+      const cyc = isText ? { none: "ascending", ascending: "descending", descending: "none" } : { none: "descending", descending: "ascending", ascending: "none" };
+      const next = cyc[th.getAttribute("aria-sort") || "none"];
+      heads.forEach(h => { h.removeAttribute("aria-sort"); h.querySelector(".arrow").textContent = ""; });
+      const rs = [...body.rows];
+      if (next === "none") rs.sort((a, b) => a.dataset.order - b.dataset.order);
+      else { th.setAttribute("aria-sort", next); th.querySelector(".arrow").textContent = next === "descending" ? "↓" : "↑";
+        const dir = next === "descending" ? -1 : 1;
+        rs.sort((a, b) => { const x = value(a.cells[col]), y = value(b.cells[col]);
+          if (x === null) return 1; if (y === null) return -1;
+          return typeof x === "string" ? dir * x.localeCompare(y) : dir * (x - y) || a.dataset.order - b.dataset.order; }); }
+      rs.forEach(r => body.appendChild(r));
+    });
+  });
+}
+
+function renderCards() {
+  $("cards").innerHTML = rows().filter(r => r.weights).map(r => `
+    <div><h3><span class="key" style="background:${color(r.key)}"></span>${esc(r.name)}</h3>
+      <div class="mixbar" role="img" aria-label="${r.weights.map((w, i) => DATA.assets[i] + " " + w + "%").join(", ")}">${r.weights.map((w, i) => w ? `<span style="flex:${w};background:var(${ASSET_VARS[i]})" title="${DATA.assets[i]} ${w}%"></span>` : "").join("")}</div>
+      <div class="mixlab">${r.weights.map((w, i) => `${SHORT[i]} ${w}`).join(" · ")}</div>
+      <p>${esc(r.who)}</p></div>`).join("");
+  $("cardKey").innerHTML = `<span>Mix bars:</span>${DATA.assets.map((a, i) => `<span><span class="sw" style="background:var(${ASSET_VARS[i]})"></span>${SHORT[i]} = ${a}</span>`).join("")}<span><span class="sw" style="background:${color("n500")}"></span>Benchmark: Nifty 500 bought once and held, shown in every table</span>`;
+}
+
+function renderHorizon() {
+  let h = `<thead><tr class="grp"><th></th><th colspan="5" class="lead">Near term (1–3 years)</th><th colspan="4" class="lead">Mid term (5 years)</th></tr>
+    <tr><th>Scenario</th><th class="lead">Last 1y</th><th>Last 3y</th><th>3y median</th><th>3y worst</th><th>3y lost money</th>
+    <th class="lead">Last 5y</th><th>5y median</th><th>5y worst</th><th>5y lost money</th></tr></thead><tbody>`;
+  for (const r of rows()) h += `<tr class="${r.weights ? "" : "bench"}">${nameCell(r)}
+    <td class="lead">${pct(r.trail_1)}</td><td>${pct(r.trail_3)}</td><td>${pct(r.roll3_median)}</td><td>${pct(r.roll3_worst)}</td><td>${pct(r.roll3_loss, 0)}</td>
+    <td class="lead">${pct(r.trail_5)}</td><td>${pct(r.roll5_median)}</td><td>${pct(r.roll5_worst)}</td><td>${pct(r.roll5_loss, 0)}</td></tr>`;
+  $("horizon").innerHTML = h + "</tbody>"; makeSortable($("horizon"));
+  let l = `<thead><tr class="grp"><th></th><th colspan="4" class="lead">Long term (10 years)</th><th colspan="2" class="lead">All time (Apr 2005 – ${DATA.end.slice(0, 4)})</th></tr>
+    <tr><th>Scenario</th><th class="lead">Last 10y</th><th>10y median</th><th>10y worst</th><th>10y bottom 10%</th><th class="lead">Return a year</th><th>₹1 lakh became</th></tr></thead><tbody>`;
+  for (const r of rows()) l += `<tr class="${r.weights ? "" : "bench"}">${nameCell(r)}
+    <td class="lead">${pct(r.trail_10)}</td><td>${pct(r.roll10_median)}</td><td>${pct(r.roll10_worst)}</td><td>${pct(r.roll10_p10)}</td>
+    <td class="lead">${pct(r.all_cagr, 2)}</td><td data-v="${r.final}">${inr(r.final)}</td></tr>`;
+  $("horizonLong").innerHTML = l + "</tbody>"; makeSortable($("horizonLong"));
+}
+
+function renderRisk() {
+  let h = `<thead><tr><th>Scenario</th><th>Volatility</th><th>Worst fall</th><th>Recovery (years)</th><th>Worst year</th><th>Best year</th><th>1y worst</th><th>1y lost money</th><th>2008 crash</th><th>2020 crash</th><th>2024–25 fall</th><th>Trades</th></tr></thead><tbody>`;
+  for (const r of rows()) h += `<tr class="${r.weights ? "" : "bench"}">${nameCell(r)}<td>${pct(r.vol)}</td><td>${pct(r.max_dd)}</td><td>${r.recovery_years.toFixed(1)}</td>
+    <td data-v="${r.worst_year}">${pct(r.worst_year)} <span style="color:var(--text-secondary)">${r.worst_year_label}</span></td><td data-v="${r.best_year}">${pct(r.best_year)} <span style="color:var(--text-secondary)">${r.best_year_label}</span></td>
+    <td>${pct(r.roll1_worst)}</td><td>${pct(r.roll1_loss, 0)}</td><td>${pct(r.crash_2008)}</td><td>${pct(r.crash_2020)}</td><td>${pct(r.crash_2024)}</td><td>${r.rebalances}</td></tr>`;
+  $("risk").innerHTML = h + "</tbody>"; makeSortable($("risk"));
+}
+
+function renderStress() {
+  let h = `<thead><tr class="grp"><th></th>${DATA.stress.map(s => `<th colspan="2" class="lead">${esc(s)}</th>`).join("")}</tr><tr><th>Scenario</th>${DATA.stress.map(() => `<th class="lead">Return a year</th><th>Worst fall</th>`).join("")}</tr></thead><tbody>`;
+  for (const r of rows()) h += `<tr class="${r.weights ? "" : "bench"}">${nameCell(r)}${DATA.stress.map(s => `<td class="lead">${pct(r["stress::" + s + "::cagr"], 2)}</td><td>${pct(r["stress::" + s + "::dd"])}</td>`).join("")}</tr>`;
+  $("stress").innerHTML = h + "</tbody>"; makeSortable($("stress"));
+}
+
+function renderCorr() {
+  const c = DATA.corr, dark = getComputedStyle(document.documentElement).colorScheme === "dark";
+  let h = `<tr><th></th>${c.labels.map(l => `<th>${esc(l)}</th>`).join("")}</tr>`;
+  c.values.forEach((row, i) => { h += `<tr><th style="text-align:right">${esc(c.labels[i])}</th>${row.map(v => {
+    const rgb = v >= 0 ? css("--heat-pos") : css("--heat-neg"), a = Math.min(1, Math.abs(v)) * 0.85;
+    const fg = a > 0.5 ? "#ffffff" : css("--text-primary");
+    return `<td style="background:rgba(${rgb},${a.toFixed(2)});color:${fg}">${v.toFixed(2)}</td>`; }).join("")}</tr>`; });
+  $("corr").innerHTML = h;
+}
+
+function renderPick() {
+  const by = k => rows().find(r => r.key === k);
+  const items = [
+    ["Goal in 3–5 years, retired, or loses sleep in a crash", "preserve", "Smallest falls (worst ≈ −31%, never lost money over 3 years) for about 0.6–1% a year less than Balanced. Heavy on gold, so it lagged when gold stalled (2013–18)."],
+    ["7–10 years, can hold through a 40% fall", "balanced", "The middle ground: almost the same long-run return as Growth with a much smaller worst fall (−44% vs −54%)."],
+    ["10+ years, steady income", "growth", "More mid caps, gold within the WGC range. About 0.2–0.4% a year more than Balanced over long windows, with deeper falls and slower recoveries."],
+    ["15+ years, young, proven calm in crashes", "aggressive", "Highest long-run return, but the worst 1-year was about −50% and it took the longest to recover. Only worth it if you won't sell in the fall."],
+    ["Future spending in dollars, or want less India dependence", "global", "Similar return to Balanced with a smaller worst fall; gains when the rupee weakens. Limited by S&P 500 access from India."],
+  ];
+  $("pick").innerHTML = items.map(([who, k, why]) => { const r = by(k);
+    return `<div><b><span class="sw" style="background:${color(k)}"></span>${esc(r.name)}</b><span style="font-size:12.5px">${esc(who)}</span><p class="note" style="margin:4px 0 0">${esc(why)}</p></div>`; }).join("");
+}
+
+let charts = {};
+function renderCharts() {
+  if (!window.Chart) return;
+  const grid = css("--grid"), txt = css("--text-secondary");
+  Object.values(charts).forEach(c => c.destroy());
+  const labels = { id: "labels", afterDatasetsDraw(chart) {
+    const { ctx } = chart; ctx.save(); ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = css("--text-primary");
+    chart.data.datasets.forEach((ds, i) => { const p = chart.getDatasetMeta(i).data[0]; if (!p) return;
+      ctx.textAlign = p.x > chart.chartArea.right - 120 ? "right" : "left";
+      ctx.fillText(ds.label, p.x + (ctx.textAlign === "left" ? 10 : -10), p.y + 4); });
+    ctx.restore(); } };
+  charts.scatter = new Chart($("scatter"), {
+    type: "scatter",
+    data: { datasets: rows().map(r => ({ label: r.name.replace(" (current candidate)", "").replace(" buy & hold (benchmark)", ""), data: [{ x: -r.max_dd * 100, y: r.all_cagr * 100 }],
+      backgroundColor: color(r.key), borderColor: css("--surface-1"), borderWidth: 2, pointRadius: 7, pointHoverRadius: 9 })) },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(2)}% a year, worst fall −${c.parsed.x.toFixed(1)}%` } } },
+      scales: { x: { title: { display: true, text: "Worst fall (%)", color: txt }, grid: { color: grid }, ticks: { color: txt, callback: v => "−" + v + "%" } },
+                y: { title: { display: true, text: "After-tax return a year (%)", color: txt }, grid: { color: grid }, ticks: { color: txt, callback: v => v + "%" } } } },
+    plugins: [labels],
+  });
+  const g = DATA.growth;
+  $("growthLegend").innerHTML = rows().map(r => `<span><span class="line-key${r.weights ? "" : " dash"}" style="border-color:${color(r.key)}"></span>${esc(r.name.replace(" (current candidate)", "").replace(" buy & hold (benchmark)", ""))}</span>`).join("");
+  charts.growth = new Chart($("growth"), {
+    type: "line",
+    data: { labels: g.dates, datasets: rows().map(r => ({ label: r.name, data: g.series[r.key], borderColor: color(r.key), borderWidth: r.weights ? 2 : 1.5, borderDash: r.weights ? [] : [5, 4], pointRadius: 0 })) },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ₹${c.parsed.y.toFixed(1)} L` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 8, callback: function (v) { return this.getLabelForValue(v).slice(0, 4); } } },
+                y: { type: "logarithmic", grid: { color: grid }, ticks: { color: txt, callback: v => { const m = v / Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 5].some(k => Math.abs(m - k) < 1e-6) ? "₹" + v + " L" : ""; } } } } },
+  });
+}
+
+function init() {
+  document.querySelectorAll(".end").forEach(e => e.textContent = DATA.end);
+  $("subtitle").textContent = `Five ways to split money across ${DATA.assets.join(", ")}, each rebalanced when an asset drifts 5 points from target (checked at year-end), against the Nifty 500. ₹1 lakh invested ${DATA.start}, after tax if sold.`;
+  renderCards(); renderHorizon(); renderRisk(); renderStress(); renderCorr(); renderPick(); renderCharts();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderCards(); renderCorr(); renderCharts(); });
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>

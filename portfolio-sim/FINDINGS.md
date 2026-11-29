@@ -12,6 +12,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/index.html`](reports/index.html) | Hub page linking everything below |
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
+| [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
 | [`reports/funds/report.html`](reports/funds/report.html) | The strategies against 431 actively managed mutual funds, 2013–2026 |
 | [`reports/bonds/report.html`](reports/bonds/report.html) | Same plus 20% in 10-year government bonds (20/16/12/16/16/20), bonds taxed at 30%. Tested and dropped (see section 4); not linked from the hub |
 | [`reports/demo/report.html`](reports/demo/report.html) | Synthetic data, for trying the tool only |
@@ -292,7 +293,50 @@ Checking less often helped slightly every time: trends get to run before the por
 year-end matched yearly rebalancing with fewer than half the trades. The differences (0.1–0.6%/yr) come from a
 handful of trades in one history, so treat them as a tie-breaker. Full grid: `reports/analysis/check_frequency.csv`.
 
-## 6. What the published research says (and it matches)
+## 6. Allocation scenarios: which mix for whom
+
+Five splits across Large (Nifty 100) / Mid (Midcap 150) / Small (Smallcap 250) / Gold / S&P 500, each rebalanced
+with the ±5 band checked at year-end, after tax if sold. Rolling = every monthly start since Apr 2005.
+
+| Scenario | Mix L/M/S/G/S&P | All time | 3y median | 3y worst | 5y worst | 10y median | Volatility | Worst fall | Worst year | Recovery |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Capital preserver | 35/10/0/35/20 | 15.27% | 13.4% | +5.6% | +6.0% | 12.7% | 12.8% | −30.8% | −20.4% | 1.4 y |
+| Balanced | 25/20/15/20/20 | 15.90% | 14.6% | +1.2% | +3.6% | 14.0% | 13.8% | −44.4% | −35.9% | 1.7 y |
+| Growth | 25/30/15/10/20 | 16.13% | 14.6% | −3.0% | +2.7% | 14.7% | 15.2% | −54.0% | −45.0% | 2.2 y |
+| Aggressive | 15/35/25/10/15 | 16.48% | 15.2% | −4.1% | +1.8% | 14.8% | 15.9% | −57.6% | −48.6% | 2.5 y |
+| Global / rupee hedge | 20/15/5/15/45 | 15.66% | 14.3% | −1.5% | +5.7% | 14.4% | 13.5% | −40.0% | −30.1% | 1.7 y |
+| Nifty 500 (benchmark) | — | 13.36% | 12.0% | −6.5% | −1.2% | 12.2% | 19.9% | −63.7% | −56.5% | 6.2 y |
+
+**Stress tests** (return a year / worst fall):
+
+| Scenario | 2005–2024 (before gold's 2025 rally) | 2013–2018 (gold −0.4%/yr) | 2019–2026 |
+|---|---|---|---|
+| Capital preserver | 15.26% / −30.8% | 8.91% / −9.8% | 15.82% / −21.0% |
+| Balanced | 16.36% / −44.4% | 11.13% / −11.5% | 16.36% / −27.5% |
+| Growth | 16.81% / −54.0% | 12.79% / −13.2% | 16.15% / −31.8% |
+| Aggressive | 17.31% / −57.6% | 12.83% / −17.2% | 16.36% / −32.6% |
+| Global / rupee hedge | 15.81% / −40.0% | 12.56% / −13.3% | 17.36% / −28.2% |
+| Nifty 500 | 14.24% / −63.7% | 11.51% / −20.1% | 12.84% / −38.1% |
+
+- **Long-run returns are close; risk is not.** All-time returns span only 15.3–16.5% a year (15.3–17.3% before
+  gold's 2025 rally), while the worst fall ranges from −31% to −58%. More equity buys roughly 0.3–0.5% a year
+  per step, at the cost of about 10 points more worst fall and a longer recovery.
+- **Short term is where the mixes differ most:** over 3 years the Capital preserver never returned less than
+  +5.6% a year, while Aggressive's worst 3-year stretch was −4.1% a year and its worst 12 months −50%.
+- **Gold-heavy mixes depend on gold.** In 2013–2018, when gold went nowhere, the Capital preserver made 8.9% a
+  year, below the Nifty 500's 11.5%.
+- **Global / rupee hedge** matched Balanced on return with a smaller worst fall and the best 10-year worst case
+  (11.0%), helped by rupee depreciation; it can reverse if the rupee strengthens.
+- **Every scenario beat the Nifty 500** over 3, 5 and 10-year windows on both median and worst case.
+
+What the research says: equity share should fall as the goal approaches (Vanguard's glide path: ~90% equity at
+25, ~50% at 65); young investors can carry more equity because most of their wealth is future earnings (Ayres &
+Nalebuff); gold at about 7.5–15% improved Indian portfolios in World Gold Council studies; international equity
+is commonly suggested at 15–25% of equity without an agreed optimum; and "100 minus age" style rules are rules of
+thumb, not SEBI regulation (SEBI requires advisers to profile risk instead). Sources are linked in the report.
+Tables: `reports/analysis/scenarios.csv` (`analysis/scenarios.py`).
+
+## 7. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -307,7 +351,7 @@ handful of trades in one history, so treat them as a tie-breaker. Full grid: `re
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 7. Conclusions
+## 8. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule.
@@ -321,7 +365,7 @@ handful of trades in one history, so treat them as a tie-breaker. Full grid: `re
 5. **Rebalance with new money:** with SIPs, direct new money to the underweight asset. That rebalances
    without selling or tax (not yet modelled).
 
-## 8. Caveats
+## 9. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.

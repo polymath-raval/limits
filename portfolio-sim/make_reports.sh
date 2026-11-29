@@ -40,6 +40,9 @@ python3 analysis/rolling_7y_global.py
 echo "== Rolling 3/5/7-year comparison of all strategies"
 python3 analysis/rolling_windows.py
 
+echo "== Allocation scenarios"
+python3 analysis/scenarios.py
+
 echo "== Drift-check frequency"
 python3 analysis/check_frequency.py
 
