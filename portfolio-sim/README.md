@@ -1,5 +1,8 @@
 # portfolio-sim: does band rebalancing across Nifty large/mid/small caps pay off?
 
+**Results: [FINDINGS.md](FINDINGS.md).** Interactive reports: [`reports/index.html`](reports/index.html) (download the
+folder and open it in a browser). Regenerate everything with `./make_reports.sh`.
+
 Backtests a lump-sum portfolio split across three Nifty indices. The portfolio is
 rebalanced only when an index drifts more than a set tolerance from its target weight,
 which keeps trades (and capital-gains tax) rare.

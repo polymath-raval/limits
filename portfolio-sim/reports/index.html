@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rebalancing Backtest Hub</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --good: #0a7d24;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1; --good: #3ecf5c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1; --good: #3ecf5c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 28px 16px 64px; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 0 0 8px; }
+.sub { color: var(--text-secondary); margin: 0 0 20px; }
+a { color: var(--accent); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.card h3 { margin: 0 0 6px; font-size: 15px; }
+.card p { margin: 0 0 10px; color: var(--text-secondary); font-size: 13px; }
+.card .open { font-weight: 600; text-decoration: none; }
+section.card { margin-bottom: 16px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; }
+tr.hi td { font-weight: 600; }
+ul { padding-left: 18px; margin: 6px 0; }
+li { margin: 3px 0; }
+.note { color: var(--text-secondary); font-size: 12px; }
+.files a { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Does rebalancing pay? Nifty large/mid/small caps, gold and the S&amp;P 500</h1>
+  <p class="sub">₹1 lakh lump sum, Apr 2005 → Nov 2026, Total Return Indices, flat 12.5% tax on realized gains. Full write-up: <a href="../FINDINGS.md">FINDINGS.md</a>.</p>
+
+  <div class="cards">
+    <div class="card">
+      <h3>India only · 33/33/33</h3>
+      <p>Nifty 100, Midcap 150, Smallcap 250, rebalanced at ±10 pts, Nifty 500 benchmark.</p>
+      <a class="open" href="india/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>India + gold + S&amp;P 500 · 25/20/15/20/20</h3>
+      <p>Five assets in rupees, ±10 pts. This is where rebalancing starts to pay.</p>
+      <a class="open" href="global/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Demo · synthetic data</h3>
+      <p>Random-walk prices, only for trying the tool. Not market data.</p>
+      <a class="open" href="demo/report.html">Open report →</a>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Headline results</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Strategy</th><th>After-tax CAGR</th><th>Max drawdown</th><th>Rebalances</th><th>7y median</th><th>7y worst</th><th>Beats Nifty 500 (7y)</th></tr></thead>
+      <tbody>
+        <tr><td>Nifty 500 buy &amp; hold</td><td>13.36%</td><td>−63.7%</td><td>0</td><td>11.71%</td><td>4.06%</td><td>—</td></tr>
+        <tr><td>India 33/33/33 buy &amp; hold</td><td>14.89%</td><td>−70.3%</td><td>0</td><td>12.96%</td><td>4.07%</td><td>86%</td></tr>
+        <tr><td>India 33/33/33 ±10</td><td>14.92%</td><td>−70.3%</td><td>1</td><td>13.01%</td><td>4.37%</td><td>86%</td></tr>
+        <tr><td>5-asset 25/20/15/20/20 buy &amp; hold</td><td>14.45%</td><td>−53.6%</td><td>0</td><td>12.74%</td><td>7.97%</td><td>90%</td></tr>
+        <tr class="hi"><td>5-asset 25/20/15/20/20 ±10</td><td>15.34%</td><td>−48.8%</td><td>4</td><td>13.13%</td><td>8.04%</td><td>91%</td></tr>
+        <tr class="hi"><td>5-asset 25/20/15/20/20 every year</td><td>15.93%</td><td>−44.5%</td><td>21</td><td>13.41%</td><td>8.80%</td><td>95%</td></tr>
+        <tr><td>100% Midcap 150</td><td>16.13%</td><td>−72.9%</td><td>0</td><td>15.10%</td><td>4.78%</td><td>86%</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">7y = every monthly start, fresh ₹1 lakh held 7 years (176 windows). After tax if sold.</p>
+  </section>
+
+  <section class="card">
+    <h2>What it means</h2>
+    <ul>
+      <li><b>Within Indian equities, rebalancing hardly matters.</b> Large, mid and small caps move together (correlation 0.86–0.97), so ±10 pts triggered once in 21 years. The mix matters far more: the 33/33/33 split beat the Nifty 500 by about 1.5%/yr because it holds more mid and small caps.</li>
+      <li><b>With gold and the S&amp;P 500, it pays.</b> Gold is uncorrelated with Indian stocks, so rebalancing adds about 0.5–1%/yr. More importantly, it cut the worst drawdown from −70% to about −45–49% and roughly doubled the worst 7-year return.</li>
+      <li><b>The ±10 band keeps tax low:</b> 4 trades and ₹10k of tax in 21 years. Rebalancing every year did a bit better but trades 21 times.</li>
+      <li>With monthly SIPs, putting new money into the underweight asset rebalances without selling. This isn't modelled yet.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Data &amp; tables</h2>
+    <div class="files">
+      <ul>
+        <li><a href="india/comparison.csv">india/comparison.csv</a>, <a href="india/rolling_7y.csv">india/rolling_7y.csv</a>, <a href="india/rebalances.csv">india/rebalances.csv</a></li>
+        <li><a href="global/comparison.csv">global/comparison.csv</a>, <a href="global/rolling_7y.csv">global/rolling_7y.csv</a>, <a href="global/rebalances.csv">global/rebalances.csv</a></li>
+        <li><a href="analysis/summary_india.csv">analysis/summary_india.csv</a>, <a href="analysis/rolling_7y_india.csv">analysis/rolling_7y_india.csv</a></li>
+        <li><a href="analysis/summary_global.csv">analysis/summary_global.csv</a>, <a href="analysis/rolling_7y_global.csv">analysis/rolling_7y_global.csv</a></li>
+        <li><a href="../data/">data/</a>: index history (niftyindices.com; Yahoo Finance for gold, S&amp;P 500 TR and USD/INR) and <a href="../data/instruments.json">instruments.json</a> (Indian funds per asset)</li>
+      </ul>
+    </div>
+    <p class="note">Regenerate everything with <code>./make_reports.sh</code> (add <code>--fetch</code> to refresh data). Caveats: index returns, not fund returns; gold excludes Indian import duty; S&amp;P 500 access from India is restricted; flat tax model; one historical period.</p>
+  </section>
+</main>
+</body>
+</html>

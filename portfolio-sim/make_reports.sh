@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Regenerate every report and analysis table from the CSVs in data/.
+# Pass --fetch to refresh the data first (niftyindices.com + Yahoo Finance).
+set -euo pipefail
+cd "$(dirname "$0")"
+export PYTHONPATH=.
+
+if [[ "${1:-}" == "--fetch" ]]; then
+  python3 -m portfolio_sim.fetch
+  python3 -m portfolio_sim.fetch "NIFTY 500"
+  python3 -m portfolio_sim.fetch --global
+fi
+
+INDIA=(--large data/nifty100.csv --mid data/midcap150.csv --small data/smallcap250.csv --benchmark data/nifty500.csv)
+
+echo "== India only: 33/33/33, ±10 pts"
+python3 -m portfolio_sim "${INDIA[@]}" --out reports/india
+
+echo "== India + gold + S&P 500: 25/20/15/20/20, ±10 pts"
+python3 -m portfolio_sim "${INDIA[@]}" \
+  --asset "Gold=data/gold_inr.csv" --asset "S&P 500=data/sp500tr_inr.csv" \
+  --short "Large,Mid,Small,Gold,S&P" --weights 25,20,15,20,20 --out reports/global
+
+echo "== Demo (synthetic data)"
+python3 -m portfolio_sim --demo --out reports/demo > /dev/null
+
+echo "== Rolling 7-year analyses"
+mkdir -p reports/analysis
+python3 analysis/rolling_7y_india.py
+python3 analysis/rolling_7y_global.py
