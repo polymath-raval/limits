@@ -66,6 +66,7 @@ th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--gri
 table.wide { font-size: 12px; }
 table.wide th, table.wide td { padding: 5px 6px; }
 table.wide th { white-space: normal; min-width: 52px; }
+th .kind { font-size: 10.5px; font-weight: 400; color: var(--text-secondary); white-space: nowrap; }
 th:first-child, td:first-child { text-align: left; }
 th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; }
 tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
@@ -98,7 +99,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 
   <section class="card">
     <h2>Returns by horizon</h2>
-    <p class="note">After-tax return a year. Trailing = the most recent 1/3/5/10 years to <span class="end"></span>. Rolling = every window starting each month since 2005: median, worst, and the share of windows that lost money. Click a heading to sort.</p>
+    <p class="note">After-tax return a year. <b>Point in time</b> = one investment held for exactly the last 1/3/5/10 years to <span class="end"></span> (or Apr 2005 → today for all time); it depends on today's date. <b>Rolling</b> = a fresh ₹1 lakh invested on the first trading day of every month since Apr 2005 and held 3, 5 or 10 years (224, 200 and 128 windows), summarised as the median, the worst, the bottom 10% and the share of windows that ended below ₹1 lakh. Click a heading to sort.</p>
     <h3 style="margin-top:6px">Near and mid term</h3>
     <div class="table-wrap"><table class="sortable wide" id="horizon"></table></div>
     <h3 style="margin-top:16px">Long term and all time</h3>
@@ -107,7 +108,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 
   <section class="card">
     <h2>Risk and volatility</h2>
-    <p class="note">Worst fall = largest drop from a previous high. Recovery = time from that high back to it. Crashes are the largest drop inside each episode.</p>
+    <p class="note"><b>Whole period</b> = measured on the single Apr 2005 – <span class="end"></span> path. Worst fall = largest drop from a previous high; recovery = time from that high back to it. <b>Rolling 1y</b> = every 12-month window starting each month. <b>Episode</b> = largest drop inside that crisis.</p>
     <div class="table-wrap"><table class="sortable wide" id="risk"></table></div>
   </section>
 
@@ -218,14 +219,14 @@ function renderCards() {
 
 function renderHorizon() {
   let h = `<thead><tr class="grp"><th></th><th colspan="5" class="lead">Near term (1–3 years)</th><th colspan="4" class="lead">Mid term (5 years)</th></tr>
-    <tr><th>Scenario</th><th class="lead">Last 1y</th><th>Last 3y</th><th>3y median</th><th>3y worst</th><th>3y lost money</th>
-    <th class="lead">Last 5y</th><th>5y median</th><th>5y worst</th><th>5y lost money</th></tr></thead><tbody>`;
+    <tr><th>Scenario</th><th class="lead">Last 1y<br><span class="kind">point in time</span></th><th>Last 3y<br><span class="kind">point in time</span></th><th>Median<br><span class="kind">rolling 3y</span></th><th>Worst<br><span class="kind">rolling 3y</span></th><th>% lost money<br><span class="kind">rolling 3y</span></th>
+    <th class="lead">Last 5y<br><span class="kind">point in time</span></th><th>Median<br><span class="kind">rolling 5y</span></th><th>Worst<br><span class="kind">rolling 5y</span></th><th>% lost money<br><span class="kind">rolling 5y</span></th></tr></thead><tbody>`;
   for (const r of rows()) h += `<tr class="${r.weights ? "" : "bench"}">${nameCell(r)}
     <td class="lead">${pct(r.trail_1)}</td><td>${pct(r.trail_3)}</td><td>${pct(r.roll3_median)}</td><td>${pct(r.roll3_worst)}</td><td>${pct(r.roll3_loss, 0)}</td>
     <td class="lead">${pct(r.trail_5)}</td><td>${pct(r.roll5_median)}</td><td>${pct(r.roll5_worst)}</td><td>${pct(r.roll5_loss, 0)}</td></tr>`;
   $("horizon").innerHTML = h + "</tbody>"; makeSortable($("horizon"));
   let l = `<thead><tr class="grp"><th></th><th colspan="4" class="lead">Long term (10 years)</th><th colspan="2" class="lead">All time (Apr 2005 – ${DATA.end.slice(0, 4)})</th></tr>
-    <tr><th>Scenario</th><th class="lead">Last 10y</th><th>10y median</th><th>10y worst</th><th>10y bottom 10%</th><th class="lead">Return a year</th><th>₹1 lakh became</th></tr></thead><tbody>`;
+    <tr><th>Scenario</th><th class="lead">Last 10y<br><span class="kind">point in time</span></th><th>Median<br><span class="kind">rolling 10y</span></th><th>Worst<br><span class="kind">rolling 10y</span></th><th>Bottom 10%<br><span class="kind">rolling 10y</span></th><th class="lead">Return a year<br><span class="kind">point in time</span></th><th>₹1 lakh became<br><span class="kind">point in time</span></th></tr></thead><tbody>`;
   for (const r of rows()) l += `<tr class="${r.weights ? "" : "bench"}">${nameCell(r)}
     <td class="lead">${pct(r.trail_10)}</td><td>${pct(r.roll10_median)}</td><td>${pct(r.roll10_worst)}</td><td>${pct(r.roll10_p10)}</td>
     <td class="lead">${pct(r.all_cagr, 2)}</td><td data-v="${r.final}">${inr(r.final)}</td></tr>`;
@@ -233,7 +234,7 @@ function renderHorizon() {
 }
 
 function renderRisk() {
-  let h = `<thead><tr><th>Scenario</th><th>Volatility</th><th>Worst fall</th><th>Recovery (years)</th><th>Worst year</th><th>Best year</th><th>1y worst</th><th>1y lost money</th><th>2008 crash</th><th>2020 crash</th><th>2024–25 fall</th><th>Trades</th></tr></thead><tbody>`;
+  let h = `<thead><tr><th>Scenario</th><th>Volatility<br><span class="kind">whole period</span></th><th>Worst fall<br><span class="kind">whole period</span></th><th>Recovery, years<br><span class="kind">whole period</span></th><th>Worst year<br><span class="kind">calendar year</span></th><th>Best year<br><span class="kind">calendar year</span></th><th>Worst<br><span class="kind">rolling 1y</span></th><th>% lost money<br><span class="kind">rolling 1y</span></th><th>2008 crash<br><span class="kind">episode</span></th><th>2020 crash<br><span class="kind">episode</span></th><th>2024–25 fall<br><span class="kind">episode</span></th><th>Trades<br><span class="kind">whole period</span></th></tr></thead><tbody>`;
   for (const r of rows()) h += `<tr class="${r.weights ? "" : "bench"}">${nameCell(r)}<td>${pct(r.vol)}</td><td>${pct(r.max_dd)}</td><td>${r.recovery_years.toFixed(1)}</td>
     <td data-v="${r.worst_year}">${pct(r.worst_year)} <span style="color:var(--text-secondary)">${r.worst_year_label}</span></td><td data-v="${r.best_year}">${pct(r.best_year)} <span style="color:var(--text-secondary)">${r.best_year_label}</span></td>
     <td>${pct(r.roll1_worst)}</td><td>${pct(r.roll1_loss, 0)}</td><td>${pct(r.crash_2008)}</td><td>${pct(r.crash_2020)}</td><td>${pct(r.crash_2024)}</td><td>${r.rebalances}</td></tr>`;
@@ -241,7 +242,7 @@ function renderRisk() {
 }
 
 function renderStress() {
-  let h = `<thead><tr class="grp"><th></th>${DATA.stress.map(s => `<th colspan="2" class="lead">${esc(s)}</th>`).join("")}</tr><tr><th>Scenario</th>${DATA.stress.map(() => `<th class="lead">Return a year</th><th>Worst fall</th>`).join("")}</tr></thead><tbody>`;
+  let h = `<thead><tr class="grp"><th></th>${DATA.stress.map(s => `<th colspan="2" class="lead">${esc(s)}</th>`).join("")}</tr><tr><th>Scenario</th>${DATA.stress.map(() => `<th class="lead">Return a year<br><span class="kind">point in time</span></th><th>Worst fall<br><span class="kind">within period</span></th>`).join("")}</tr></thead><tbody>`;
   for (const r of rows()) h += `<tr class="${r.weights ? "" : "bench"}">${nameCell(r)}${DATA.stress.map(s => `<td class="lead">${pct(r["stress::" + s + "::cagr"], 2)}</td><td>${pct(r["stress::" + s + "::dd"])}</td>`).join("")}</tr>`;
   $("stress").innerHTML = h + "</tbody>"; makeSortable($("stress"));
 }

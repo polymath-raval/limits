@@ -296,9 +296,12 @@ handful of trades in one history, so treat them as a tie-breaker. Full grid: `re
 ## 6. Allocation scenarios: which mix for whom
 
 Five splits across Large (Nifty 100) / Mid (Midcap 150) / Small (Smallcap 250) / Gold / S&P 500, each rebalanced
-with the ±5 band checked at year-end, after tax if sold. Rolling = every monthly start since Apr 2005.
+with the ±5 band checked at year-end, after tax if sold. **Point in time** = one investment over a fixed
+period (all time = Apr 2005 → Nov 2026). **Rolling** = a fresh ₹1 lakh invested every month since Apr 2005 and held
+3, 5 or 10 years (224, 200 and 128 windows), summarised by median and worst. Volatility, worst fall, worst year
+and recovery are measured on the single 2005–2026 path.
 
-| Scenario | Mix L/M/S/G/S&P | All time | 3y median | 3y worst | 5y worst | 10y median | Volatility | Worst fall | Worst year | Recovery |
+| Scenario | Mix L/M/S/G/S&P | All time (point in time) | Rolling 3y median | Rolling 3y worst | Rolling 5y worst | Rolling 10y median | Volatility | Worst fall | Worst year | Recovery |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Capital preserver | 35/10/0/35/20 | 15.27% | 13.4% | +5.6% | +6.0% | 12.7% | 12.8% | −30.8% | −20.4% | 1.4 y |
 | Balanced | 25/20/15/20/20 | 15.90% | 14.6% | +1.2% | +3.6% | 14.0% | 13.8% | −44.4% | −35.9% | 1.7 y |
@@ -307,7 +310,7 @@ with the ±5 band checked at year-end, after tax if sold. Rolling = every monthl
 | Global / rupee hedge | 20/15/5/15/45 | 15.66% | 14.3% | −1.5% | +5.7% | 14.4% | 13.5% | −40.0% | −30.1% | 1.7 y |
 | Nifty 500 (benchmark) | — | 13.36% | 12.0% | −6.5% | −1.2% | 12.2% | 19.9% | −63.7% | −56.5% | 6.2 y |
 
-**Stress tests** (return a year / worst fall):
+**Stress tests** (point in time over each period: return a year / worst fall within the period):
 
 | Scenario | 2005–2024 (before gold's 2025 rally) | 2013–2018 (gold −0.4%/yr) | 2019–2026 |
 |---|---|---|---|
