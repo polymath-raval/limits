@@ -22,6 +22,7 @@ import requests
 BASE = "https://www.niftyindices.com"
 PAGE = BASE + "/reports/historical-data"
 ENDPOINT = BASE + "/BackPage/getTotalReturnIndexString"
+PRICE_ENDPOINT = BASE + "/BackPage/getHistoricaldatatabletoString"   # bond indices are already total return here
 DEFAULT_INDICES = {
     "NIFTY 100": "nifty100",
     "NIFTY MIDCAP 150": "midcap150",
@@ -38,12 +39,13 @@ def _session() -> requests.Session:
     return s
 
 
-def fetch_chunk(s: requests.Session, index: str, start: date, end: date, retries: int = 3) -> list[dict]:
+def fetch_chunk(s: requests.Session, index: str, start: date, end: date, retries: int = 3,
+                endpoint: str = ENDPOINT) -> list[dict]:
     fmt = lambda d: d.strftime("%d-%b-%Y")
     cinfo = {"name": index, "startDate": fmt(start), "endDate": fmt(end), "indexName": index}
     body = {"cinfo": json.dumps(cinfo).replace('"', "'")}
     for attempt in range(retries):
-        r = s.post(ENDPOINT, json=body, timeout=60, headers={
+        r = s.post(endpoint, json=body, timeout=60, headers={
             "Content-Type": "application/json; charset=UTF-8", "Origin": BASE, "Referer": PAGE})
         if r.ok and r.text.lstrip().startswith(("[", "{")):
             data = r.json()
@@ -55,21 +57,24 @@ def fetch_chunk(s: requests.Session, index: str, start: date, end: date, retries
 
 
 def fetch_index(index: str, start: date, end: date, pause: float = 1.0,
-                s: requests.Session | None = None) -> pd.DataFrame:
+                s: requests.Session | None = None, price: bool = False) -> pd.DataFrame:
+    """Daily index history. ``price=True`` uses the plain historical-data call,
+    which is the one that serves fixed-income indices (already total return)."""
     s = s or _session()
     rows, cur = [], start
     while cur <= end:
         stop = min(cur + timedelta(days=364), end)
-        rows += fetch_chunk(s, index, cur, stop)
+        rows += fetch_chunk(s, index, cur, stop, endpoint=PRICE_ENDPOINT if price else ENDPOINT)
         print(f"  {index}: {cur} → {stop} ({len(rows)} rows)", flush=True)
         cur = stop + timedelta(days=1)
         time.sleep(pause)
     df = pd.DataFrame(rows)
     if df.empty:
         raise RuntimeError(f"no data returned for {index}")
+    dcol, vcol = ("HistoricalDate", "CLOSE") if price else ("Date", "TotalReturnsIndex")
     out = pd.DataFrame({
-        "Date": pd.to_datetime(df["Date"], format="%d %b %Y"),
-        "Total Returns Index": pd.to_numeric(df["TotalReturnsIndex"].astype(str).str.replace(",", ""),
+        "Date": pd.to_datetime(df[dcol], format="%d %b %Y"),
+        "Total Returns Index": pd.to_numeric(df[vcol].astype(str).str.replace(",", ""),
                                              errors="coerce"),
     }).dropna().drop_duplicates("Date").sort_values("Date")
     return out
@@ -82,9 +87,16 @@ def main(argv=None):
     p.add_argument("--end", default=date.today().isoformat())
     p.add_argument("--out", default="data")
     p.add_argument("--pause", type=float, default=1.0, help="seconds between requests")
+    p.add_argument("--gsec", action="store_true",
+                   help="build the 10-year G-Sec total-return series (index from 2011, rebuilt from yields before)")
+    p.add_argument("--cached", action="store_true", help="with --gsec: reuse downloaded index/yield files")
     p.add_argument("--global", dest="glob", action="store_true",
                    help="fetch S&P 500 TR and gold in INR from Yahoo Finance instead of Nifty indices")
     a = p.parse_args(argv)
+    if a.gsec:
+        from .bonds import build_gsec
+        build_gsec(date.fromisoformat(a.start), date.fromisoformat(a.end), Path(a.out), refresh=not a.cached)
+        return
     if a.glob:
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         fetch_global(date.fromisoformat(a.start), date.fromisoformat(a.end), out)

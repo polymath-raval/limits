@@ -12,6 +12,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/index.html`](reports/index.html) | Hub page linking everything below |
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
+| [`reports/bonds/report.html`](reports/bonds/report.html) | Same plus 20% in 10-year government bonds (20/16/12/16/16/20), bonds taxed at 30% |
 | [`reports/demo/report.html`](reports/demo/report.html) | Synthetic data, for trying the tool only |
 
 Each report lets you change weights, band, tax rate and start year, and shows growth, drift, drawdowns, rolling
@@ -127,7 +128,70 @@ After-tax CAGR across every monthly start. "Lost money" = share of windows that 
 
 Tables: `reports/analysis/summary_windows.csv`; window-by-window values: `reports/analysis/rolling_{3,5,7}y_all.csv`.
 
-## 4. What the published research says (and it matches)
+## 4. Adding government bonds
+
+The 5-asset mix scaled down to make room for 10–30% in 10-year Indian government bonds (NIFTY 10 yr Benchmark
+G-Sec, total return). Equity, gold and S&P gains taxed at 12.5%; **bond gains at 30%**, because debt funds bought
+since April 2023 are taxed at your income-tax slab rate whatever the holding period.
+
+**Bond data:** the real index starts in January 2011. For April 2005 – December 2010 the series is rebuilt from
+monthly 10-year yields (IMF data via FRED). Over 2011–2017, where both exist, the raw rebuild ran 2.1% a year above
+the real index (the index rolls into each new benchmark bond and trades richer than generic yields), so a constant
+1.9%/yr correction was applied. Bond results before 2011 are therefore approximate, so every result below is also
+shown for 2011–2026 using only the real index. Bonds alone: 5.8% a year before tax, 4.6% after.
+
+**Full period, Apr 2005 – Nov 2026** (crash = peak-to-trough fall inside that crisis):
+
+| Bonds | Rule | After-tax CAGR | Max drawdown | Worst year | 2008 crash | 2020 crash | Rebalances | Times bonds were sold to buy |
+|---|---|---|---|---|---|---|---|---|
+| 0% | ±10 | **15.34%** | −48.8% | −40.5% | −48.8% | −28.8% | 4 | 0 |
+| 0% | every year | **15.93%** | −44.5% | −35.6% | −44.5% | −28.5% | 21 | 0 |
+| 10% | ±10 | 14.14% | −51.4% | −43.5% | −51.4% | −25.1% | 2 | 0 |
+| 10% | every year | 15.02% | −39.5% | −29.9% | −39.5% | −25.7% | 21 | 5 |
+| 20% | ±10 | 14.04% | −37.6% | −28.8% | −37.6% | −21.4% | 4 | 1 |
+| 20% | every year | 14.05% | −34.3% | −24.2% | −34.3% | −22.8% | 21 | 5 |
+| 30% | ±10 | 13.12% | −37.4% | −28.3% | −37.4% | −18.2% | 7 | 1 |
+| 30% | every year | 13.04% | **−28.9%** | **−18.6%** | −28.9% | −19.9% | 21 | 5 |
+| Nifty 500 buy & hold | | 13.36% | −63.7% | −56.5% | −63.7% | −38.1% | — | — |
+
+**Real bond data only, Jan 2011 – Nov 2026:**
+
+| Bonds | Rule | After-tax CAGR | Max drawdown | Worst year |
+|---|---|---|---|---|
+| 0% | ±10 | **14.57%** | −27.4% | −8.1% |
+| 10% | ±10 | 13.28% | −29.5% | −7.0% |
+| 20% | ±10 | 12.61% | −27.4% | −6.4% |
+| 30% | ±10 | 12.03% | **−18.1%** | **−4.7%** |
+| 20% | every year | 12.22% | −22.8% | −5.8% |
+| Nifty 500 buy & hold | | 10.86% | −38.1% | −26.8% |
+
+**Rolling windows, after tax if sold (2005–2026):**
+
+| Bonds | Rule | 3y median | 3y worst | 3y lost money | 5y median | 5y worst | 7y median | 7y worst |
+|---|---|---|---|---|---|---|---|---|
+| 0% | ±10 | 14.08% | −2.69% | 1.8% | 14.09% | 3.64% | 13.13% | 8.04% |
+| 0% | every year | 14.66% | 0.85% | 0% | 14.09% | 3.89% | 13.41% | 8.80% |
+| 20% | ±10 | 12.24% | −0.14% | 0.4% | 12.36% | 4.08% | 12.02% | 7.58% |
+| 20% | every year | 13.42% | 1.76% | 0% | 12.46% | 4.48% | 11.97% | 8.35% |
+| 30% | ±10 | 11.46% | 0.98% | 0% | 11.48% | 4.30% | 11.39% | 8.10% |
+| 30% | every year | 12.29% | **2.16%** | 0% | 11.58% | **4.73%** | 11.29% | 8.10% |
+
+- **Bonds do what you hoped in a crash.** 20–30% in bonds cut the 2008 fall from about −45–49% to −29–38% and the
+  2020 fall from −29% to −18–23%. The worst year improves from −36–41% to −19–29%.
+- **The cost is about 0.5–0.6% a year of return per 10% in bonds**, partly because bond gains are taxed at 30%.
+  On the real-data period, 30% bonds gave 12.0% vs 14.6% with none.
+- **For the "dry powder" effect, rebalance on a schedule or use a tighter rule.** With a ±10-point band, bonds were
+  almost never sold to buy stocks (0–1 times): a 10–20% bond slice can't fall 10 points, and equities rarely
+  drift that far. Yearly rebalancing sold bonds to buy equities 5 times, in the falling years. A band relative to
+  each target (e.g. ±25% of the target weight) is another way to make the rule responsive for small slices.
+- **10% bonds at ±10 shows no benefit** (it barely trades). Below about 20%, bonds mostly dilute returns without
+  changing behaviour.
+- **Everything still beat the Nifty 500 on both return and drawdown**, even with 30% bonds.
+
+Tables: `reports/analysis/bonds_mix.csv`, `reports/analysis/bonds_rolling.csv`. Bond data and validation:
+`data/gsec10y_tr.csv`, `data/gsec10y_validation.json`, method in `portfolio_sim/bonds.py`.
+
+## 5. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -142,17 +206,20 @@ Tables: `reports/analysis/summary_windows.csv`; window-by-window values: `report
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 5. Conclusions
+## 6. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule.
 2. **Diversify first:** add assets that move differently (gold, international equity). Only then does
    rebalancing add meaningful return and sharply cut crashes. Over 3–5 years this is the difference between
    occasionally losing money (India-only) and almost never losing it (5-asset, rebalanced).
-3. **Rebalance with new money:** with SIPs, direct new money to the underweight asset. That rebalances
+3. **Bonds buy a smoother ride, not more return.** 20–30% in government bonds roughly halves the worst year and
+   takes about 1–1.5% a year off returns after slab-rate tax. Pair them with yearly rebalancing so the bonds are
+   actually sold to buy stocks after a fall.
+4. **Rebalance with new money:** with SIPs, direct new money to the underweight asset. That rebalances
    without selling or tax (not yet modelled).
 
-## 6. Caveats
+## 7. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.
@@ -160,7 +227,9 @@ Tables: `reports/analysis/summary_windows.csv`; window-by-window values: `report
   the domestic price.
 - S&P 500 access from India is restricted (the Motilal Oswal fund caps lump sums and has paused SIPs; LRS routes
   have their own rules).
-- Flat tax only: no separate STCG/LTCG rates, ₹1.25 L exemption, or holding-period rules.
+- Flat tax per asset only: no separate STCG/LTCG rates, ₹1.25 L exemption, or holding-period rules. Bonds use a
+  single 30% rate (change it in the report).
+- Bond data before 2011 is rebuilt from yields and corrected to the real index (see section 4).
 - One historical period (2005–2026). Midcaps did unusually well. Gold's 2025–26 figures (+72%, −14%) come
   from Yahoo Finance and weren't cross-checked against a second source.
 
@@ -171,7 +240,7 @@ cd portfolio-sim
 pip install pandas numpy requests
 ./make_reports.sh            # regenerate all reports and analysis tables from data/
 ./make_reports.sh --fetch    # refresh data from niftyindices.com and Yahoo Finance first
-python -m pytest             # 12 tests
+python -m pytest             # 13 tests
 ```
 
 Data files: `data/*.csv`. Analysis scripts: `analysis/`. Tables: `reports/*/comparison.csv`,

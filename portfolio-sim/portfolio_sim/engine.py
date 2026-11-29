@@ -11,9 +11,10 @@ Mechanics
 * On each check date, if any asset's weight differs from its target by more
   than ``band`` (absolute, e.g. 0.10 = 10 percentage points), the whole
   portfolio is reset to the target weights.
-* Tax = ``tax_rate * max(0, net realized gain)`` for that rebalance. Losses in
-  one asset offset gains in another within the same rebalance; there is no
-  carry-forward. Tax and trading costs are paid out of the portfolio, so the
+* Tax = ``max(0, sum of rate_i * realized gain_i)`` for that rebalance, where
+  rate_i is ``tax_rate`` or, if given, the asset's entry in ``asset_tax``
+  (e.g. debt funds taxed at the income-tax slab rate). Losses in one asset
+  offset gains in another within the same rebalance; there is no carry-forward. Tax and trading costs are paid out of the portfolio, so the
   post-trade portfolio is smaller and sits exactly on target weights.
 * At the end, a *liquidation value* is also reported: what you'd keep after
   selling everything and paying the same flat tax on all unrealized gains.
@@ -40,7 +41,14 @@ class SimConfig:
     cost_rate: float = 0.0             # trading cost as fraction of traded value (both sides)
     check: CheckFreq = "daily"         # how often drift is checked
     calendar: Literal["annual"] | None = None  # rebalance every year regardless of drift
+    asset_tax: tuple[float, ...] | None = None  # per-asset tax rates; overrides tax_rate
     label: str = ""
+
+    @property
+    def rates(self) -> np.ndarray:
+        if self.asset_tax is None:
+            return np.full(len(self.weights), self.tax_rate)
+        return np.asarray(self.asset_tax, dtype=float)
 
     def __post_init__(self):
         w = np.asarray(self.weights, dtype=float)
@@ -50,6 +58,9 @@ class SimConfig:
             raise ValueError("band must be positive or None")
         if not 0 <= self.tax_rate < 1:
             raise ValueError("tax_rate must be in [0, 1)")
+        if self.asset_tax is not None and (len(self.asset_tax) != len(self.weights)
+                                           or not all(0 <= r < 1 for r in self.asset_tax)):
+            raise ValueError("asset_tax needs one rate in [0, 1) per asset")
 
 
 @dataclass
@@ -72,6 +83,7 @@ class SimResult:
     weights: pd.DataFrame               # weight of each asset per date (pre-trade)
     events: list[RebalanceEvent] = field(default_factory=list)
     final_basis: np.ndarray | None = None
+    final_holdings: np.ndarray | None = None   # rupee value of each asset after the last day's trades
 
     @property
     def total_tax(self) -> float:
@@ -88,8 +100,8 @@ class SimResult:
     @property
     def liquidation_value(self) -> float:
         """Final value after selling everything and paying tax on unrealized gains."""
-        unrealized = self.final_value - float(self.final_basis.sum())
-        return self.final_value - self.config.tax_rate * max(0.0, unrealized)
+        unrealized = self.final_holdings - self.final_basis
+        return self.final_value - max(0.0, float((self.config.rates * unrealized).sum()))
 
 
 def _check_mask(index: pd.DatetimeIndex, freq: CheckFreq) -> np.ndarray:
@@ -102,7 +114,7 @@ def _check_mask(index: pd.DatetimeIndex, freq: CheckFreq) -> np.ndarray:
 
 
 def _rebalance(values: np.ndarray, basis: np.ndarray, target: np.ndarray,
-               tax_rate: float, cost_rate: float):
+               tax_rate, cost_rate: float):
     """Return (new_values, new_basis, trades, realized_gain, tax, cost).
 
     Solves the fixed point: post-trade total = pre-trade total - tax - cost,
@@ -115,8 +127,9 @@ def _rebalance(values: np.ndarray, basis: np.ndarray, target: np.ndarray,
         new_values = target * (total - leak)
         trades = new_values - values
         sells = np.clip(-trades, 0, None)
-        realized = float((sells * gain_frac).sum())
-        tax = tax_rate * max(0.0, realized)
+        gains = sells * gain_frac
+        realized = float(gains.sum())
+        tax = max(0.0, float((np.broadcast_to(tax_rate, gains.shape) * gains).sum()))
         cost = cost_rate * float(np.abs(trades).sum())
         new_leak = tax + cost
         if abs(new_leak - leak) < 1e-9:
@@ -170,7 +183,7 @@ def simulate(prices: pd.DataFrame, cfg: SimConfig) -> SimResult:
 
         if trigger:
             new_values, basis, trades, realized, tax, cost = _rebalance(
-                values, basis, target, cfg.tax_rate, cfg.cost_rate)
+                values, basis, target, cfg.rates, cfg.cost_rate)
             events.append(RebalanceEvent(idx[t], float(total), w.copy(), trades,
                                          realized, tax, cost, trigger))
             units = new_values / px[t]
@@ -184,4 +197,5 @@ def simulate(prices: pd.DataFrame, cfg: SimConfig) -> SimResult:
         weights=pd.DataFrame(out_w, index=idx, columns=prices.columns),
         events=events,
         final_basis=basis,
+        final_holdings=units * px[-1],
     )

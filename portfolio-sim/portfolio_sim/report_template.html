@@ -16,7 +16,7 @@
   --text-secondary: #666666;
   /* categorical slots in fixed order: assets take 1..N, the benchmark takes N+1 */
   --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
-  --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17;
+  --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2;
   --ink-strong: #191919; /* rebalanced portfolio */
   --ink-muted: #8a8a8a;  /* buy & hold */
   --good: #0a7d24;
@@ -31,7 +31,7 @@
     color-scheme: dark;
     --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
     --text-primary: #efefef; --text-secondary: #9c9c9c;
-    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef;
     --ink-strong: #efefef; --ink-muted: #8a8a8a;
     --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
     --seq-0: #1d2530; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac;
@@ -42,7 +42,7 @@
   color-scheme: dark;
   --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
   --text-primary: #efefef; --text-secondary: #9c9c9c;
-  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef;
   --ink-strong: #efefef; --ink-muted: #8a8a8a;
   --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
   --seq-0: #1d2530; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac;
@@ -147,7 +147,8 @@ details summary { cursor: pointer; color: var(--text-secondary); }
         </select></label>
       <label>Check drift
         <select id="check"><option value="daily">Daily</option><option value="monthly">Month-end</option></select></label>
-      <label>Tax on gains %<input type="number" id="tax" min="0" max="50" step="0.5"></label>
+      <label><span id="taxLabel">Tax on gains %</span><input type="number" id="tax" min="0" max="50" step="0.5"></label>
+      <label id="taxDebtWrap" hidden>Tax on bond gains %<input type="number" id="taxDebt" min="0" max="50" step="0.5"></label>
       <label>Start<select id="start"></select></label>
       <label>Invest ₹<input type="number" id="initial" min="1000" step="1000" style="width:110px"></label>
     </div>
@@ -223,7 +224,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
       <ul>
         <li>You invest the lump sum on the first trading day at the target weights. Index levels are <b id="kind"></b>, so if they are Total Return Indices, dividends are reinvested.</li>
         <li>Drift is checked daily (or at month-end). If any index's weight is more than the band away from its target (absolute percentage points), the whole portfolio is reset to target.</li>
-        <li>Selling realizes gains at average cost. Tax = flat rate × net realized gain for that rebalance (losses offset gains on the same day, no carry-forward). Tax is paid from the portfolio.</li>
+        <li>Selling realizes gains at average cost. Tax = flat rate × net realized gain for that rebalance (bonds use their own rate when the mix has them; losses offset gains on the same day, no carry-forward). Tax is paid from the portfolio.</li>
         <li id="globalNote" hidden></li>
         <li>Not modelled: fund expense ratios and tracking error, exit loads, STT and the ₹1.25 L LTCG exemption, or separate STCG/LTCG rates. Set the tax rate to the one you expect to pay.</li>
       </ul>
@@ -235,18 +236,18 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 const DATA = /*__DATA__*/null;
 
 // ---------- engine (mirrors portfolio_sim/engine.py) ----------
-function rebalance(values, basis, target, taxRate, costRate) {
+function rebalance(values, basis, target, rates, costRate) {
   const n = values.length, total = values.reduce((a, b) => a + b, 0);
   const gainFrac = values.map((v, i) => v > 0 ? 1 - basis[i] / v : 0);
   let leak = 0, tax = 0, cost = 0, realized = 0;
   for (let it = 0; it < 50; it++) {
-    realized = 0; let turnover = 0;
+    realized = 0; let turnover = 0, taxed = 0;
     for (let i = 0; i < n; i++) {
       const tr = target[i] * (total - leak) - values[i];
-      if (tr < 0) realized += -tr * gainFrac[i];
+      if (tr < 0) { realized += -tr * gainFrac[i]; taxed += rates[i] * -tr * gainFrac[i]; }
       turnover += Math.abs(tr);
     }
-    tax = taxRate * Math.max(0, realized); cost = costRate * turnover;
+    tax = Math.max(0, taxed); cost = costRate * turnover;
     const nl = tax + cost;
     if (Math.abs(nl - leak) < 1e-9) { leak = nl; break; }
     leak = nl;
@@ -264,6 +265,8 @@ function rebalance(values, basis, target, taxRate, costRate) {
 
 function simulate(px, dates, cfg) {
   const n = cfg.weights.length, T = px.length, target = cfg.weights;
+  // per-asset tax rates (bonds can be taxed at the slab rate); single-asset runs pass rates: [r]
+  const rates = cfg.rates && cfg.rates.length === n ? cfg.rates : target.map(() => cfg.taxRate);
   let values = target.map(w => w * cfg.initial), basis = values.slice();
   let units = values.map((v, i) => v / px[0][i]);
   const outV = new Float64Array(T), outW = [], events = [];
@@ -286,7 +289,7 @@ function simulate(px, dates, cfg) {
       }
     }
     if (trigger) {
-      const r = rebalance(values.slice(), basis, target, cfg.taxRate, cfg.costRate || 0);
+      const r = rebalance(values.slice(), basis, target, rates, cfg.costRate || 0);
       events.push({ t, before: total, w, trades: r.trades, realized: r.realized, tax: r.tax, cost: r.cost, trigger });
       basis = r.newBasis;
       units = r.newValues.map((v, i) => v / px[t][i]);
@@ -294,8 +297,10 @@ function simulate(px, dates, cfg) {
     }
     outV[t] = total;
   }
-  const finalV = outV[T - 1], unreal = finalV - basis.reduce((a, b) => a + b, 0);
-  const liq = finalV - cfg.taxRate * Math.max(0, unreal);
+  const finalV = outV[T - 1];
+  let owed = 0;
+  for (let i = 0; i < n; i++) owed += rates[i] * (units[i] * px[T - 1][i] - basis[i]);
+  const liq = finalV - Math.max(0, owed);
   return { values: outV, weights: outW, events, final: finalV, liq,
            tax: events.reduce((a, e) => a + e.tax, 0) };
 }
@@ -325,7 +330,8 @@ const css = name => getComputedStyle(document.documentElement).getPropertyValue(
 // ---------- state ----------
 const $ = id => document.getElementById(id);
 const N = () => DATA.assets.length;
-const SERIES = ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5", "--series-6"];
+const SERIES = ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5", "--series-6", "--series-7"];
+const isDebt = i => (DATA.kinds || [])[i] === "debt";
 const BENCH = () => SERIES[Math.min(N(), SERIES.length - 1)];
 const IDX = () => [...Array(N()).keys()];
 let charts = {};
@@ -343,6 +349,7 @@ function readCfg() {
     band: b === "none" || b === "annual" ? null : +b,
     check: $("check").value,
     taxRate: (+$("tax").value || 0) / 100,
+    rates: IDX().map(i => (isDebt(i) ? +$("taxDebt").value || 0 : +$("tax").value || 0) / 100),
     initial: +$("initial").value || 100000,
     costRate: DATA.defaults.cost_rate || 0,
   };
@@ -542,7 +549,7 @@ function renderRolling(cfg) {
   series.push({ label: mainLabel, color: css("--ink-strong"), o: { borderWidth: 2.5 }, r: rollingCagr(px, cfg, years) });
   if (cfg.mode !== "none") series.push({ label: "Buy & hold (same mix)", color: css("--ink-muted"), o: { borderDash: [5, 4] }, r: rollingCagr(px, { ...cfg, mode: "none" }, years) });
   if (DATA.bench && showBench) series.push({ label: DATA.bench.name + " buy & hold", color: css(BENCH()), o: {}, r: rollingCagr(DATA.bench.prices.map(x => [x]), { ...cfg, weights: [1], mode: "none" }, years) });
-  IDX().forEach(i => { if (showIdx[i]) series.push({ label: "100% " + DATA.assets[i], color: css(SERIES[i]), o: { borderWidth: 1.5 }, r: rollingCagr(px.map(p => [p[i]]), { ...cfg, weights: [1], mode: "none" }, years) }); });
+  IDX().forEach(i => { if (showIdx[i]) series.push({ label: "100% " + DATA.assets[i], color: css(SERIES[i]), o: { borderWidth: 1.5 }, r: rollingCagr(px.map(p => [p[i]]), { ...cfg, weights: [1], rates: [cfg.rates[i]], mode: "none" }, years) }); });
 
   $("rollLegend").innerHTML =
     `<span><span class="line-key" style="border-color:${css("--ink-strong")}"></span> ${mainLabel}</span>` +
@@ -696,6 +703,10 @@ function init() {
   }
   $("band").value = d.band == null ? "none" : d.band.toFixed(2);
   $("check").value = d.check; $("tax").value = d.tax_rate * 100; $("initial").value = d.initial;
+  if (IDX().some(isDebt)) {
+    $("taxDebtWrap").hidden = false; $("taxLabel").textContent = "Tax on other gains %";
+    $("taxDebt").value = (d.debt_tax_rate ?? 0.3) * 100;
+  }
   $("kind").textContent = DATA.kind;
   if (DATA.hub) { $("hubLink").hidden = false; $("hubLink").querySelector("a").href = DATA.hub; }
   if (DATA.instruments) {
@@ -711,7 +722,7 @@ function init() {
   $("subtitle").textContent = `${DATA.assets.join(" · ")} — ${DATA.dates[0]} to ${DATA.dates[DATA.dates.length - 1]}. Source: ${DATA.source}.`;
   const warn = [DATA.warning, window.Chart ? null : "Charts unavailable: the Chart.js library could not be loaded (offline?). Tables below still work."].filter(Boolean);
   if (warn.length) { $("banner").hidden = false; $("banner").textContent = warn.join(" "); }
-  [...IDX().map(i => "w" + i), "tax", "initial"].forEach(id => $(id).addEventListener("change", render));
+  [...IDX().map(i => "w" + i), "tax", "taxDebt", "initial"].forEach(id => $(id).addEventListener("change", render));
   ["band", "check", "start", "logscale", "rollYears"].forEach(id => $(id).addEventListener("change", render));
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
   render();

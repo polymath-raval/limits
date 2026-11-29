@@ -1,0 +1,11 @@
+{
+  "months": 76,
+  "from": "2011-02-01",
+  "to": "2017-05-01",
+  "real_cagr": 0.079192,
+  "rebuilt_cagr": 0.100001,
+  "real_vol": 0.040538,
+  "rebuilt_vol": 0.050889,
+  "corr": 0.656606,
+  "monthly_drag": 0.001603
+}

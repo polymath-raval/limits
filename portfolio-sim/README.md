@@ -44,6 +44,10 @@ python -m portfolio_sim \
 Global assets are converted at the daily USD/INR rate and aligned to Indian trading days. Gold is COMEX futures ×
 USD/INR, so it leaves out India's import duty (which ranged from 2% to 15%); Indian gold ETFs track the domestic price.
 
+Government bonds: `python -m portfolio_sim.fetch --gsec` builds `data/gsec10y_tr.csv` (NIFTY 10 yr Benchmark G-Sec
+total return from 2011; rebuilt from 10-year yields before that, corrected to match the real index). Add it with
+`--asset "10y G-Sec=data/gsec10y_tr.csv" --debt "10y G-Sec" --debt-tax 30` so bond gains are taxed at your slab rate.
+
 `--demo` runs on synthetic data instead. See `data/README.md` for the data files.
 
 Outputs in `reports/`:

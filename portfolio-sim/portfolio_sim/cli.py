@@ -52,6 +52,9 @@ def main(argv=None):
     p.add_argument("--names", default=",".join(DEFAULT_NAMES), help="display names, comma separated")
     p.add_argument("--asset", action="append", default=[], metavar="NAME=CSV",
                    help="extra asset, repeatable, e.g. --asset \"Gold=data/gold_inr.csv\"")
+    p.add_argument("--debt", action="append", default=[], metavar="NAME",
+                   help="mark an asset as debt, taxed at --debt-tax (repeatable)")
+    p.add_argument("--debt-tax", type=float, default=30.0, help="tax %% on debt gains (slab rate), default 30")
     p.add_argument("--short", help="short names for tables, comma separated (default Large,Mid,Small,<asset names>)")
     p.add_argument("--demo", action="store_true", help="use synthetic data (pipeline check only)")
     p.add_argument("--weights", help="target weights in asset order, e.g. 33,33,34 or 25,20,15,20,20 (default: equal)")
@@ -97,7 +100,13 @@ def main(argv=None):
     weights = parse_weights(a.weights) if a.weights else tuple([1 / prices.shape[1]] * prices.shape[1])
     if len(weights) != prices.shape[1]:
         p.error(f"{len(weights)} weights for {prices.shape[1]} assets ({', '.join(prices.columns)})")
-    cfg = SimConfig(weights=weights, band=a.band / 100 if a.band > 0 else None,
+    unknown = [d for d in a.debt if d not in prices.columns]
+    if unknown:
+        p.error(f"--debt names not among the assets: {unknown}")
+    kinds = ["debt" if c in a.debt else "equity" for c in prices.columns]
+    asset_tax = (tuple(a.debt_tax / 100 if k == "debt" else a.tax / 100 for k in kinds)
+                 if a.debt else None)
+    cfg = SimConfig(weights=weights, asset_tax=asset_tax, band=a.band / 100 if a.band > 0 else None,
                     tax_rate=a.tax / 100, initial=a.initial, cost_rate=a.cost / 10_000,
                     check=a.check, label="selected")
 
@@ -110,7 +119,7 @@ def main(argv=None):
 
     table = comparison(prices, cfg)
     if bench is not None:
-        bcfg = SimConfig(**{**cfg.__dict__, "weights": (1.0,), "band": None, "label": f"{a.benchmark_name} buy & hold"})
+        bcfg = SimConfig(**{**cfg.__dict__, "weights": (1.0,), "band": None, "asset_tax": None, "label": f"{a.benchmark_name} buy & hold"})
         table.loc[bcfg.label] = pd.Series(summarize(simulate(bench.to_frame(), bcfg))).drop("strategy")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -128,14 +137,14 @@ def main(argv=None):
                 "Buy & hold (same mix)": rolling_cagr(prices, SimConfig(**{**cfg.__dict__, "band": None}), a.rolling)}
         if bench is not None:
             roll[f"{a.benchmark_name} buy & hold"] = rolling_cagr(
-                bench.to_frame(), SimConfig(**{**cfg.__dict__, "weights": (1.0,), "band": None}), a.rolling)
+                bench.to_frame(), SimConfig(**{**cfg.__dict__, "weights": (1.0,), "band": None, "asset_tax": None}), a.rolling)
         pd.DataFrame(roll).to_csv(out / f"rolling_{a.rolling}y.csv", index_label="start")
 
     instruments = None
     if a.instruments and Path(a.instruments).exists() and not a.demo:
         instruments = json.loads(Path(a.instruments).read_text(encoding="utf-8"))
     report = build_report(prices, cfg, out / "report.html", source=source, warning=warning, benchmark=bench,
-                          instruments=instruments, hub=a.hub,
+                          instruments=instruments, hub=a.hub, kinds=kinds,
                           short_names=[x.strip() for x in a.short.split(",")] if a.short
                           else (["Large", "Mid", "Small"] + list(prices.columns[3:])),
                           notes=None if not a.asset else (
@@ -144,7 +153,13 @@ def main(argv=None):
                               "Indian trading days. Indian gold prices also include import duty, which has changed "
                               "over time (2% to 15%), so domestic gold returns differ somewhat. Gold and "
                               "international funds have had different Indian tax rules over the years; the "
-                              "flat rate applies to all."),
+                              "flat rate applies to all."
+                              + (" 10-year G-Sec: NIFTY 10 yr Benchmark G-Sec total-return index from Jan 2011; "
+                                 "Apr 2005–Dec 2010 is rebuilt from monthly 10-year yields (IMF data) and "
+                                 "corrected to match the real index where both exist, so bond figures before "
+                                 "2011 are approximate. Bond gains are taxed at the bond tax rate (Indian debt "
+                                 "funds bought since April 2023 are taxed at your income-tax slab rate)."
+                                 if a.debt else "")),
                           kind="synthetic levels" if a.demo else "Total Return Index levels")
 
     pd.set_option("display.width", 200)

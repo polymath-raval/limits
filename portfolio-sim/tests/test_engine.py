@@ -103,3 +103,17 @@ def test_rolling_cagr_windows_and_values():
     assert r.index[0] == idx[0] and r.index[-1] <= pd.Timestamp("2013-01-01")
     assert len(r) == 36   # starts Jan 2010 .. Dec 2012; Jan 2013 would need data to Jan 2016
     np.testing.assert_allclose(r.to_numpy(), 0.10, atol=2e-3)
+
+
+def test_per_asset_tax_rates():
+    # A gains and is sold; B is bought. Only A's rate should apply.
+    px = frame([[100, 100], [200, 100]])
+    low = simulate(px, SimConfig(weights=(.5, .5), band=0.10, asset_tax=(0.10, 0.30), initial=1000))
+    high = simulate(px, SimConfig(weights=(.5, .5), band=0.10, asset_tax=(0.30, 0.10), initial=1000))
+    flat = simulate(px, SimConfig(weights=(.5, .5), band=0.10, tax_rate=0.10, initial=1000))
+    assert low.events[0].tax == pytest.approx(flat.events[0].tax)
+    assert high.events[0].tax > low.events[0].tax
+    # liquidation taxes each asset's unrealized gain at its own rate
+    r = simulate(frame([[100, 100], [200, 300]]), SimConfig(weights=(.5, .5), band=None,
+                                                            asset_tax=(0.1, 0.3), initial=1000))
+    assert r.liquidation_value == pytest.approx(2500 - (0.1 * 500 + 0.3 * 1000))   # 1000 + 1500 held

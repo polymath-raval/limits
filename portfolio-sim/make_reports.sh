@@ -9,6 +9,7 @@ if [[ "${1:-}" == "--fetch" ]]; then
   python3 -m portfolio_sim.fetch
   python3 -m portfolio_sim.fetch "NIFTY 500"
   python3 -m portfolio_sim.fetch --global
+  python3 -m portfolio_sim.fetch --gsec
 fi
 
 INDIA=(--large data/nifty100.csv --mid data/midcap150.csv --small data/smallcap250.csv --benchmark data/nifty500.csv --hub ../index.html)
@@ -21,6 +22,12 @@ python3 -m portfolio_sim "${INDIA[@]}" \
   --asset "Gold=data/gold_inr.csv" --asset "S&P 500=data/sp500tr_inr.csv" \
   --short "Large,Mid,Small,Gold,S&P" --weights 25,20,15,20,20 --out reports/global
 
+echo "== India + gold + S&P 500 + 10y G-Sec: 20/16/12/16/16/20, ±10 pts, bonds taxed at 30%"
+python3 -m portfolio_sim "${INDIA[@]}" \
+  --asset "Gold=data/gold_inr.csv" --asset "S&P 500=data/sp500tr_inr.csv" --asset "10y G-Sec=data/gsec10y_tr.csv" \
+  --debt "10y G-Sec" --debt-tax 30 \
+  --short "Large,Mid,Small,Gold,S&P,Bonds" --weights 20,16,12,16,16,20 --out reports/bonds
+
 echo "== Demo (synthetic data)"
 python3 -m portfolio_sim --demo --hub ../index.html --out reports/demo > /dev/null
 
@@ -31,3 +38,6 @@ python3 analysis/rolling_7y_global.py
 
 echo "== Rolling 3/5/7-year comparison of all strategies"
 python3 analysis/rolling_windows.py
+
+echo "== Adding government bonds"
+python3 analysis/bonds_mix.py
