@@ -22,6 +22,7 @@ import re
 import time
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -140,6 +141,37 @@ def load_navs(out: Path, min_start: str | None = None) -> tuple[pd.DataFrame, pd
             series[code] = s
     meta["first_date"] = meta.code.map(firsts)
     return meta, pd.DataFrame(series).sort_index()
+
+
+def clean_navs(navs: pd.DataFrame, market: pd.Series, spike: float = 0.10, jump: float = 0.15,
+               calm: float = 0.05) -> tuple[pd.DataFrame, dict]:
+    """Fix data glitches in a wide NAV frame (dates x schemes).
+
+    1. One-day spikes: a move larger than ``spike`` that reverses the next day
+       (opposite sign, also larger than 80% of ``spike``) is treated as a bad
+       print and replaced by the previous NAV.
+    2. Funds that still show a single-day move larger than ``jump`` on a day the
+       market (``market``, e.g. Nifty 500) moved less than ``calm`` are flagged
+       as unreliable and returned in ``excluded`` with the dates.
+    """
+    clean = navs.copy()
+    fixed = {}
+    for c in clean.columns:
+        s = clean[c].dropna()
+        r = s.pct_change()
+        bad = (r.abs() > spike) & (r.shift(-1).abs() > spike * 0.8) & (np.sign(r) != np.sign(r.shift(-1)))
+        if bad.any():
+            fixed[c] = [str(d.date()) for d in bad[bad].index]
+            s[bad] = np.nan
+            clean[c] = s.ffill().reindex(clean.index)
+    mr = market.reindex(clean.index).ffill().pct_change().abs()
+    excluded = {}
+    for c in clean.columns:
+        r = clean[c].pct_change(fill_method=None).abs()
+        hits = r[(r > jump) & (mr < calm)].index
+        if len(hits):
+            excluded[c] = [str(d.date()) for d in hits]
+    return clean, {"spikes_fixed": fixed, "excluded": excluded}
 
 
 if __name__ == "__main__":

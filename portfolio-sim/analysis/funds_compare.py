@@ -26,7 +26,7 @@ import pandas as pd
 
 from portfolio_sim import SimConfig, load_prices, simulate
 from portfolio_sim.metrics import rolling_cagr, summarize
-from portfolio_sim.mf import load_navs
+from portfolio_sim.mf import clean_navs, load_navs
 
 START = "2013-01-08"   # most Direct plans have NAVs from 1–8 Jan 2013
 EQ_TAX, BOND_TAX = 0.125, 0.30
@@ -63,6 +63,12 @@ def after_tax_cagr(ratio, years):
     return mult ** (1 / years) - 1
 
 
+def share_beaten(x: float, others: np.ndarray) -> float:
+    """Share of the funds that existed (non-NaN) which ``x`` beat."""
+    o = others[~np.isnan(others)]
+    return float((x > o).mean()) if len(o) else np.nan
+
+
 def max_dd(s: pd.Series) -> float:
     s = s.dropna()
     return float((s / s.cummax() - 1).min()) if len(s) > 1 else np.nan
@@ -78,11 +84,16 @@ def main(nav_dir: Path, out_html: Path, out_csv: Path):
     E = days[-1]
 
     meta, navs = load_navs(nav_dir)
+    navs, quality = clean_navs(navs, raw["N"])
+    navs = navs.drop(columns=list(quality["excluded"]))
+    print(f"data cleaning: fixed one-day spikes in {len(quality['spikes_fixed'])} funds; "
+          f"excluded {len(quality['excluded'])} funds with unexplained jumps")
     navs = navs.reindex(navs.index.union(days)).ffill(limit=10).reindex(days)
     first = meta.set_index("code")["first_date"].dropna()
     navs = navs[[c for c in navs.columns if c in first.index]]
     for c in navs.columns:                          # no values before a fund existed
         navs.loc[navs.index < first[c], c] = np.nan
+    info0 = meta.set_index("code")
     meta = meta[meta.code.isin(navs.columns)].copy()
     info = meta.set_index("code")
     strats = strategies()
@@ -137,14 +148,13 @@ def main(nav_dir: Path, out_html: Path, out_csv: Path):
         R = V[Ei] / V[S]                                         # windows x funds, NaN if fund absent at start
         F = after_tax_cagr(np.where(np.isnan(R), 1, R), yrs[:, None])
         F[np.isnan(R)] = np.nan
-        fund_med = np.nanmedian(F, axis=0)
         fund_count = (~np.isnan(F)).sum(axis=0)
         p50, p75, p90 = (np.nanpercentile(F, q, axis=1) for q in (50, 75, 90))
         srows = []
         for key, lab, assets, w, band, cal, atax in strats:
             cfg = SimConfig(weights=w, band=band, calendar=cal, tax_rate=EQ_TAX, asset_tax=atax)
             v = rolling_cagr(px[assets], cfg, n).to_numpy()[:len(wins)]
-            pct = np.array([np.nanmean(v[i] > F[i]) for i in range(len(wins))])
+            pct = np.array([share_beaten(v[i], F[i]) for i in range(len(wins))])
             srows.append({"key": key, "name": lab, "median": float(np.median(v)), "worst": float(v.min()),
                           "median_pct": float(np.median(pct)), "beat_median_fund": float(np.mean(v > p50)),
                           "beat_top_quartile": float(np.mean(v > p75)), "beat_top_decile": float(np.mean(v > p90))})
@@ -155,7 +165,7 @@ def main(nav_dir: Path, out_html: Path, out_csv: Path):
             if not full[j]:
                 continue
             col = F[:, j]
-            pct = np.array([np.nanmean(col[i] > F[i]) for i in range(len(wins))])
+            pct = np.array([share_beaten(col[i], F[i]) for i in range(len(wins))])
             frows.append({"code": int(c), "name": info.at[c, "name"], "category": info.at[c, "category"],
                           "median": float(np.median(col)), "worst": float(col.min()),
                           "median_pct": float(np.median(pct))})
@@ -223,6 +233,10 @@ def main(nav_dir: Path, out_html: Path, out_csv: Path):
                       "rows": json.loads(t["rows"].to_json(orient="records"))} for t in trailing],
         "rolling": rolling, "persistence": persistence, "growth": growth,
         "categories": meta.category.value_counts().to_dict(),
+        "quality": {
+            "fixed": [{"name": info0.at[c, "name"], "dates": d} for c, d in quality["spikes_fixed"].items() if c in info0.index],
+            "excluded": [{"name": info0.at[c, "name"], "dates": d} for c, d in quality["excluded"].items() if c in info0.index],
+        },
     }
     tpl = (Path(__file__).parent / "funds_template.html").read_text(encoding="utf-8")
     out_html.parent.mkdir(parents=True, exist_ok=True)

@@ -12,6 +12,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/index.html`](reports/index.html) | Hub page linking everything below |
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
+| [`reports/funds/report.html`](reports/funds/report.html) | The strategies against 431 actively managed mutual funds, 2013–2026 |
 | [`reports/bonds/report.html`](reports/bonds/report.html) | Same plus 20% in 10-year government bonds (20/16/12/16/16/20), bonds taxed at 30% |
 | [`reports/demo/report.html`](reports/demo/report.html) | Synthetic data, for trying the tool only |
 
@@ -194,7 +195,59 @@ shown for 2011–2026 using only the real index. Bonds alone: 5.8% a year before
 Tables: `reports/analysis/bonds_mix.csv`, `reports/analysis/bonds_rolling.csv`. Bond data and validation:
 `data/gsec10y_tr.csv`, `data/gsec10y_validation.json`, method in `portfolio_sim/bonds.py`.
 
-## 5. What the published research says (and it matches)
+## 5. Compared with actively managed mutual funds
+
+**Funds:** every live Direct-plan Growth scheme in diversified equity categories (large, mid, small, flexi, multi,
+large & mid, ELSS, focused, value, contra, dividend yield) and multi-asset-type hybrids (aggressive hybrid, balanced
+advantage, multi-asset): 431 funds, NAVs from mfapi.in (AMFI). Direct plans began in January 2013, so everything
+starts there. **Strategies** are re-run over the same dates with each index reduced by a typical index-fund/ETF
+expense ratio (0.15–0.5% a year). Both sides are after tax if sold (12.5%). Funds rebalance internally without tax;
+the strategies pay tax when they rebalance. Three Quant funds had one-day NAV spikes removed, and two funds with
+unexplained NAV jumps (Kotak and JM Aggressive Hybrid) were excluded.
+
+**Share of funds each strategy beat** (trailing periods to 27 Nov 2026; number of funds that existed at the start):
+
+| Strategy | 1y (394) | 3y (339) | 5y (264) | 7y (226) | 10y (188) | Since Jan 2013 (149) | Rolling 7y median percentile |
+|---|---|---|---|---|---|---|---|
+| Nifty 500 index fund | 20% | 28% | 27% | 36% | 38% | 21% | 39% |
+| Midcap 150 index fund | 27% | 58% | **85%** | **87%** | **87%** | **83%** | **85%** |
+| India 33/33/33 ±10 | 37% | 36% | 61% | 77% | 61% | 56% | 60% |
+| 5-asset 25/20/15/20/20 ±10 | 30% | **95%** | 84% | 83% | 66% | 64% | 61% |
+| 5-asset every year | 30% | 93% | 83% | 76% | 73% | 52% | 55% |
+| 6-asset with 20% bonds, every year | 28% | 74% | 56% | 48% | 35% | 21% | 33% |
+
+**Funds, since Jan 2013 (149 funds):** best 22.3% a year (Nippon India Small Cap), top-quarter cut-off 15.4%, median
+13.95%, median worst fall −36.7%. The 5-asset mix made 14.2–14.8% with a worst fall of about −28%.
+
+**7-year rolling windows (83 windows from Jan 2013):**
+
+| Strategy | Median | Worst | Beat the median fund | Beat a top-quarter fund |
+|---|---|---|---|---|
+| Nifty 500 index fund | 12.6% | 6.4% | 4% | 0% |
+| Midcap 150 index fund | 16.3% | 9.2% | 100% | 92% |
+| India 33/33/33 ±10 | 13.9% | 7.0% | 86% | 6% |
+| 5-asset ±10 | 13.5% | 8.9% | 65% | 31% |
+| 5-asset every year | 13.4% | 8.5% | 76% | 17% |
+| 6-asset with 20% bonds | 12.0% | 8.1% | 18% | 0% |
+
+**Do the best funds stay the best?** Of the ten best funds of 2013–2019, the later ranks (2020–2026, out of 149) were
+58, 2, 59, 137, 7, 5, 30, 18, 15 and 54. Funds in the top quarter for 2013–2019 had a median 16.0% a year
+afterwards, against 14.6% for the bottom quarter: a small edge, not a reliable one.
+
+- **A Midcap 150 index fund beat most active funds** in every period of 5 years or more (83–87% of funds), and in
+  all 7-year windows it beat the median fund. Most of the "best funds" are mid and small-cap funds, so this is
+  largely the mid/small-cap effect again.
+- **The 5-asset mix is a solid above-median result with smaller falls:** it beat 52–95% of funds depending on the
+  period, and 61% in a typical 7-year window, with a worst fall of about −28% against −37% for the median fund.
+- **The Nifty 500 index fund trails most active funds** here (beat 21–38%), because the fund universe leans to mid
+  and small caps and the period favoured them.
+- **The best funds are only identifiable in hindsight.** Last period's winners stayed above average but rarely on top.
+  Survivorship bias (closed or merged funds are missing) also flatters the fund side.
+
+Tables: `reports/analysis/funds_trailing.csv`, `funds_rolling_strategies.csv`, `funds_rolling_funds.csv`. Fund data:
+`data/mf/navs.csv.gz` and `data/mf/universe.csv` (refresh with `python -m portfolio_sim.mf --out data/mf`).
+
+## 6. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -209,7 +262,7 @@ Tables: `reports/analysis/bonds_mix.csv`, `reports/analysis/bonds_rolling.csv`. 
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 6. Conclusions
+## 7. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule.
@@ -219,10 +272,12 @@ Tables: `reports/analysis/bonds_mix.csv`, `reports/analysis/bonds_rolling.csv`. 
 3. **Bonds buy a smoother ride, not more return.** 20–30% in government bonds roughly halves the worst year and
    takes about 1–1.5% a year off returns after slab-rate tax. Pair them with yearly rebalancing so the bonds are
    actually sold to buy stocks after a fall.
-4. **Rebalance with new money:** with SIPs, direct new money to the underweight asset. That rebalances
+4. **Against active funds**, a simple Midcap 150 index fund beat most of them, and the 5-asset mix lands above the
+   median fund with much smaller falls. The best active funds did better, but they're only known after the fact.
+5. **Rebalance with new money:** with SIPs, direct new money to the underweight asset. That rebalances
    without selling or tax (not yet modelled).
 
-## 7. Caveats
+## 8. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.

@@ -48,6 +48,9 @@ Government bonds: `python -m portfolio_sim.fetch --gsec` builds `data/gsec10y_tr
 total return from 2011; rebuilt from 10-year yields before that, corrected to match the real index). Add it with
 `--asset "10y G-Sec=data/gsec10y_tr.csv" --debt "10y G-Sec" --debt-tax 30` so bond gains are taxed at your slab rate.
 
+Mutual fund comparison: `python -m portfolio_sim.mf --out data/mf` downloads ~430 Direct-plan funds' NAVs from
+mfapi.in (slow, cached), then `PYTHONPATH=. python analysis/funds_compare.py` writes `reports/funds/report.html`.
+
 `--demo` runs on synthetic data instead. See `data/README.md` for the data files.
 
 Outputs in `reports/`:
