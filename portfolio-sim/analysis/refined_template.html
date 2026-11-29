@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refined Mix</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  /* candidates: validated categorical palette in fixed order; benchmark neutral */
+  --s-balanced: #257de0; --s-plain: #f47230; --s-refined: #00b894; --s-hedged: #f2a600; --s-defensive: #ee7fac; --s-n500: #8a8a8a;
+  /* assets inside a mix bar: neutral steps in fixed order, named underneath */
+  --a1: #1f1f1f; --a2: #424242; --a3: #656565; --a4: #888888; --a5: #ababab; --a6: #cccccc; --a7: #e6e6e6;
+  --good: #0a7d24; --bad: #c62828; --warn-bg: #fff4d6; --warn-ink: #6b4e00;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --s-balanced: #338ced; --s-plain: #e76624; --s-refined: #00a888; --s-hedged: #d28e05; --s-defensive: #e24d8b; --s-n500: #9c9c9c;
+    --a1: #f2f2f2; --a2: #d4d4d4; --a3: #b3b3b3; --a4: #929292; --a5: #727272; --a6: #555555; --a7: #3d3d3d;
+    --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+  --s-balanced: #338ced; --s-plain: #e76624; --s-refined: #00a888; --s-hedged: #d28e05; --s-defensive: #e24d8b; --s-n500: #9c9c9c;
+  --a1: #f2f2f2; --a2: #d4d4d4; --a3: #b3b3b3; --a4: #929292; --a5: #727272; --a6: #555555; --a7: #3d3d3d;
+  --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.banner { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 14px; border-radius: 8px; margin: 0 0 16px; font-size: 13px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
+.cands { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.cands > div { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px; min-width: 0; }
+.cands p { margin: 6px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+.mixbar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 8px 0 4px; }
+.mixbar span { display: block; height: 100%; }
+.mixlab { font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12px; }
+th, td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 48px; }
+th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
+tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+td.lead, th.lead { border-left: 1px solid var(--grid); }
+tr.bench td { color: var(--text-secondary); }
+table.sortable th button.sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; display: inline-block; text-align: inherit; line-height: 1.35; }
+table.sortable th button.sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+table.sortable th button.sort .arrow { display: inline-block; width: 0.8em; color: var(--accent); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
+.chart-box { position: relative; height: 340px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.line-key.dash { border-top-style: dashed; }
+.funds h3 { margin-top: 14px; }
+.funds td.name { white-space: normal; text-align: left; min-width: 200px; position: static; }
+.funds th.name { text-align: left; position: static; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>Refined mix</h1>
+  <p class="sub" id="subtitle"></p>
+  <div class="banner" id="banner"></div>
+
+  <section class="card">
+    <h2>Verdict</h2>
+    <ul class="takeaways" id="takeaways"></ul>
+  </section>
+
+  <div class="legend" id="key"></div>
+  <div class="cands" id="cards"></div>
+
+  <section class="card">
+    <h2>Return under three views of history</h2>
+    <p class="note">After-tax return a year, point in time. <b>As published</b> = NSE's back-calculated index data. <b>Pessimistic</b> = before each factor index launched, its return is cut by how much its lead over Nifty 100 shrank after launch. <b>Live</b> = only since both factor indices existed. Click a heading to sort.</p>
+    <div class="table-wrap"><table class="sortable" id="views"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Rolling returns</h2>
+    <p class="note">A fresh ₹1 lakh invested on the first trading day of every month since Apr 2005, held 3, 5 or 10 years (224, 200 and 128 windows). After tax.</p>
+    <div class="table-wrap"><table class="sortable" id="rolling"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Risk</h2>
+    <p class="note">Measured on the single Apr 2005 – <span class="end"></span> path unless marked.</p>
+    <div class="table-wrap"><table class="sortable" id="risk"></table></div>
+  </section>
+
+  <section class="card">
+    <div class="charts">
+      <div>
+        <h3>Return vs worst fall</h3>
+        <p class="note">The dashed line joins each candidate's as-published point to its pessimistic point: the longer it is, the more the result depends on back-calculated years.</p>
+        <div class="legend" id="scatterLegend"></div>
+        <div class="chart-box"><canvas id="scatter" aria-label="Return against worst fall, as published and pessimistic"></canvas></div>
+      </div>
+      <div>
+        <h3>Growth of ₹1 lakh</h3>
+        <div class="legend" id="growthLegend"></div>
+        <div class="chart-box"><canvas id="growth" aria-label="Growth of each candidate"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card funds">
+    <h2>What the Refined mix would hold</h2>
+    <p class="note" id="fundsNote"></p>
+    <div id="funds"></div>
+  </section>
+
+  <section class="card">
+    <details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details>
+  </section>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const spct = (x, d = 2) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "+") + Math.abs(x * 100).toFixed(d) + "%";
+const inr = x => x >= 1e7 ? "₹" + (x / 1e7).toFixed(2) + " Cr" : "₹" + (x / 1e5).toFixed(1) + " L";
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const K = t => `<span class="kind">${t}</span>`;
+const color = k => css("--s-" + k);
+const rows = () => DATA.rows;
+const by = k => rows().find(r => r.key === k);
+const nameCell = r => `<td><span class="sw" style="background:${color(r.key)}"></span>${esc(r.name)}</td>`;
+const ASSET_ORDER = ["Nifty 100", "Low Volatility 30", "Midcap 150", "Midcap150 Momentum 50", "Smallcap 250", "Gold", "S&P 500"];
+
+function makeSortable(table) {
+  const body = table.tBodies[0];
+  [...body.rows].forEach((r, i) => r.dataset.order = i);
+  const heads = [...table.tHead.rows[table.tHead.rows.length - 1].cells];
+  const value = c => { const t = (c.dataset.v ?? c.textContent).toString().replace(/−/g, "-").replace(/[%,\s+₹LCr]/g, "");
+    if (t === "" || t === "—") return null; return /^-?\d+(\.\d+)?(e-?\d+)?$/.test(t) ? parseFloat(t) : c.textContent.trim().toLowerCase(); };
+  heads.forEach((th, col) => {
+    th.innerHTML = `<button type="button" class="sort">${th.innerHTML}<span class="arrow" aria-hidden="true"></span></button>`;
+    th.querySelector("button").addEventListener("click", () => {
+      const first = [...body.rows].map(r => value(r.cells[col])).find(v => v !== null);
+      const cyc = typeof first === "string" ? { none: "ascending", ascending: "descending", descending: "none" } : { none: "descending", descending: "ascending", ascending: "none" };
+      const next = cyc[th.getAttribute("aria-sort") || "none"];
+      heads.forEach(h => { h.removeAttribute("aria-sort"); h.querySelector(".arrow").textContent = ""; });
+      const rs = [...body.rows];
+      if (next === "none") rs.sort((a, b) => a.dataset.order - b.dataset.order);
+      else { th.setAttribute("aria-sort", next); th.querySelector(".arrow").textContent = next === "descending" ? "↓" : "↑";
+        const dir = next === "descending" ? -1 : 1;
+        rs.sort((a, b) => { const x = value(a.cells[col]), y = value(b.cells[col]); if (x === null) return 1; if (y === null) return -1;
+          return typeof x === "string" ? dir * x.localeCompare(y) : dir * (x - y) || a.dataset.order - b.dataset.order; }); }
+      rs.forEach(r => body.appendChild(r));
+    });
+  });
+}
+
+function renderCards() {
+  const used = ASSET_ORDER.filter(a => rows().some(r => r.mix && a in r.mix));
+  const shade = a => `var(--a${Math.min(7, used.indexOf(a) + 1)})`;
+  $("key").innerHTML = `<span>Mix bars, left to right:</span>` + used.map(a => `<span><span class="sw" style="background:${shade(a)}"></span>${esc(a)}</span>`).join("")
+    + `<span><span class="sw" style="background:${color("n500")}"></span>Benchmark: Nifty 500 bought once and held</span>`;
+  $("cards").innerHTML = rows().filter(r => r.mix).map(r => {
+    const parts = used.filter(a => r.mix[a]);
+    return `<div><h3><span class="sw" style="background:${color(r.key)}"></span>${esc(r.name)}</h3>
+      <div class="mixbar" role="img" aria-label="${parts.map(a => a + " " + r.mix[a] + "%").join(", ")}">${parts.map(a => `<span style="flex:${r.mix[a]};background:${shade(a)}" title="${esc(a)} ${r.mix[a]}%"></span>`).join("")}</div>
+      <div class="mixlab">${parts.map(a => `${esc(a)} ${r.mix[a]}`).join(" · ")}</div><p>${esc(r.why)}</p></div>`; }).join("");
+}
+
+function renderViews() {
+  let h = `<thead><tr><th>Candidate</th><th class="lead">As published${K("2005–2026")}</th><th>Pessimistic${K("2005–2026")}</th><th>Live${K("since " + DATA.live_from.slice(0, 7))}</th>
+    <th>Since Jul 2016${K("Low Vol 30 live")}</th><th>2005–2024${K("as published")}</th><th class="lead">Worst fall${K("as published")}</th><th>Worst fall${K("pessimistic")}</th><th>Worst fall${K("live")}</th><th class="lead">₹1 lakh became${K("as published")}</th></tr></thead><tbody>`;
+  for (const r of rows()) h += `<tr class="${r.mix ? "" : "bench"}">${nameCell(r)}<td class="lead">${pct(r.all_cagr, 2)}</td><td>${pct(r.pess_cagr, 2)}</td><td>${pct(r.live_cagr, 2)}</td><td>${pct(r.since2016_cagr, 2)}</td><td>${pct(r.pre2025_cagr, 2)}</td>
+    <td class="lead">${pct(r.max_dd)}</td><td>${pct(r.pess_dd)}</td><td>${pct(r.live_dd)}</td><td class="lead" data-v="${r.final}">${inr(r.final)}</td></tr>`;
+  $("views").innerHTML = h + "</tbody>"; makeSortable($("views"));
+}
+
+function renderRolling() {
+  let h = `<thead><tr class="grp"><th></th><th colspan="3" class="lead">3 years</th><th colspan="2" class="lead">5 years</th><th colspan="2" class="lead">10 years</th><th colspan="2" class="lead">Pessimistic history</th></tr>
+    <tr><th>Candidate</th><th class="lead">Median</th><th>Worst</th><th>% lost money</th><th class="lead">Median</th><th>Worst</th><th class="lead">Median</th><th>Worst</th><th class="lead">3y worst</th><th>10y median</th></tr></thead><tbody>`;
+  for (const r of rows()) h += `<tr class="${r.mix ? "" : "bench"}">${nameCell(r)}<td class="lead">${pct(r.roll3_median)}</td><td>${pct(r.roll3_worst)}</td><td>${pct(r.roll3_loss, 0)}</td>
+    <td class="lead">${pct(r.roll5_median)}</td><td>${pct(r.roll5_worst)}</td><td class="lead">${pct(r.roll10_median)}</td><td>${pct(r.roll10_worst)}</td>
+    <td class="lead">${r.mix ? pct(r.pess_roll3_worst) : "—"}</td><td>${r.mix ? pct(r.pess_roll10_median) : "—"}</td></tr>`;
+  $("rolling").innerHTML = h + "</tbody>"; makeSortable($("rolling"));
+}
+
+function renderRisk() {
+  let h = `<thead><tr><th>Candidate</th><th>Volatility</th><th>Worst fall</th><th>Recovery${K("years")}</th><th>Worst year${K("calendar")}</th><th>2008${K("crash")}</th><th>2020${K("crash")}</th><th>2024–25${K("fall")}</th>
+    <th>Last 1y${K("point in time")}</th><th>Last 3y${K("point in time")}</th><th>Last 5y${K("point in time")}</th><th>Trades</th><th>Tax paid</th></tr></thead><tbody>`;
+  for (const r of rows()) h += `<tr class="${r.mix ? "" : "bench"}">${nameCell(r)}<td>${pct(r.vol)}</td><td>${pct(r.max_dd)}</td><td>${r.recovery.toFixed(1)}</td>
+    <td data-v="${r.worst_year}">${pct(r.worst_year)} <span style="color:var(--text-secondary)">${r.worst_year_label}</span></td><td>${pct(r.crash_2008)}</td><td>${pct(r.crash_2020)}</td><td>${pct(r.crash_2024)}</td>
+    <td>${pct(r.trail_1)}</td><td>${pct(r.trail_3)}</td><td>${pct(r.trail_5)}</td><td>${r.trades}</td><td data-v="${r.tax}">${r.tax ? inr(r.tax).replace(" L", " L") : "—"}</td></tr>`;
+  $("risk").innerHTML = h + "</tbody>"; makeSortable($("risk"));
+}
+
+function takeaways() {
+  const b = by("balanced"), p = by("plain"), r = by("refined"), d = by("defensive"), h = by("hedged");
+  const items = [
+    `<b>The Refined mix keeps an edge even if the backtest flatters it.</b> As published it made ${pct(r.all_cagr, 2)} a year vs ${pct(b.all_cagr, 2)} for the current Balanced mix. With pessimistic history it still made ${pct(r.pess_cagr, 2)} (${spct(r.pess_cagr - b.pess_cagr)} vs Balanced), and on live data since ${DATA.live_from.slice(0, 7)} ${pct(r.live_cagr, 2)} vs ${pct(b.live_cagr, 2)}.`,
+    `<b>Smaller falls:</b> worst fall ${pct(r.max_dd)} vs ${pct(b.max_dd)} for Balanced; the Defensive version cut it to ${pct(d.max_dd)} and had the best rolling 3-year worst case (${pct(d.roll3_worst, 2)}).`,
+    `<b>Most of the gain is from the factors, not from dropping small caps:</b> the plain no-small-caps mix made ${pct(p.all_cagr, 2)} (live ${pct(p.live_cagr, 2)}), close to Balanced.`,
+    `<b>Hedged</b> (half the mid-cap slice in plain Midcap 150) gave up about ${pct(r.pess_cagr - h.pess_cagr, 2)} a year under pessimistic history for less reliance on momentum continuing.`,
+    `<b>The live record is short</b> (${((Date.parse(DATA.end) - Date.parse(DATA.live_from)) / 3.156e10).toFixed(1)} years) and factor funds cost about 0.4–0.5% a year (already deducted). Treat the Refined mix as a modest, plausible improvement, not a proven one.`,
+  ];
+  $("takeaways").innerHTML = items.map(x => `<li>${x}</li>`).join("");
+}
+
+function renderFunds() {
+  const r = by("refined");
+  $("fundsNote").textContent = `Funds tracking each part of the Refined mix (${Object.entries(r.mix).map(([a, w]) => a + " " + w + "%").join(", ")}), as of ${DATA.funds_asof}. Expense ratios are approximate; check factsheets. Not a recommendation of any specific fund.`;
+  let h = "";
+  for (const [asset, w] of Object.entries(r.mix)) {
+    const f = DATA.funds[asset];
+    h += `<h3>${esc(asset)} · ${w}%</h3>`;
+    if (!f) { h += `<p class="note">No fund list yet.</p>`; continue; }
+    h += `<div class="table-wrap"><table><thead><tr><th class="name">Fund</th><th class="name">Type</th><th class="name">NSE symbol</th><th>Expense ratio</th></tr></thead><tbody>` +
+      f.options.map(o => `<tr><td class="name">${esc(o.name)}${o.warning ? `<br><span class="note">${esc(o.warning)}</span>` : ""}</td><td class="name">${esc(o.type)}</td><td class="name">${esc(o.symbol) || "—"}</td><td>${esc(o.ter)}</td></tr>`).join("") +
+      `</tbody></table></div>${f.notes ? `<p class="note">${esc(f.notes)}</p>` : ""}`;
+  }
+  $("funds").innerHTML = h;
+}
+
+let charts = {};
+function renderCharts() {
+  if (!window.Chart) return;
+  Object.values(charts).forEach(c => c.destroy());
+  const grid = css("--grid"), txt = css("--text-secondary");
+  const SHAPE = { balanced: ["circle", "●"], plain: ["rect", "■"], refined: ["triangle", "▲"], hedged: ["rectRot", "◆"], defensive: ["star", "✱"], n500: ["crossRot", "✕"] };
+  $("scatterLegend").innerHTML = rows().map(r => `<span><span style="color:${color(r.key)};font-size:13px">${SHAPE[r.key][1]}</span> ${esc(r.name.replace(" (benchmark)", "").replace(" (current)", ""))}</span>`).join("")
+    + `<span>filled = as published · hollow = pessimistic</span>`;
+  const sets = [];
+  for (const r of rows()) {
+    const pub = { x: -r.max_dd * 100, y: r.all_cagr * 100 };
+    const st = SHAPE[r.key][0], line = st === "star" || st === "crossRot";
+    sets.push({ label: r.name, data: [pub], pointStyle: st, backgroundColor: color(r.key), borderColor: line ? color(r.key) : css("--surface-1"), borderWidth: line ? 2.5 : 2, pointRadius: 8 });
+    if (r.mix && Math.abs(r.pess_cagr - r.all_cagr) > 1e-4) {
+      sets.push({ label: r.name + " (pessimistic)", data: [{ x: -r.pess_dd * 100, y: r.pess_cagr * 100 }], pointStyle: st, backgroundColor: css("--surface-1"), borderColor: color(r.key), borderWidth: 2, pointRadius: 7 });
+      sets.push({ type: "line", label: "", data: [pub, { x: -r.pess_dd * 100, y: r.pess_cagr * 100 }], borderColor: color(r.key), borderWidth: 1, borderDash: [3, 3], pointRadius: 0, noTip: true });
+    }
+  }
+  charts.scatter = new Chart($("scatter"), { type: "scatter", data: { datasets: sets },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { filter: c => !c.dataset.noTip, callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(2)}% a year, worst fall −${c.parsed.x.toFixed(1)}%` } } },
+      scales: { x: { title: { display: true, text: "Worst fall (%)", color: txt }, grid: { color: grid }, ticks: { color: txt, callback: v => "−" + v + "%" } },
+        y: { title: { display: true, text: "After-tax return a year (%)", color: txt }, grid: { color: grid }, ticks: { color: txt, callback: v => v + "%" } } } },
+  });
+  const g = DATA.growth;
+  $("growthLegend").innerHTML = rows().map(r => `<span><span class="line-key${r.mix ? "" : " dash"}" style="border-color:${color(r.key)}"></span>${esc(r.name.replace(" (benchmark)", ""))}</span>`).join("");
+  charts.growth = new Chart($("growth"), { type: "line",
+    data: { labels: g.dates, datasets: rows().map(r => ({ label: r.name, data: g.series[r.key], borderColor: color(r.key), borderWidth: r.key === "refined" ? 2.5 : 1.8, borderDash: r.mix ? [] : [5, 4], pointRadius: 0 })) },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ₹${c.parsed.y.toFixed(1)} L` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 8, callback: function (v) { return this.getLabelForValue(v).slice(0, 4); } } },
+        y: { type: "logarithmic", grid: { color: grid }, ticks: { color: txt, callback: v => { const m = v / Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 5].some(k => Math.abs(m - k) < 1e-6) ? "₹" + v + " L" : ""; } } } } } });
+}
+
+function init() {
+  document.querySelectorAll(".end").forEach(e => e.textContent = DATA.end);
+  $("subtitle").textContent = `A refinement of the Balanced mix using what held up in the factor analysis: Nifty100 Low Volatility 30 for large caps, Nifty Midcap150 Momentum 50 for mid caps, no small caps; Gold 20% and S&P 500 20% unchanged. ±5 band checked at year-end, ₹1 lakh from ${DATA.start}, after fund costs and tax.`;
+  $("banner").textContent = `Both factor indices are back-calculated before launch (Low Volatility 30: ${DATA.launch.LV}, Midcap150 Momentum 50: ${DATA.launch.MM}). The "pessimistic" view cuts their pre-launch returns by ${pct(DATA.haircut.LV, 1)} and ${pct(DATA.haircut.MM, 1)} a year, the amount their lead over Nifty 100 shrank after launch.`;
+  const c = DATA.costs;
+  $("method").innerHTML = [
+    `Fund costs deducted every year: ${Object.entries(c).map(([k, v]) => `${k} ${pct(v, 2)}`).join(", ")}.`,
+    "Tax: 12.5% on gains; rebalancing trades taxed when they happen; final value after tax if sold. Real short-term gains on lots held under a year are taxed at 20%, not modelled.",
+    "Rule: rebalance to target when any asset is more than 5 points off, checked on the last trading day of each year.",
+    "Pessimistic history only changes the factor indices before their launch dates; everything after launch is real index data.",
+    "One historical period in which mid caps and momentum did well. Momentum can reverse sharply; factor funds rebalance twice a year and charge more than plain index funds.",
+  ].map(x => `<li>${esc(x)}</li>`).join("");
+  takeaways(); renderCards(); renderViews(); renderRolling(); renderRisk(); renderFunds(); renderCharts();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderCards(); renderCharts(); });
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>

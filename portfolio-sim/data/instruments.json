@@ -257,6 +257,58 @@
         }
       ],
       "notes": "Debt fund and debt ETF units bought on or after 1 April 2023 are taxed at your income-tax slab rate regardless of holding period; the report defaults bond tax to 30%. ETFs need a demat account and can trade thinly, so check volume."
+    },
+    "Nifty100 Low Volatility 30": {
+      "options": [
+        {
+          "name": "HDFC NIFTY100 Low Volatility 30 Index Fund (Direct)",
+          "type": "Index fund",
+          "symbol": "",
+          "ter": "≈0.40%"
+        },
+        {
+          "name": "ICICI Prudential Nifty 100 Low Volatility 30 ETF",
+          "type": "ETF",
+          "symbol": "LOWVOLIETF",
+          "ter": "≈0.42%"
+        },
+        {
+          "name": "SBI Nifty100 Low Volatility 30 Index Fund (Direct)",
+          "type": "Index fund",
+          "symbol": "",
+          "ter": "≈0.51–0.88% (sources differ)"
+        },
+        {
+          "name": "Kotak Nifty 100 Low Volatility 30 Index Fund (Direct)",
+          "type": "Index fund",
+          "symbol": "",
+          "ter": "check factsheet"
+        }
+      ],
+      "notes": "Factor index funds cost more than plain index funds (≈0.4% vs ≈0.2%). The index launched in July 2016; earlier history is back-calculated."
+    },
+    "Nifty Midcap150 Momentum 50": {
+      "options": [
+        {
+          "name": "Tata Nifty Midcap 150 Momentum 50 Index Fund (Direct)",
+          "type": "Index fund",
+          "symbol": "",
+          "ter": "≈0.38%"
+        },
+        {
+          "name": "Motilal Oswal Nifty Midcap150 Momentum 50 ETF",
+          "type": "ETF",
+          "symbol": "",
+          "ter": "≈0.48% (launched Jun 2025)"
+        },
+        {
+          "name": "SBI Nifty Midcap 150 Momentum 50 ETF",
+          "type": "ETF",
+          "symbol": "",
+          "ter": "≈0.85% (new, small)"
+        }
+      ],
+      "notes": "Momentum funds rebalance twice a year and can fall sharply when trends reverse (−26% in the 2024–25 fall). The index launched in August 2022; earlier history is back-calculated."
     }
   },
   "sources": [
@@ -371,6 +423,34 @@
     {
       "title": "Mutual fund taxation India 2026",
       "url": "https://www.onepercentclub.io/blog/mutual-fund-taxation-india/"
+    },
+    {
+      "title": "Tata Nifty Midcap 150 Momentum 50 Index Fund",
+      "url": "https://www.tatamutualfund.com/mutual-funds/tata-nifty-midcap-150-momentum-50-index-fund-direct-growth"
+    },
+    {
+      "title": "SBI Nifty Midcap 150 Momentum 50 ETF",
+      "url": "https://anandrathi.com/mutual-funds/schemes/sbi-nifty-midcap-150-momentum-50-etf"
+    },
+    {
+      "title": "TradingView: MOMIDMTM",
+      "url": "https://in.tradingview.com/symbols/NSE-MOMIDMTM/analysis"
+    },
+    {
+      "title": "HDFC NIFTY100 Low Volatility 30 Index Fund",
+      "url": "https://www.indmoney.com/mutual-funds/hdfc-nifty100-low-volatility-30-index-fund-direct-growth-1046166"
+    },
+    {
+      "title": "TradingView: LOWVOLIETF",
+      "url": "https://in.tradingview.com/symbols/NSE-LOWVOLIETF/analysis"
+    },
+    {
+      "title": "SBI Nifty100 Low Volatility 30 Index Fund",
+      "url": "https://rupeezy.in/mutual-funds/sbi-nifty100-low-volatility-30-index-fund-regg"
+    },
+    {
+      "title": "Business Standard: Kotak Nifty 100 Low Volatility 30 Index Fund launch",
+      "url": "https://www.business-standard.com/companies/news/kotak-mutual-fund-launches-nifty-100-low-volatility-30-index-fund-124052101565_1.html"
     }
   ]
 }

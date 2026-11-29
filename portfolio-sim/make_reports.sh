@@ -47,6 +47,9 @@ python3 analysis/rolling_windows.py
 echo "== Factor indices"
 python3 analysis/factors.py
 
+echo "== Refined mix"
+python3 analysis/refined.py
+
 echo "== Allocation scenarios"
 python3 analysis/scenarios.py
 

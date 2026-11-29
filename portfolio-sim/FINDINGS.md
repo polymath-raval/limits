@@ -13,6 +13,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
+| [`reports/refined/report.html`](reports/refined/report.html) | A refined 5-asset mix (Low Volatility 30 + Midcap150 Momentum 50, no small caps) tested as published, with pessimistic history and on live data |
 | [`reports/factors/report.html`](reports/factors/report.html) | NSE factor indices (momentum, quality, low volatility, value, alpha, multi-factor) alone and inside the 5-asset mix |
 | [`reports/funds/report.html`](reports/funds/report.html) | The strategies against 431 actively managed mutual funds, 2013–2026 |
 | [`reports/bonds/report.html`](reports/bonds/report.html) | Same plus 20% in 10-year government bonds (20/16/12/16/16/20), bonds taxed at 30%. Tested and dropped (see section 4); not linked from the hub |
@@ -402,6 +403,32 @@ Tables: `reports/analysis/factors_single.csv`, `factors_variants.csv`, `factors_
 (https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/drawdown.php), NSE multi-factor white paper
 (https://archives.nseindia.com/content/indices/NIFTY_Multi-Factor_Indices_whitepaper.pdf), launch dates from NSE
 factsheets.
+
+### A refined mix built from the factor results
+
+Gold 20% and S&P 500 20% kept; the India part uses what held up after launch. ±5 checked at year-end, after fund
+costs and tax. **Pessimistic** = before each factor index's launch, its return is cut by how much its lead over
+Nifty 100 shrank after launch (Low Volatility 30: −4.7%/yr; Midcap150 Momentum 50: −2.7%/yr). **Live** = since Aug
+2022, when both indices existed.
+
+| Candidate (India part) | As published | Pessimistic | Live (since Aug 2022) | Worst fall (published / pessimistic) | Rolling 3y worst | Rolling 10y median |
+|---|---|---|---|---|---|---|
+| Balanced (N100 25, Mid150 20, Small250 15) | 15.54% | 15.54% | 15.40% | −44.7% / −44.7% | +0.9% | 13.6% |
+| Plain, no small caps (N100 25, Mid150 35) | 15.72% | 15.72% | 15.31% | −44.3% / −44.3% | +0.5% | 14.1% |
+| **Refined (Low Vol 30 25, Mid150 Momentum 50 35)** | **18.09%** | **16.45%** | **15.73%** | −41.2% / −42.0% | +0.9% | **16.6%** |
+| Refined, hedged (Low Vol 25, Mid150 15, Mid Momentum 20) | 17.28% | 16.12% | 15.46% | −41.2% / −41.9% | +0.6% | 15.6% |
+| Refined, defensive (Low Vol 35, Mid Momentum 25) | 17.48% | 15.83% | 15.22% | **−38.9% / −39.8%** | **+1.4%** | 15.8% |
+| Nifty 500 (benchmark) | 13.14% | 13.14% | 10.59% | −63.8% | −6.7% | 12.0% |
+
+- **The Refined mix keeps an edge under every view:** about +0.9% a year over Balanced with pessimistic history and
+  +0.3% on live data, with a worst fall about 3 points smaller.
+- **The gain comes from the factor indices, not from dropping small caps:** the plain no-small-caps mix is almost
+  identical to Balanced.
+- **Defensive** gives the smallest falls and best 3-year worst case, but its edge under pessimistic history is small
+  (+0.3%) and it was slightly behind Balanced on live data.
+- **Caveats:** only 4.3 years of fully live data; with pessimistic history the Refined mix's worst 3-year window
+  turns slightly negative (−1.2% a year); factor funds cost ≈0.4–0.5% a year (deducted). A modest, plausible
+  improvement rather than a proven one. Table: `reports/analysis/refined.csv` (`analysis/refined.py`).
 
 ## 8. What the published research says (and it matches)
 
