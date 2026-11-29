@@ -3,7 +3,7 @@
 All figures: ₹1,00,000 lump sum, **1 Apr 2005 → 27 Nov 2026** (21.6 years), Total Return Indices (dividends
 reinvested), flat **12.5% tax** on gains realized when rebalancing. "After tax if sold" also taxes remaining gains on
 the last day, which is the fair comparison with buy & hold (it postpones tax rather than avoiding it).
-Rolling figures use every monthly start date with a fresh ₹1 lakh held 7 years (176 windows).
+Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or 7 years (224, 200 and 176 windows).
 
 **Interactive reports** (open in a browser; download the file or use GitHub Pages / any static host):
 
@@ -87,7 +87,47 @@ Both are in rupees.
 - **The biggest benefit is in the bad periods.** The worst 7-year window roughly doubled (4.4% → 8–8.8%),
   and the worst drawdown fell from −70% to about −45–49%.
 
-## 3. What the published research says (and it matches)
+## 3. Short term: 3- and 5-year windows
+
+After-tax CAGR across every monthly start. "Lost money" = share of windows that ended below the ₹1 lakh invested.
+
+| Strategy | 3y median | 3y worst | 3y bottom 10% | 3y lost money | 5y median | 5y worst | 5y bottom 10% | 5y lost money | 7y median | 7y worst |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Nifty 500 buy & hold | 12.04% | −6.51% | 2.34% | 5.4% | 12.11% | −1.17% | 4.60% | 1.0% | 11.71% | 4.06% |
+| 100% Nifty 100 | 11.32% | −4.00% | 3.58% | 3.1% | 12.12% | 0.61% | 5.58% | 0% | 11.57% | 5.27% |
+| 100% Midcap 150 | **16.14%** | −14.12% | 0.78% | 9.8% | 15.39% | −1.98% | 4.79% | 1.0% | 15.10% | 4.78% |
+| 100% Smallcap 250 | 14.81% | **−17.04%** | −4.91% | **17.4%** | 12.52% | −6.16% | 1.15% | 8.0% | 12.18% | 1.97% |
+| 100% Gold | 13.03% | −8.85% | 0.46% | 9.8% | 11.18% | −2.44% | 0.82% | 9.0% | 8.79% | −0.72% |
+| 100% S&P 500 | 14.55% | −11.49% | −2.35% | 11.2% | **16.08%** | −0.33% | 2.57% | 0.5% | **16.00%** | 5.79% |
+| India 33/33/33 buy & hold | 13.95% | −10.06% | 0.26% | 9.4% | 13.34% | −2.32% | 3.80% | 2.0% | 12.96% | 4.07% |
+| India 33/33/33 ±10 | 13.95% | −10.06% | 0.26% | 9.4% | 13.34% | −1.98% | 3.80% | 2.0% | 13.01% | 4.37% |
+| India 33/33/33 every year | 14.14% | −9.85% | 0.37% | 9.4% | 13.49% | −2.10% | 3.95% | 1.5% | 13.11% | 4.30% |
+| India 50/30/20 ±10 | 13.30% | −8.53% | 1.40% | 8.0% | 12.99% | −0.94% | 4.40% | 1.0% | 12.85% | 4.87% |
+| 5-asset 25/20/15/20/20 buy & hold | 13.13% | −2.04% | 6.91% | 1.8% | 13.44% | 3.64% | 8.60% | **0%** | 12.74% | 7.97% |
+| **5-asset 25/20/15/20/20 ±10** | 14.08% | −2.69% | 7.54% | 1.8% | 14.09% | 3.64% | 8.32% | **0%** | 13.13% | 8.04% |
+| **5-asset 25/20/15/20/20 every year** | 14.66% | **+0.85%** | **7.57%** | **0%** | 14.09% | **3.89%** | **9.61%** | **0%** | 13.41% | **8.80%** |
+| 5-asset 20 each ±10 | 14.17% | −3.11% | 6.94% | 1.8% | 14.12% | 3.42% | 8.13% | **0%** | 13.25% | 7.81% |
+| 5-asset 40/20/10/15/15 ±10 | 13.65% | −3.22% | 6.96% | 2.2% | 13.74% | 3.01% | 7.83% | **0%** | 12.97% | 7.82% |
+
+- **Typical returns are similar; the bad outcomes are not.** At 3 years, the India-only 33/33/33 and the 5-asset ±10
+  mix have almost the same median (≈14%). But India-only lost money in 9.4% of 3-year windows (worst −10% a year),
+  while the 5-asset mix lost money in 1.8% (worst −2.7%). With yearly rebalancing it never lost money over any
+  3-year window.
+- **At 5 years, every 5-asset mix was positive in every window** (worst +3.0% to +3.9% a year). India-only
+  portfolios and the Nifty 500 had a few losing windows, all starting around January 2008.
+- **The bottom 10% of outcomes tells the story:** 3-year bottom-10% was 0.3% a year for India 33/33/33 vs 7.5% for
+  the 5-asset mix; 5-year was 3.8% vs 8.3–9.6%.
+- **India-only rebalancing changes nothing over 3 years.** The ±10 band almost never triggers within a 3-year
+  window, so the ±10 and buy & hold rows are identical.
+- **Short-term risk of small caps and gold alone:** 100% Smallcap 250 lost money in 17% of 3-year windows (worst
+  −17% a year). Gold alone lost money in about 1 in 10 three- and five-year windows; it helps as a diversifier, not
+  on its own.
+- **The S&P 500 alone did very well at 5–7 years** (median 16%), helped by a long US bull market and a ≈2× fall in the
+  rupee since 2005. That may not repeat, and access from India is restricted (see caveats).
+
+Tables: `reports/analysis/summary_windows.csv`; window-by-window values: `reports/analysis/rolling_{3,5,7}y_all.csv`.
+
+## 4. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -102,16 +142,17 @@ Both are in rupees.
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 4. Conclusions
+## 5. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule.
 2. **Diversify first:** add assets that move differently (gold, international equity). Only then does
-   rebalancing add meaningful return and sharply cut crashes.
+   rebalancing add meaningful return and sharply cut crashes. Over 3–5 years this is the difference between
+   occasionally losing money (India-only) and almost never losing it (5-asset, rebalanced).
 3. **Rebalance with new money:** with SIPs, direct new money to the underweight asset. That rebalances
    without selling or tax (not yet modelled).
 
-## 5. Caveats
+## 6. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.

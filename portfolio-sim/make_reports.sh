@@ -24,7 +24,10 @@ python3 -m portfolio_sim "${INDIA[@]}" \
 echo "== Demo (synthetic data)"
 python3 -m portfolio_sim --demo --hub ../index.html --out reports/demo > /dev/null
 
-echo "== Rolling 7-year analyses"
+echo "== Rolling 7-year analyses (detail)"
 mkdir -p reports/analysis
 python3 analysis/rolling_7y_india.py
 python3 analysis/rolling_7y_global.py
+
+echo "== Rolling 3/5/7-year comparison of all strategies"
+python3 analysis/rolling_windows.py
