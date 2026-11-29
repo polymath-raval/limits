@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factor Indices</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --ink: #191919; --c1: #257de0; --c2: #f47230; --muted: #8a8a8a;
+  --pt: #1b64be;
+  --good: #0a7d24; --bad: #c62828; --warn-bg: #fff4d6; --warn-ink: #6b4e00;
+  --heat-pos: 37, 125, 224; --heat-neg: 236, 70, 71;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --ink: #efefef; --c1: #338ced; --c2: #e76624; --muted: #9c9c9c; --pt: #6aabf1;
+    --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+  --ink: #efefef; --c1: #338ced; --c2: #e76624; --muted: #9c9c9c; --pt: #6aabf1;
+  --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 0 0 6px; }
+h3 { font-size: 15px; margin: 0 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; }
+.back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.banner { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 14px; border-radius: 8px; margin: 0 0 16px; font-size: 13px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12px; }
+th, td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 50px; }
+th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
+td.txt, th.txt { text-align: left; }
+tr.bench td { color: var(--text-secondary); }
+tr.base td { font-weight: 600; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+table.sortable th button.sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; display: inline-block; text-align: inherit; line-height: 1.35; }
+table.sortable th button.sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+table.sortable th button.sort .arrow { display: inline-block; width: 0.8em; color: var(--accent); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.charts > div { min-width: 0; }
+.chart-box { position: relative; height: 340px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.controls select { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; max-width: 100%; }
+.controls label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; }
+.line-key.dash { border-top-style: dashed; }
+.heat { border-collapse: separate; border-spacing: 2px; width: auto; font-size: 11.5px; }
+.heat td, .heat th { border: 0; text-align: center; padding: 5px 6px; border-radius: 4px; position: static; min-width: 0; }
+.heat th.row { text-align: right; white-space: nowrap; }
+.heat th.col { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; vertical-align: bottom; padding: 4px 2px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>Factor indices</h1>
+  <p class="sub" id="subtitle"></p>
+  <div class="banner">Every index here is back-calculated to April 2005, but most launched much later (dates in the first table). Returns before launch are a backtest built with hindsight; the columns marked "after launch" and "since Aug 2020" use only live history.</div>
+
+  <section class="card">
+    <h2>What this shows</h2>
+    <ul class="takeaways" id="takeaways"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Each factor index on its own</h2>
+    <p class="note">Bought once and held, after a typical fund cost and after tax if sold. Benchmarks in grey. "Vs Nifty 100" columns: the index's return a year minus Nifty 100's over the same dates, before and after the index launched. Click a heading to sort.</p>
+    <div class="table-wrap"><table class="sortable" id="single"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Compare two indices</h2>
+    <div class="controls" id="singleControls"></div>
+    <div class="chart-box"><canvas id="singleChart" aria-label="Growth of two factor indices against Nifty 100"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>How they move together</h2>
+    <div class="charts">
+      <div>
+        <h3>Monthly returns</h3>
+        <p class="note">Near 1 = move together. Factor indices are still Indian equities.</p>
+        <div class="table-wrap"><table class="heat" id="corr"></table></div>
+      </div>
+      <div>
+        <h3>Returns above Nifty 100</h3>
+        <p class="note">Correlation of each factor's monthly return minus Nifty 100's. Low or negative = the factors win at different times, which is when rebalancing between them can pay.</p>
+        <div class="table-wrap"><table class="heat" id="xcorr"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Factors inside the 5-asset mix</h2>
+    <p class="note">Each variant keeps Gold 20% and S&amp;P 500 20% and changes the India part, rebalanced with the ±5 band checked at year-end. Rolling = every monthly start since Apr 2005. "Since Aug 2020" uses only live history for every index except Multifactor MQVLv 50 (launched Feb 2025).</p>
+    <div class="table-wrap"><table class="sortable" id="variants"></table></div>
+  </section>
+
+  <section class="card">
+    <div class="charts">
+      <div>
+        <h3>Return vs worst fall</h3>
+        <p class="note">All time, after tax. Up is more return; right is a deeper fall.</p>
+        <div class="chart-box"><canvas id="scatter" aria-label="Return against worst fall for each variant"></canvas></div>
+      </div>
+      <div>
+        <h3>Compare two variants with the Balanced base</h3>
+        <div class="controls" id="varControls"></div>
+        <div class="chart-box"><canvas id="varChart" aria-label="Growth of two variants against the Balanced base"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details><summary>Method, caveats and sources</summary>
+      <ul id="method" style="padding-left:18px"></ul>
+    </details>
+  </section>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const spct = (x, d = 1) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "+") + Math.abs(x * 100).toFixed(d) + "%";
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const K = t => `<span class="kind">${t}</span>`;
+const sign = x => x == null ? "" : x >= 0 ? "pos" : "neg";
+const isDark = () => getComputedStyle(document.documentElement).colorScheme === "dark";
+
+function makeSortable(table) {
+  const body = table.tBodies[0];
+  [...body.rows].forEach((r, i) => r.dataset.order = i);
+  const heads = [...table.tHead.rows[table.tHead.rows.length - 1].cells];
+  const value = c => { const t = (c.dataset.v ?? c.textContent).toString().replace(/−/g, "-").replace(/[%,\s+]/g, "");
+    if (t === "" || t === "—" || t === "null") return null; return /^-?\d+(\.\d+)?(e-?\d+)?$/.test(t) ? parseFloat(t) : c.textContent.trim().toLowerCase(); };
+  heads.forEach((th, col) => {
+    th.innerHTML = `<button type="button" class="sort">${th.innerHTML}<span class="arrow" aria-hidden="true"></span></button>`;
+    th.querySelector("button").addEventListener("click", () => {
+      const first = [...body.rows].map(r => value(r.cells[col])).find(v => v !== null);
+      const isText = typeof first === "string";
+      const cyc = isText ? { none: "ascending", ascending: "descending", descending: "none" } : { none: "descending", descending: "ascending", ascending: "none" };
+      const next = cyc[th.getAttribute("aria-sort") || "none"];
+      heads.forEach(h => { h.removeAttribute("aria-sort"); h.querySelector(".arrow").textContent = ""; });
+      const rs = [...body.rows];
+      if (next === "none") rs.sort((a, b) => a.dataset.order - b.dataset.order);
+      else { th.setAttribute("aria-sort", next); th.querySelector(".arrow").textContent = next === "descending" ? "↓" : "↑";
+        const dir = next === "descending" ? -1 : 1;
+        rs.sort((a, b) => { const x = value(a.cells[col]), y = value(b.cells[col]);
+          if (x === null && y === null) return a.dataset.order - b.dataset.order; if (x === null) return 1; if (y === null) return -1;
+          return typeof x === "string" ? dir * x.localeCompare(y) : dir * (x - y) || a.dataset.order - b.dataset.order; }); }
+      rs.forEach(r => body.appendChild(r));
+    });
+  });
+}
+
+function renderSingle() {
+  let h = `<thead><tr><th>Index</th><th class="txt">Factor</th><th class="txt">Launched</th><th>Return a year${K("2005–2026")}</th><th>Volatility</th><th>Worst fall</th><th>Worst year</th>
+    <th>2008${K("crash")}</th><th>2020${K("crash")}</th><th>2024–25${K("fall")}</th><th>Worst${K("rolling 3y")}</th><th>% lost money${K("rolling 3y")}</th><th>Median${K("rolling 10y")}</th>
+    <th>Correlation${K("with Nifty 500")}</th><th>Beta${K("vs Nifty 500")}</th><th>Vs Nifty 100${K("before launch")}</th><th>Vs Nifty 100${K("after launch")}</th></tr></thead><tbody>`;
+  for (const r of DATA.single) {
+    const bench = r.family === "Benchmark";
+    h += `<tr class="${bench ? "bench" : ""}"><td>${esc(r.name)}</td><td class="txt">${esc(bench ? "Benchmark" : r.family)}</td><td class="txt">${r.launch ? r.launch.slice(0, 7) : bench ? "—" : "not confirmed"}</td>
+      <td>${pct(r.all_cagr, 2)}</td><td>${pct(r.vol)}</td><td>${pct(r.max_dd)}</td><td>${pct(r.worst_year)}</td><td>${pct(r.crash_2008)}</td><td>${pct(r.crash_2020)}</td><td>${pct(r.crash_2024)}</td>
+      <td>${pct(r.roll3_worst)}</td><td>${pct(r.roll3_loss, 0)}</td><td>${pct(r.roll10_median)}</td><td>${r.corr_n500.toFixed(2)}</td><td>${r.beta_n500.toFixed(2)}</td>
+      <td class="${sign(r.pre_excess)}">${spct(r.pre_excess)}</td><td class="${sign(r.post_excess)}" data-v="${r.post_excess}" title="${r.post_years ? r.post_years.toFixed(1) + " years live" : ""}">${spct(r.post_excess)}${r.post_years ? ` <span style="color:var(--text-secondary)">(${r.post_years.toFixed(1)}y)</span>` : ""}</td></tr>`;
+  }
+  $("single").innerHTML = h + "</tbody>"; makeSortable($("single"));
+}
+
+function renderVariants() {
+  let h = `<thead><tr><th>Variant</th><th class="txt">India part</th><th>Return a year${K("2005–2026")}</th><th>Return a year${K("since Aug 2020, live")}</th><th>Return a year${K("2005–2024")}</th>
+    <th>Volatility</th><th>Worst fall</th><th>Worst year</th><th>2008${K("crash")}</th><th>2024–25${K("fall")}</th><th>Worst${K("rolling 3y")}</th><th>% lost money${K("rolling 3y")}</th><th>Worst${K("rolling 5y")}</th>
+    <th>Median${K("rolling 10y")}</th><th>Worst${K("rolling 10y")}</th><th>Trades</th></tr></thead><tbody>`;
+  for (const r of DATA.variants) {
+    const india = Object.entries(r.mix).filter(([n]) => n !== "Gold" && n !== "S&P 500").map(([n, w]) => `${n} ${w}`).join(", ");
+    h += `<tr class="${r.key === "base" ? "base" : ""}"><td>${esc(r.name)}</td><td class="txt" style="white-space:normal;min-width:180px;font-weight:400;color:var(--text-secondary)">${esc(india)}</td>
+      <td>${pct(r.all_cagr, 2)}</td><td>${pct(r.live_cagr, 2)}</td><td>${pct(r.pre2025_cagr, 2)}</td><td>${pct(r.vol)}</td><td>${pct(r.max_dd)}</td><td>${pct(r.worst_year)}</td>
+      <td>${pct(r.crash_2008)}</td><td>${pct(r.crash_2024)}</td><td>${pct(r.roll3_worst)}</td><td>${pct(r.roll3_loss, 0)}</td><td>${pct(r.roll5_worst)}</td><td>${pct(r.roll10_median)}</td><td>${pct(r.roll10_worst)}</td><td>${r.trades}</td></tr>`;
+  }
+  $("variants").innerHTML = h + "</tbody>"; makeSortable($("variants"));
+}
+
+function heat(id, m, short) {
+  let h = `<tr><th></th>${m.labels.map(l => `<th class="col">${esc(short(l))}</th>`).join("")}</tr>`;
+  m.values.forEach((row, i) => { h += `<tr><th class="row">${esc(short(m.labels[i]))}</th>${row.map(v => {
+    const rgb = v >= 0 ? css("--heat-pos") : css("--heat-neg"), a = Math.min(1, Math.abs(v)) * 0.85;
+    return `<td style="background:rgba(${rgb},${a.toFixed(2)});color:${a > 0.5 ? "#ffffff" : css("--text-primary")}">${v.toFixed(2)}</td>`; }).join("")}</tr>`; });
+  $(id).innerHTML = h;
+}
+const short = n => n.replace("Nifty200 ", "200 ").replace("Nifty100 ", "100 ").replace("Nifty500 Multifactor ", "").replace("Nifty ", "").replace("Low-Volatility", "Low-Vol").replace("Low Volatility", "Low Vol").replace("Midcap150 ", "Mid150 ");
+
+function takeaways() {
+  const S = k => DATA.single.find(r => r.key === k), V = k => DATA.variants.find(r => r.key === k);
+  const facts = DATA.single.filter(r => r.family !== "Benchmark");
+  const corrs = facts.map(r => r.corr_n500), lo = Math.min(...corrs), hi = Math.max(...corrs);
+  const live = facts.filter(r => r.post_excess != null && r.post_years >= 2);
+  const shrank = live.filter(r => r.post_excess < r.pre_excess).length;
+  const best = [...DATA.variants].sort((a, b) => b.all_cagr - a.all_cagr)[0];
+  const safest = [...DATA.variants].sort((a, b) => b.max_dd - a.max_dd)[0];
+  const base = V("base");
+  const items = [
+    `<b>Factors are still Indian equities.</b> Their monthly correlation with the Nifty 500 is ${lo.toFixed(2)}–${hi.toFixed(2)}, so they change the India part's return and risk but don't diversify it the way gold (≈ −0.1) and the S&amp;P 500 (≈ 0.3) do.`,
+    `<b>On their own (2005–2026):</b> ${esc(S("mom30").name)} ${pct(S("mom30").all_cagr, 1)} a year with a ${pct(S("mom30").max_dd, 0)} worst fall; ${esc(S("lowvol").name)} ${pct(S("lowvol").all_cagr, 1)} with ${pct(S("lowvol").max_dd, 0)}; ${esc(S("qual30").name)} ${pct(S("qual30").all_cagr, 1)}; Nifty 100 ${pct(S("L").all_cagr, 1)} with ${pct(S("L").max_dd, 0)}.`,
+    `<b>Backfill check:</b> for ${shrank} of ${live.length} indices with at least 2 years of live history, the lead over Nifty 100 was smaller after launch than in the back-calculated years. Treat pre-launch returns as optimistic.`,
+    `<b>Inside the mix:</b> the Balanced base made ${pct(base.all_cagr, 2)} a year (worst fall ${pct(base.max_dd, 0)}). Highest return: ${esc(best.name)} at ${pct(best.all_cagr, 2)} (worst fall ${pct(best.max_dd, 0)}); smallest worst fall: ${esc(safest.name)} at ${pct(safest.max_dd, 0)} (${pct(safest.all_cagr, 2)} a year). Since Aug 2020, using only live data: base ${pct(base.live_cagr, 2)}, ${esc(best.name)} ${pct(best.live_cagr, 2)}, ${esc(safest.name)} ${pct(safest.live_cagr, 2)}.`,
+  ];
+  $("takeaways").innerHTML = items.map(x => `<li>${x}</li>`).join("");
+}
+
+let charts = {};
+function lineChart(id, labels, sets) {
+  if (!window.Chart) return;
+  if (charts[id]) charts[id].destroy();
+  const grid = css("--grid"), txt = css("--text-secondary");
+  charts[id] = new Chart($(id), { type: "line", data: { labels, datasets: sets.map(s => ({ pointRadius: 0, borderWidth: 2, ...s })) },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(2)}×` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 8, callback: function (v) { return this.getLabelForValue(v).slice(0, 4); } } },
+        y: { type: "logarithmic", grid: { color: grid }, ticks: { color: txt, callback: v => { const m = v / Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 5].some(k => Math.abs(m - k) < 1e-6) ? v + "×" : ""; } } } } } });
+}
+
+function singleCompare() {
+  const opts = DATA.single.filter(r => r.family !== "Benchmark" || r.key !== "L");
+  const sel = (id, def) => `<select id="${id}">${opts.map(r => `<option value="${r.key}" ${r.key === def ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select>`;
+  if (!$("sA")) {
+    $("singleControls").innerHTML = `<label><span class="line-key" style="border-color:${css("--c1")}"></span>${sel("sA", "mom30")}</label><label><span class="line-key" style="border-color:${css("--c2")}"></span>${sel("sB", "lowvol")}</label><span><span class="line-key dash" style="border-color:${css("--ink")}"></span> Nifty 100</span><span>Growth of ₹1, before tax, after fund costs; log scale.</span>`;
+    $("sA").onchange = $("sB").onchange = singleCompare;
+  }
+  const g = DATA.growth, name = k => DATA.single.find(r => r.key === k).name;
+  lineChart("singleChart", g.dates, [
+    { label: "Nifty 100", data: g.single.L, borderColor: css("--ink"), borderDash: [5, 4], borderWidth: 1.5 },
+    { label: name($("sA").value), data: g.single[$("sA").value], borderColor: css("--c1") },
+    { label: name($("sB").value), data: g.single[$("sB").value], borderColor: css("--c2") },
+  ]);
+}
+
+function varCompare() {
+  const opts = DATA.variants.filter(r => r.key !== "base");
+  const sel = (id, def) => `<select id="${id}">${opts.map(r => `<option value="${r.key}" ${r.key === def ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select>`;
+  if (!$("vA")) {
+    $("varControls").innerHTML = `<label><span class="line-key" style="border-color:${css("--c1")}"></span>${sel("vA", "momlv")}</label><label><span class="line-key" style="border-color:${css("--c2")}"></span>${sel("vB", "lowvolcore")}</label><span><span class="line-key dash" style="border-color:${css("--ink")}"></span> Balanced base</span>`;
+    $("vA").onchange = $("vB").onchange = varCompare;
+  }
+  const g = DATA.growth, name = k => DATA.variants.find(r => r.key === k).name;
+  lineChart("varChart", g.dates, [
+    { label: "Balanced base", data: g.variants.base, borderColor: css("--ink"), borderDash: [5, 4], borderWidth: 1.5 },
+    { label: name($("vA").value), data: g.variants[$("vA").value], borderColor: css("--c1") },
+    { label: name($("vB").value), data: g.variants[$("vB").value], borderColor: css("--c2") },
+  ]);
+}
+
+function scatter() {
+  if (!window.Chart) return;
+  if (charts.scatter) charts.scatter.destroy();
+  const grid = css("--grid"), txt = css("--text-secondary");
+  const lab = { id: "lab", afterDatasetsDraw(c) { const ctx = c.ctx; ctx.save(); ctx.font = "11.5px system-ui, sans-serif"; ctx.fillStyle = css("--text-primary");
+    c.data.datasets.forEach((d, i) => { const p = c.getDatasetMeta(i).data[0]; if (!p) return; const right = p.x > c.chartArea.left + (c.chartArea.right - c.chartArea.left) * 0.6;
+      ctx.textAlign = right ? "right" : "left"; ctx.fillText(d.short, p.x + (right ? -9 : 9), p.y + 4); }); ctx.restore(); } };
+  const shortV = n => n.replace(" instead of Nifty 100", " core").replace(" instead of Midcap 150", " for Mid").replace("India = ", "").replace(" (Large/Mid/Small 25/20/15)", "").replace(" (Large 25, Mid 35)", "").replace(" (30/30)", "").replace(" (60)", "");
+  charts.scatter = new Chart($("scatter"), { type: "scatter",
+    data: { datasets: DATA.variants.map(r => ({ label: r.name, short: shortV(r.name), data: [{ x: -r.max_dd * 100, y: r.all_cagr * 100 }],
+      backgroundColor: r.key === "base" ? css("--ink") : css("--pt"), borderColor: css("--surface-1"), borderWidth: 2, pointRadius: r.key === "base" ? 7 : 6, pointStyle: r.key === "base" ? "rect" : "circle" })) },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(2)}% a year, worst fall −${c.parsed.x.toFixed(1)}%` } } },
+      scales: { x: { title: { display: true, text: "Worst fall (%)", color: txt }, grid: { color: grid }, ticks: { color: txt, callback: v => "−" + v + "%" } },
+        y: { title: { display: true, text: "After-tax return a year (%)", color: txt }, grid: { color: grid }, ticks: { color: txt, callback: v => v + "%" } } } },
+    plugins: [lab] });
+}
+
+function init() {
+  $("subtitle").textContent = `NSE factor indices (total return, ${DATA.start} – ${DATA.end}) held alone and used inside the 5-asset mix. After typical fund costs and after tax if sold.`;
+  const c = DATA.costs;
+  $("method").innerHTML = [
+    `Index data: NSE total-return indices from niftyindices.com, base date 1 Apr 2005. Launch dates from NSE factsheets (Nifty100 Equal Weight not confirmed; Alpha/Quality Low-Volatility 30 from the July 2017 multi-factor launch).`,
+    `Fund costs deducted every year: factor indices ${pct(c.mom30, 2)}, Nifty 100 / Midcap 150 / Nifty 500 ${pct(c.L, 2)}, Smallcap 250 ${pct(c.S, 2)}, gold ${pct(c.G, 2)}, S&amp;P 500 ${pct(c.U, 2)}. Real factor funds charge about 0.3–0.8%.`.replace("&amp;", "&"),
+    "Tax: 12.5% on gains, after tax if sold; rebalancing trades are taxed when they happen. Variants: ±5-point band checked on the last trading day of each year.",
+    "Back-calculated history: an index's rules were designed knowing how they would have done before launch. The 'after launch' column and the 'since Aug 2020' column are the honest tests; they cover only a few years.",
+    "Sources: IIM Ahmedabad factor data library (momentum strongest, size negative in India); NSE multi-factor and momentum white papers; S&P DJI and MSCI on factor cyclicality. Links in FINDINGS.md.",
+  ].map(x => `<li>${esc(x)}</li>`).join("");
+  takeaways(); renderSingle(); renderVariants();
+  heat("corr", DATA.corr, short); heat("xcorr", DATA.xcorr, short);
+  singleCompare(); varCompare(); scatter();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { heat("corr", DATA.corr, short); heat("xcorr", DATA.xcorr, short); singleCompare(); varCompare(); scatter(); });
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>
