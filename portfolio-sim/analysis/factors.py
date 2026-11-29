@@ -106,9 +106,9 @@ def main():
             rc = rolling_cagr(p, cfg, n)
             row[f"roll{n}_median"], row[f"roll{n}_worst"] = float(rc.median()), float(rc.min())
             row[f"roll{n}_loss"] = float((rc < 0).mean())
-        m = px[[k, "N"]].resample("ME").last().pct_change().dropna()
-        row["corr_n500"] = float(m[k].corr(m["N"]))
-        row["beta_n500"] = float(m[k].cov(m["N"]) / m["N"].var())
+        m = pd.DataFrame({"x": px[k], "n": px["N"]}).resample("ME").last().pct_change().dropna()
+        row["corr_n500"] = float(m.x.corr(m.n))
+        row["beta_n500"] = float(m.x.cov(m.n) / m.n.var())
         launch = row["launch"]
         if launch and pd.Timestamp(launch) < E - pd.DateOffset(years=1):
             row["pre_excess"] = cagr_between(px[k], None, launch) - cagr_between(px["L"], None, launch)

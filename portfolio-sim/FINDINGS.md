@@ -13,6 +13,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
+| [`reports/factors/report.html`](reports/factors/report.html) | NSE factor indices (momentum, quality, low volatility, value, alpha, multi-factor) alone and inside the 5-asset mix |
 | [`reports/funds/report.html`](reports/funds/report.html) | The strategies against 431 actively managed mutual funds, 2013–2026 |
 | [`reports/bonds/report.html`](reports/bonds/report.html) | Same plus 20% in 10-year government bonds (20/16/12/16/16/20), bonds taxed at 30%. Tested and dropped (see section 4); not linked from the hub |
 | [`reports/demo/report.html`](reports/demo/report.html) | Synthetic data, for trying the tool only |
@@ -339,7 +340,70 @@ is commonly suggested at 15–25% of equity without an agreed optimum; and "100 
 thumb, not SEBI regulation (SEBI requires advisers to profile risk instead). Sources are linked in the report.
 Tables: `reports/analysis/scenarios.csv` (`analysis/scenarios.py`).
 
-## 7. What the published research says (and it matches)
+## 7. Factor indices for the India part
+
+Eleven NSE factor indices (total return, all back-calculated to 1 Apr 2005), after a typical factor-fund cost of
+0.45% a year and after tax if sold. **Most launched years later**, so their earlier history is a backtest built with
+hindsight; the honest test is how they did after launch.
+
+**Each index alone, and its lead over Nifty 100 before vs after launch:**
+
+| Index | Launched | Lead vs Nifty 100 before launch | Lead after launch (years live) | 2005–2026 | Worst fall | 2024–25 fall | Rolling 3y worst | Correlation with Nifty 500 |
+|---|---|---|---|---|---|---|---|---|
+| Nifty 100 (benchmark) | — | — | — | 13.1% | −61% | −17% | −4.2% | 0.99 |
+| Nifty200 Momentum 30 | Aug 2020 | +5.1% | +1.1% (6.3y) | 17.1% | −68% | −32% | −7.3% | 0.89 |
+| Midcap150 Momentum 50 | Aug 2022 | +8.3% | **+5.6%** (4.3y) | 21.0% | −73% | −26% | −13.4% | 0.91 |
+| Nifty200 Quality 30 | Apr 2018 | +5.0% | −1.0% (8.6y) | 15.7% | −56% | −23% | −5.7% | 0.92 |
+| Midcap150 Quality 50 | Oct 2019 | +4.5% | 0.0% (7.1y) | 16.1% | −59% | −22% | −10.7% | 0.93 |
+| Nifty100 Low Volatility 30 | Jul 2016 | +4.8% | +0.1% (10.4y) | 15.6% | **−49%** | −18% | **−2.2%** | 0.93 |
+| Nifty200 Value 30 | Jun 2024 | +2.1% | +1.1% (2.5y) | 15.1% | −63% | −23% | −20.4% | 0.89 |
+| Nifty Alpha 50 | Nov 2012 | −0.1% | **+6.7%** (14.0y) | 17.4% | −79% | −31% | −16.9% | 0.90 |
+| Nifty Alpha Low-Volatility 30 | Jul 2017 | +6.0% | +0.5% (9.4y) | 16.7% | −58% | −25% | −3.3% | 0.91 |
+| Nifty Quality Low-Volatility 30 | Jul 2017 | +3.6% | −1.0% (9.4y) | 14.7% | **−48%** | −21% | −4.7% | 0.90 |
+| Nifty500 Multifactor MQVLv 50 | Feb 2025 | +5.6% | −2.6% (1.8y, too short) | 17.9% | −54% | −23% | −3.9% | 0.94 |
+| Nifty100 Equal Weight | not confirmed | — | — | 13.5% | −63% | −22% | −9.4% | 0.98 |
+
+**Factor variants of the Balanced mix** (Gold 20 + S&P 20 kept; ±5 checked at year-end; after costs and tax):
+
+| Variant (India part) | 2005–2026 | Since Aug 2020 (live) | Worst fall | 2024–25 fall | Rolling 3y worst | Rolling 10y median / worst |
+|---|---|---|---|---|---|---|
+| Balanced base (N100 25, Mid150 20, Small250 15) | 15.5% | 17.4% | −44.7% | −11.6% | +0.9% | 13.6% / 8.5% |
+| No small caps (N100 25, Mid150 35) | 15.7% | 17.3% | −44.3% | −10.9% | +0.5% | 14.1% / 9.4% |
+| Low Volatility 30 instead of Nifty 100 | 16.4% | 17.4% | −41.3% | −10.9% | +1.2% | 14.4% / 9.6% |
+| Quality 30 instead of Nifty 100 | 16.2% | 16.9% | −43.3% | −12.8% | +0.6% | 14.6% / 9.6% |
+| **Midcap150 Momentum 50 instead of Midcap 150** | 16.8% | **17.9%** | −44.7% | −13.3% | +1.7% | 15.2% / 10.5% |
+| Momentum 30 + Low Volatility 30 (30/30) | 16.3% | 15.2% | −38.5% | −15.6% | **+4.2%** | 14.7% / 11.7% |
+| Alpha Low-Volatility 30 (60) | 16.3% | 14.6% | −38.0% | −14.9% | +2.5% | 15.0% / 12.9% |
+| Quality 30 + Midcap150 Momentum 50 (30/30) | **17.9%** | 17.1% | −42.1% | −14.3% | +0.4% | 16.4% / 13.1% |
+| Multifactor MQVLv 50 (60) | 17.2% | 17.3% | **−36.2%** | −11.4% | +1.9% | 15.5% / 11.8% |
+
+- **The backfill effect is large.** For 8 of the 9 indices with at least two years of live history, the lead over
+  Nifty 100 shrank after launch (typically from +4–6% a year to about 0%). Quality, low volatility and the
+  quality/low-vol blends have roughly matched Nifty 100 since launch. Their long backtested records overstate them.
+- **Momentum is the exception, consistent with the research.** Nifty Alpha 50 (live for 14 years) beat Nifty 100 by
+  6.7% a year after launch and Midcap150 Momentum 50 by 5.6% (4.3 years), but with the deepest falls (−73% to −79%
+  over the full history, −26% to −31% in 2024–25).
+- **Defensive factors cut falls more reliably than they add return.** Low Volatility 30 and Quality Low-Volatility 30
+  had the smallest worst falls (−48% to −49% vs −61% for Nifty 100) and the mildest rolling 3-year worst cases.
+- **Factors still move with the Indian market** (correlation 0.89–0.98), so they reshape the India part rather than
+  diversify it. Their excess returns do differ: value and low volatility moved opposite to momentum and quality
+  (excess-return correlations about −0.1 to −0.4), which is why the Momentum + Low Volatility pair had the best
+  3-year worst case (+4.2%) inside the mix.
+- **Inside the 5-asset mix, the live record (since Aug 2020) is flat to slightly worse than the base for most
+  variants.** Only Midcap150 Momentum 50 for the mid-cap slice beat the base on live data (17.9% vs 17.4%). The
+  defensive combinations (Alpha Low-Vol, Momentum + Low Vol) cut the worst fall by 6–7 points but trailed by 2–3%
+  a year since 2020, a period that favoured mid caps.
+- **Costs and history matter.** Factor funds charge about 0.3–0.8% a year, against about 0.2% for plain index
+  funds, and the strongest-looking records are mostly backtests.
+
+Tables: `reports/analysis/factors_single.csv`, `factors_variants.csv`, `factors_correlation.csv`,
+`factors_excess_correlation.csv` (`analysis/factors.py`). Data: `data/factors/` (refresh with
+`python -m portfolio_sim.fetch --out data/factors "<index name>" ...`). Sources: IIM Ahmedabad factor data library
+(https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/drawdown.php), NSE multi-factor white paper
+(https://archives.nseindia.com/content/indices/NIFTY_Multi-Factor_Indices_whitepaper.pdf), launch dates from NSE
+factsheets.
+
+## 8. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -354,7 +418,7 @@ Tables: `reports/analysis/scenarios.csv` (`analysis/scenarios.py`).
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 8. Conclusions
+## 9. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule.
@@ -368,7 +432,7 @@ Tables: `reports/analysis/scenarios.csv` (`analysis/scenarios.py`).
 5. **Rebalance with new money:** with SIPs, direct new money to the underweight asset. That rebalances
    without selling or tax (not yet modelled).
 
-## 9. Caveats
+## 10. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.

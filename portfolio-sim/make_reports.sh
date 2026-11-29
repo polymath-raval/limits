@@ -10,6 +10,10 @@ if [[ "${1:-}" == "--fetch" ]]; then
   python3 -m portfolio_sim.fetch "NIFTY 500"
   python3 -m portfolio_sim.fetch --global
   python3 -m portfolio_sim.fetch --gsec
+  python3 -m portfolio_sim.fetch --out data/factors "NIFTY200 MOMENTUM 30" "NIFTY MIDCAP150 MOMENTUM 50" \
+    "NIFTY200 QUALITY 30" "NIFTY MIDCAP150 QUALITY 50" "NIFTY100 LOW VOLATILITY 30" "NIFTY200 VALUE 30" \
+    "NIFTY ALPHA 50" "NIFTY ALPHA LOW-VOLATILITY 30" "NIFTY QUALITY LOW-VOLATILITY 30" \
+    "NIFTY500 MULTIFACTOR MQVLV 50" "NIFTY100 EQUAL WEIGHT"
   python3 -m portfolio_sim.mf --out data/mf      # ~434 mutual fund NAV histories from mfapi.in (slow)
 fi
 
@@ -39,6 +43,9 @@ python3 analysis/rolling_7y_global.py
 
 echo "== Rolling 3/5/7-year comparison of all strategies"
 python3 analysis/rolling_windows.py
+
+echo "== Factor indices"
+python3 analysis/factors.py
 
 echo "== Allocation scenarios"
 python3 analysis/scenarios.py

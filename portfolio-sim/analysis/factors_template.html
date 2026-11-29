@@ -49,7 +49,7 @@ a { color: var(--accent); }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12px; }
 th, td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
 th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
-th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 50px; }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 46px; }
 th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
 td.txt, th.txt { text-align: left; }
 tr.bench td { color: var(--text-secondary); }
@@ -99,7 +99,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 
   <section class="card">
     <h2>How they move together</h2>
-    <div class="charts">
+    <div class="charts" style="grid-template-columns:1fr">
       <div>
         <h3>Monthly returns</h3>
         <p class="note">Near 1 = move together. Factor indices are still Indian equities.</p>
@@ -179,28 +179,28 @@ function makeSortable(table) {
 }
 
 function renderSingle() {
-  let h = `<thead><tr><th>Index</th><th class="txt">Factor</th><th class="txt">Launched</th><th>Return a year${K("2005–2026")}</th><th>Volatility</th><th>Worst fall</th><th>Worst year</th>
-    <th>2008${K("crash")}</th><th>2020${K("crash")}</th><th>2024–25${K("fall")}</th><th>Worst${K("rolling 3y")}</th><th>% lost money${K("rolling 3y")}</th><th>Median${K("rolling 10y")}</th>
-    <th>Correlation${K("with Nifty 500")}</th><th>Beta${K("vs Nifty 500")}</th><th>Vs Nifty 100${K("before launch")}</th><th>Vs Nifty 100${K("after launch")}</th></tr></thead><tbody>`;
+  let h = `<thead><tr><th>Index</th><th class="txt">Factor</th><th class="txt">Launched</th><th>Vs Nifty 100${K("before launch")}</th><th>Vs Nifty 100${K("after launch")}</th>
+    <th>Return a year${K("2005–2026")}</th><th>Volatility</th><th>Worst fall</th><th>2020${K("crash")}</th><th>2024–25${K("fall")}</th>
+    <th>Worst${K("rolling 3y")}</th><th>% lost money${K("rolling 3y")}</th><th>Median${K("rolling 10y")}</th><th>Correlation${K("with Nifty 500")}</th></tr></thead><tbody>`;
   for (const r of DATA.single) {
     const bench = r.family === "Benchmark";
     h += `<tr class="${bench ? "bench" : ""}"><td>${esc(r.name)}</td><td class="txt">${esc(bench ? "Benchmark" : r.family)}</td><td class="txt">${r.launch ? r.launch.slice(0, 7) : bench ? "—" : "not confirmed"}</td>
-      <td>${pct(r.all_cagr, 2)}</td><td>${pct(r.vol)}</td><td>${pct(r.max_dd)}</td><td>${pct(r.worst_year)}</td><td>${pct(r.crash_2008)}</td><td>${pct(r.crash_2020)}</td><td>${pct(r.crash_2024)}</td>
-      <td>${pct(r.roll3_worst)}</td><td>${pct(r.roll3_loss, 0)}</td><td>${pct(r.roll10_median)}</td><td>${r.corr_n500.toFixed(2)}</td><td>${r.beta_n500.toFixed(2)}</td>
-      <td class="${sign(r.pre_excess)}">${spct(r.pre_excess)}</td><td class="${sign(r.post_excess)}" data-v="${r.post_excess}" title="${r.post_years ? r.post_years.toFixed(1) + " years live" : ""}">${spct(r.post_excess)}${r.post_years ? ` <span style="color:var(--text-secondary)">(${r.post_years.toFixed(1)}y)</span>` : ""}</td></tr>`;
+      <td class="${sign(r.pre_excess)}">${spct(r.pre_excess)}</td><td class="${sign(r.post_excess)}" data-v="${r.post_excess}">${spct(r.post_excess)}${r.post_years ? ` <span style="color:var(--text-secondary)">(${r.post_years.toFixed(1)}y)</span>` : ""}</td>
+      <td>${pct(r.all_cagr, 2)}</td><td>${pct(r.vol)}</td><td>${pct(r.max_dd)}</td><td>${pct(r.crash_2020)}</td><td>${pct(r.crash_2024)}</td>
+      <td>${pct(r.roll3_worst)}</td><td>${pct(r.roll3_loss, 0)}</td><td>${pct(r.roll10_median)}</td><td>${r.corr_n500.toFixed(2)}</td></tr>`;
   }
   $("single").innerHTML = h + "</tbody>"; makeSortable($("single"));
 }
 
 function renderVariants() {
   let h = `<thead><tr><th>Variant</th><th class="txt">India part</th><th>Return a year${K("2005–2026")}</th><th>Return a year${K("since Aug 2020, live")}</th><th>Return a year${K("2005–2024")}</th>
-    <th>Volatility</th><th>Worst fall</th><th>Worst year</th><th>2008${K("crash")}</th><th>2024–25${K("fall")}</th><th>Worst${K("rolling 3y")}</th><th>% lost money${K("rolling 3y")}</th><th>Worst${K("rolling 5y")}</th>
+    <th>Volatility</th><th>Worst fall</th><th>2024–25${K("fall")}</th><th>Worst${K("rolling 3y")}</th><th>% lost money${K("rolling 3y")}</th>
     <th>Median${K("rolling 10y")}</th><th>Worst${K("rolling 10y")}</th><th>Trades</th></tr></thead><tbody>`;
   for (const r of DATA.variants) {
     const india = Object.entries(r.mix).filter(([n]) => n !== "Gold" && n !== "S&P 500").map(([n, w]) => `${n} ${w}`).join(", ");
-    h += `<tr class="${r.key === "base" ? "base" : ""}"><td>${esc(r.name)}</td><td class="txt" style="white-space:normal;min-width:180px;font-weight:400;color:var(--text-secondary)">${esc(india)}</td>
-      <td>${pct(r.all_cagr, 2)}</td><td>${pct(r.live_cagr, 2)}</td><td>${pct(r.pre2025_cagr, 2)}</td><td>${pct(r.vol)}</td><td>${pct(r.max_dd)}</td><td>${pct(r.worst_year)}</td>
-      <td>${pct(r.crash_2008)}</td><td>${pct(r.crash_2024)}</td><td>${pct(r.roll3_worst)}</td><td>${pct(r.roll3_loss, 0)}</td><td>${pct(r.roll5_worst)}</td><td>${pct(r.roll10_median)}</td><td>${pct(r.roll10_worst)}</td><td>${r.trades}</td></tr>`;
+    h += `<tr class="${r.key === "base" ? "base" : ""}"><td style="white-space:normal;min-width:170px">${esc(r.name)}</td><td class="txt" style="white-space:normal;min-width:150px;font-weight:400;color:var(--text-secondary)">${esc(india)}</td>
+      <td>${pct(r.all_cagr, 2)}</td><td>${pct(r.live_cagr, 2)}</td><td>${pct(r.pre2025_cagr, 2)}</td><td>${pct(r.vol)}</td><td>${pct(r.max_dd)}</td>
+      <td>${pct(r.crash_2024)}</td><td>${pct(r.roll3_worst)}</td><td>${pct(r.roll3_loss, 0)}</td><td>${pct(r.roll10_median)}</td><td>${pct(r.roll10_worst)}</td><td>${r.trades}</td></tr>`;
   }
   $("variants").innerHTML = h + "</tbody>"; makeSortable($("variants"));
 }
@@ -278,9 +278,18 @@ function scatter() {
   if (!window.Chart) return;
   if (charts.scatter) charts.scatter.destroy();
   const grid = css("--grid"), txt = css("--text-secondary");
+  // direct labels, nudged vertically so neighbouring labels don't overlap
   const lab = { id: "lab", afterDatasetsDraw(c) { const ctx = c.ctx; ctx.save(); ctx.font = "11.5px system-ui, sans-serif"; ctx.fillStyle = css("--text-primary");
-    c.data.datasets.forEach((d, i) => { const p = c.getDatasetMeta(i).data[0]; if (!p) return; const right = p.x > c.chartArea.left + (c.chartArea.right - c.chartArea.left) * 0.6;
-      ctx.textAlign = right ? "right" : "left"; ctx.fillText(d.short, p.x + (right ? -9 : 9), p.y + 4); }); ctx.restore(); } };
+    const items = c.data.datasets.map((d, i) => { const p = c.getDatasetMeta(i).data[0]; if (!p) return null;
+      const right = p.x > c.chartArea.left + (c.chartArea.right - c.chartArea.left) * 0.6; const w = ctx.measureText(d.short).width;
+      const x0 = right ? p.x - 9 - w : p.x + 9; return { d, p, right, x0, x1: x0 + w, y: p.y + 4 }; }).filter(Boolean).sort((a, b) => a.y - b.y);
+    const placed = items.map(it => ({ x0: it.p.x - 7, x1: it.p.x + 7, y: it.p.y + 4 }));   // keep labels off other dots
+    for (const it of items) { let y = it.y;
+      for (let guard = 0; guard < 8; guard++) { const hit = placed.find(q => q.x0 !== it.p.x - 7 && !(it.x1 < q.x0 || it.x0 > q.x1) && Math.abs(q.y - y) < 13); if (!hit) break; y = hit.y + 14; }
+      placed.push({ ...it, y }); ctx.textAlign = it.right ? "right" : "left";
+      if (Math.abs(y - it.y) > 1) { ctx.strokeStyle = css("--grid"); ctx.beginPath(); ctx.moveTo(it.p.x, it.p.y); ctx.lineTo(it.right ? it.x1 + 3 : it.x0 - 3, y - 4); ctx.stroke(); }
+      ctx.fillText(it.d.short, it.right ? it.x1 : it.x0, y); }
+    ctx.restore(); } };
   const shortV = n => n.replace(" instead of Nifty 100", " core").replace(" instead of Midcap 150", " for Mid").replace("India = ", "").replace(" (Large/Mid/Small 25/20/15)", "").replace(" (Large 25, Mid 35)", "").replace(" (30/30)", "").replace(" (60)", "");
   charts.scatter = new Chart($("scatter"), { type: "scatter",
     data: { datasets: DATA.variants.map(r => ({ label: r.name, short: shortV(r.name), data: [{ x: -r.max_dd * 100, y: r.all_cagr * 100 }],
