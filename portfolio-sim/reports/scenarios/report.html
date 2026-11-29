@@ -10,10 +10,10 @@
   color-scheme: light;
   --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
   --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
-  /* assets: same fixed order and hues as the other reports */
-  --a1: #257de0; --a2: #f47230; --a3: #00b894; --a4: #f2a600; --a5: #ee7fac;
-  /* scenarios: an ordinal violet ramp from least to most equity risk, plus green for the global tilt */
-  --s-preserve: #9d8cf0; --s-balanced: #7a5ee8; --s-growth: #5a3fd0; --s-aggressive: #3a2496; --s-global: #008a17;
+  /* scenarios: the validated categorical palette in fixed order (they are what this page compares) */
+  --s-preserve: #257de0; --s-balanced: #f47230; --s-growth: #00b894; --s-aggressive: #f2a600; --s-global: #ee7fac;
+  /* assets inside a mix bar: neutral steps in fixed order (Large → S&P), named underneath each bar */
+  --a1: #2e2e2e; --a2: #5c5c5c; --a3: #8a8a8a; --a4: #b5b5b5; --a5: #dcdcdc;
   --s-bench: #8a8a8a;
   --good: #0a7d24; --bad: #c62828;
   --heat-pos: 37, 125, 224; --heat-neg: 236, 70, 71;
@@ -23,8 +23,8 @@
     color-scheme: dark;
     --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
     --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-    --a1: #338ced; --a2: #e76624; --a3: #00a888; --a4: #d28e05; --a5: #e24d8b;
-    --s-preserve: #6a55d6; --s-balanced: #8a74ee; --s-growth: #ab9bf4; --s-aggressive: #d2c9fa; --s-global: #0aac23;
+    --s-preserve: #338ced; --s-balanced: #e76624; --s-growth: #00a888; --s-aggressive: #d28e05; --s-global: #e24d8b;
+    --a1: #f0f0f0; --a2: #c4c4c4; --a3: #969696; --a4: #6b6b6b; --a5: #474747;
     --s-bench: #9c9c9c; --good: #3ecf5c; --bad: #ff6b6b;
   }
 }
@@ -32,8 +32,8 @@
   color-scheme: dark;
   --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
   --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-  --a1: #338ced; --a2: #e76624; --a3: #00a888; --a4: #d28e05; --a5: #e24d8b;
-  --s-preserve: #6a55d6; --s-balanced: #8a74ee; --s-growth: #ab9bf4; --s-aggressive: #d2c9fa; --s-global: #0aac23;
+  --s-preserve: #338ced; --s-balanced: #e76624; --s-growth: #00a888; --s-aggressive: #d28e05; --s-global: #e24d8b;
+  --a1: #f0f0f0; --a2: #c4c4c4; --a3: #969696; --a4: #6b6b6b; --a5: #474747;
   --s-bench: #9c9c9c; --good: #3ecf5c; --bad: #ff6b6b;
 }
 * { box-sizing: border-box; }
@@ -180,6 +180,7 @@ const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const ASSET_VARS = ["--a1", "--a2", "--a3", "--a4", "--a5"];
 const SHORT = ["Large", "Mid", "Small", "Gold", "S&P"];
 const color = k => css("--s-" + (k === "n500" ? "bench" : k));
+const SHAPE = { preserve: "circle", balanced: "rect", growth: "triangle", aggressive: "rectRot", global: "star", n500: "crossRot" };
 const rows = () => DATA.rows;
 const nameCell = r => `<td><span class="sw" style="background:${color(r.key)}"></span>${esc(r.name.replace(" (current candidate)", "").replace(" buy & hold (benchmark)", ""))}</td>`;
 
@@ -214,7 +215,7 @@ function renderCards() {
       <div class="mixbar" role="img" aria-label="${r.weights.map((w, i) => DATA.assets[i] + " " + w + "%").join(", ")}">${r.weights.map((w, i) => w ? `<span style="flex:${w};background:var(${ASSET_VARS[i]})" title="${DATA.assets[i]} ${w}%"></span>` : "").join("")}</div>
       <div class="mixlab">${r.weights.map((w, i) => `${SHORT[i]} ${w}`).join(" · ")}</div>
       <p>${esc(r.who)}</p></div>`).join("");
-  $("cardKey").innerHTML = `<span>Mix bars:</span>${DATA.assets.map((a, i) => `<span><span class="sw" style="background:var(${ASSET_VARS[i]})"></span>${SHORT[i]} = ${a}</span>`).join("")}<span><span class="sw" style="background:${color("n500")}"></span>Benchmark: Nifty 500 bought once and held, shown in every table</span>`;
+  $("cardKey").innerHTML = `<span>Mix bars, left to right:</span>${DATA.assets.map((a, i) => `<span><span class="sw" style="background:var(${ASSET_VARS[i]})"></span>${SHORT[i]} = ${a}</span>`).join("")}<span><span class="sw" style="background:${color("n500")}"></span>Benchmark: Nifty 500 bought once and held, shown in every table</span>`;
 }
 
 function renderHorizon() {
@@ -284,7 +285,8 @@ function renderCharts() {
   charts.scatter = new Chart($("scatter"), {
     type: "scatter",
     data: { datasets: rows().map(r => ({ label: r.name.replace(" (current candidate)", "").replace(" buy & hold (benchmark)", ""), data: [{ x: -r.max_dd * 100, y: r.all_cagr * 100 }],
-      backgroundColor: color(r.key), borderColor: css("--surface-1"), borderWidth: 2, pointRadius: 7, pointHoverRadius: 9 })) },
+      pointStyle: SHAPE[r.key], backgroundColor: color(r.key), borderColor: r.key === "n500" || r.key === "global" ? color(r.key) : css("--surface-1"),
+      borderWidth: r.key === "n500" || r.key === "global" ? 2.5 : 2, pointRadius: 8, pointHoverRadius: 10 })) },
     options: { animation: false, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false },
       tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(2)}% a year, worst fall −${c.parsed.x.toFixed(1)}%` } } },
       scales: { x: { title: { display: true, text: "Worst fall (%)", color: txt }, grid: { color: grid }, ticks: { color: txt, callback: v => "−" + v + "%" } },
