@@ -43,6 +43,12 @@ th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--gr
 th:first-child, td:first-child { text-align: left; }
 th { color: var(--text-secondary); font-weight: 500; }
 tr.hi td { font-weight: 600; }
+table.sortable th button.sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px; text-align: inherit; white-space: nowrap; }
+table.sortable th button.sort:hover { color: var(--text-primary); }
+table.sortable th button.sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+table.sortable th button.sort .arrow { display: inline-block; width: 0.8em; color: var(--accent); }
+table.sortable th[aria-sort="ascending"], table.sortable th[aria-sort="descending"] { color: var(--text-primary); }
 table.headline { font-size: 12.5px; }
 table.headline th, table.headline td { padding: 6px 8px; }
 @media (max-width: 640px) { table.headline td:first-child, table.headline th:first-child { white-space: normal; min-width: 130px; max-width: 150px; } }
@@ -89,7 +95,7 @@ li { margin: 3px 0; }
 
   <section class="card">
     <h2>Headline results</h2>
-    <div class="table-wrap"><table class="headline">
+    <div class="table-wrap"><table class="headline sortable">
       <thead>
         <tr class="grp"><th></th><th colspan="3">Full period (2005–2026)</th><th colspan="3">3-year windows</th><th colspan="3">5-year windows</th><th colspan="3">7-year windows</th></tr>
         <tr><th>Strategy</th><th>CAGR</th><th>Worst fall</th><th>Trades</th><th>Median</th><th>Worst</th><th>Lost money</th><th>Median</th><th>Worst</th><th>Lost money</th><th>Median</th><th>Worst</th><th title="Share of 7-year windows that beat Nifty 500 buy &amp; hold">Beats N500</th></tr>
@@ -108,13 +114,14 @@ li { margin: 3px 0; }
         <tr><td>100% Smallcap 250</td><td>14.86%</td><td>−75.6%</td><td>0</td><td>14.81%</td><td>−17.04%</td><td>17.4%</td><td>12.52%</td><td>−6.16%</td><td>8.0%</td><td>12.18%</td><td>1.97%</td><td>56%</td></tr>
       </tbody>
     </table></div>
+    <p class="note">Click a column heading to sort: numbers largest first (click again for smallest first), names A–Z; a third click restores the original order.</p>
     <p class="note">Windows: every monthly start with a fresh ₹1 lakh, held 3, 5 or 7 years (224, 200 and 176 windows). All returns are yearly, after tax if sold. "Worst fall" = largest peak-to-trough drop; "Trades" = number of rebalances; "Lost money" = share of windows that ended below the ₹1 lakh invested; "Beats N500" = share of 7-year windows ahead of Nifty 500 buy &amp; hold. 5-asset = Nifty 100 / Midcap 150 / Smallcap 250 / Gold / S&amp;P 500; 6-asset = the 5-asset mix scaled down to make room for 10-year G-Secs (bond gains taxed at 30%; bond data before 2011 approximate). Change the holding period in any report's Rolling returns section.</p>
   </section>
 
 
   <section class="card">
     <h2>Adding government bonds</h2>
-    <div class="table-wrap"><table>
+    <div class="table-wrap"><table class="sortable">
       <thead><tr><th>Bonds in the 5-asset mix</th><th>Rule</th><th>After-tax CAGR</th><th>Max drawdown</th><th>Worst year</th><th>2020 crash</th><th>Bonds sold to buy stocks</th></tr></thead>
       <tbody>
         <tr><td>0%</td><td>±10</td><td>15.34%</td><td>−48.8%</td><td>−40.5%</td><td>−28.8%</td><td>0</td></tr>
@@ -155,5 +162,49 @@ li { margin: 3px 0; }
     <p class="note">Regenerate everything with <code>./make_reports.sh</code> (add <code>--fetch</code> to refresh data). Caveats: index returns, not fund returns; gold excludes Indian import duty; S&amp;P 500 access from India is restricted; flat tax model; one historical period.</p>
   </section>
 </main>
+<script>
+// Sortable tables: click a heading for largest first, again for smallest first, a third time for the original order.
+(function () {
+  function value(cell) {
+    const t = cell.textContent.trim().replace(/\u2212/g, "-").replace(/[%,\s+]/g, "");
+    if (t === "" || t === "\u2014") return null;            // blank or em dash: no value, sorts last
+    return /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) : cell.textContent.trim().toLowerCase();
+  }
+  document.querySelectorAll("table.sortable").forEach(table => {
+    const body = table.tBodies[0];
+    [...body.rows].forEach((r, i) => r.dataset.order = i);
+    const heads = [...table.tHead.rows[table.tHead.rows.length - 1].cells];
+    heads.forEach((th, col) => {
+      const label = th.innerHTML;
+      th.innerHTML = `<button type="button" class="sort" title="${th.title || "Sort by this column"}">${label}<span class="arrow" aria-hidden="true"></span></button>`;
+      th.querySelector("button").addEventListener("click", () => {
+        // numbers: largest first; text: A to Z first
+        const isText = typeof value(body.rows[0].cells[col]) === "string";
+        const cycle = isText ? { none: "ascending", ascending: "descending", descending: "none" }
+                             : { none: "descending", descending: "ascending", ascending: "none" };
+        const next = cycle[th.getAttribute("aria-sort") || "none"];
+        heads.forEach(h => { h.removeAttribute("aria-sort"); h.querySelector(".arrow").textContent = ""; });
+        const rows = [...body.rows];
+        if (next === "none") {
+          rows.sort((a, b) => a.dataset.order - b.dataset.order);
+        } else {
+          th.setAttribute("aria-sort", next);
+          th.querySelector(".arrow").textContent = next === "descending" ? "\u2193" : "\u2191";
+          const dir = next === "descending" ? -1 : 1;
+          rows.sort((a, b) => {
+            const x = value(a.cells[col]), y = value(b.cells[col]);
+            if (x === null && y === null) return a.dataset.order - b.dataset.order;
+            if (x === null) return 1;
+            if (y === null) return -1;
+            if (typeof x === "string" || typeof y === "string") return dir * String(x).localeCompare(String(y));
+            return dir * (x - y) || a.dataset.order - b.dataset.order;
+          });
+        }
+        rows.forEach(r => body.appendChild(r));
+      });
+    });
+  });
+})();
+</script>
 </body>
 </html>
