@@ -1,0 +1,37 @@
+period,rule,mix,after_tax_cagr,max_drawdown,worst_year,volatility,rebalances
+2005-04 to 2026-11,every year,5-asset 25/20/15/20/20,15.935,-44.544,-35.559,13.623,21
+2005-04 to 2026-11,every year,+20% bonds (20/16/12/16/16 + 20 bonds),14.053,-34.254,-24.234,10.97,21
+2005-04 to 2026-11,every year,+20% gold instead (20/16/12/36/16),15.927,-32.951,-22.689,12.851,21
+2005-04 to 2026-11,every year,+20% S&P 500 instead (20/16/12/16/36),15.773,-42.848,-33.253,13.338,21
+2005-04 to 2026-11,±10 checked quarter-end,5-asset 25/20/15/20/20,15.502,-47.979,-39.579,14.144,4
+2005-04 to 2026-11,±10 checked quarter-end,+20% bonds (20/16/12/16/16 + 20 bonds),14.604,-34.063,-24.862,11.938,5
+2005-04 to 2026-11,±10 checked quarter-end,+20% gold instead (20/16/12/36/16),16.028,-38.111,-28.481,13.092,8
+2005-04 to 2026-11,±10 checked quarter-end,+20% S&P 500 instead (20/16/12/16/36),15.768,-46.639,-37.583,13.647,6
+2005-04 to 2026-11,±5 checked year-end,5-asset 25/20/15/20/20,15.896,-44.444,-35.901,13.793,9
+2005-04 to 2026-11,±5 checked year-end,+20% bonds (20/16/12/16/16 + 20 bonds),14.298,-34.117,-24.923,11.244,9
+2005-04 to 2026-11,±5 checked year-end,+20% gold instead (20/16/12/36/16),16.282,-33.159,-23.355,12.983,10
+2005-04 to 2026-11,±5 checked year-end,+20% S&P 500 instead (20/16/12/16/36),16.113,-42.747,-33.264,13.519,10
+2005-04 to 2024-12 (before 2025 gold rally),every year,5-asset 25/20/15/20/20,16.393,-44.544,-35.559,13.731,19
+2005-04 to 2024-12 (before 2025 gold rally),every year,+20% bonds (20/16/12/16/16 + 20 bonds),14.474,-34.254,-24.234,11.044,19
+2005-04 to 2024-12 (before 2025 gold rally),every year,+20% gold instead (20/16/12/36/16),16.105,-32.951,-22.689,12.713,19
+2005-04 to 2024-12 (before 2025 gold rally),every year,+20% S&P 500 instead (20/16/12/16/36),16.091,-42.848,-33.253,13.458,19
+2005-04 to 2024-12 (before 2025 gold rally),±10 checked quarter-end,5-asset 25/20/15/20/20,16.066,-47.979,-39.579,14.283,4
+2005-04 to 2024-12 (before 2025 gold rally),±10 checked quarter-end,+20% bonds (20/16/12/16/16 + 20 bonds),14.863,-34.063,-24.862,12.043,4
+2005-04 to 2024-12 (before 2025 gold rally),±10 checked quarter-end,+20% gold instead (20/16/12/36/16),16.135,-38.111,-28.481,12.967,7
+2005-04 to 2024-12 (before 2025 gold rally),±10 checked quarter-end,+20% S&P 500 instead (20/16/12/16/36),15.934,-46.639,-37.583,13.76,5
+2005-04 to 2024-12 (before 2025 gold rally),±5 checked year-end,5-asset 25/20/15/20/20,16.361,-44.444,-35.901,13.905,8
+2005-04 to 2024-12 (before 2025 gold rally),±5 checked year-end,+20% bonds (20/16/12/16/16 + 20 bonds),14.713,-34.117,-24.923,11.31,8
+2005-04 to 2024-12 (before 2025 gold rally),±5 checked year-end,+20% gold instead (20/16/12/36/16),16.498,-33.159,-23.355,12.848,9
+2005-04 to 2024-12 (before 2025 gold rally),±5 checked year-end,+20% S&P 500 instead (20/16/12/16/36),16.432,-42.747,-33.264,13.649,9
+2011-01 to 2026-11 (real bond index),every year,5-asset 25/20/15/20/20,13.877,-28.506,-8.078,11.854,15
+2011-01 to 2026-11 (real bond index),every year,+20% bonds (20/16/12/16/16 + 20 bonds),12.223,-22.77,-5.839,9.601,15
+2011-01 to 2026-11 (real bond index),every year,+20% gold instead (20/16/12/36/16),13.46,-22.277,-2.939,11.558,15
+2011-01 to 2026-11 (real bond index),every year,+20% S&P 500 instead (20/16/12/16/36),14.815,-28.812,-2.583,11.884,15
+2011-01 to 2026-11 (real bond index),±10 checked quarter-end,5-asset 25/20/15/20/20,14.988,-26.415,-8.078,12.368,5
+2011-01 to 2026-11 (real bond index),±10 checked quarter-end,+20% bonds (20/16/12/16/16 + 20 bonds),12.789,-27.348,-6.412,10.579,3
+2011-01 to 2026-11 (real bond index),±10 checked quarter-end,+20% gold instead (20/16/12/36/16),13.165,-21.837,-2.797,11.658,3
+2011-01 to 2026-11 (real bond index),±10 checked quarter-end,+20% S&P 500 instead (20/16/12/16/36),14.522,-31.498,-5.116,12.542,2
+2011-01 to 2026-11 (real bond index),±5 checked year-end,5-asset 25/20/15/20/20,13.719,-28.694,-8.415,11.995,5
+2011-01 to 2026-11 (real bond index),±5 checked year-end,+20% bonds (20/16/12/16/16 + 20 bonds),12.401,-20.854,-6.107,9.813,5
+2011-01 to 2026-11 (real bond index),±5 checked year-end,+20% gold instead (20/16/12/36/16),13.559,-19.845,-1.867,11.588,7
+2011-01 to 2026-11 (real bond index),±5 checked year-end,+20% S&P 500 instead (20/16/12/16/36),15.169,-28.831,-2.9,12.053,6

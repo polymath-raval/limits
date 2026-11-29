@@ -45,6 +45,7 @@ python3 analysis/check_frequency.py
 
 echo "== Adding government bonds"
 python3 analysis/bonds_mix.py
+python3 analysis/bonds_vs_gold.py
 
 if [[ -f data/mf/universe.csv ]]; then
   echo "== Strategies vs mutual funds"

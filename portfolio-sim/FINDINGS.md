@@ -13,7 +13,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/funds/report.html`](reports/funds/report.html) | The strategies against 431 actively managed mutual funds, 2013–2026 |
-| [`reports/bonds/report.html`](reports/bonds/report.html) | Same plus 20% in 10-year government bonds (20/16/12/16/16/20), bonds taxed at 30% |
+| [`reports/bonds/report.html`](reports/bonds/report.html) | Same plus 20% in 10-year government bonds (20/16/12/16/16/20), bonds taxed at 30%. Tested and dropped (see section 4); not linked from the hub |
 | [`reports/demo/report.html`](reports/demo/report.html) | Synthetic data, for trying the tool only |
 
 Each report lets you change weights, band, tax rate and start year, and shows growth, drift, drawdowns, rolling
@@ -129,7 +129,7 @@ After-tax CAGR across every monthly start. "Lost money" = share of windows that 
 
 Tables: `reports/analysis/summary_windows.csv`; window-by-window values: `reports/analysis/rolling_{3,5,7}y_all.csv`.
 
-## 4. Adding government bonds
+## 4. Adding government bonds (tested, dropped)
 
 The 5-asset mix scaled down to make room for 10–30% in 10-year Indian government bonds (NIFTY 10 yr Benchmark
 G-Sec, total return). Equity, gold and S&P gains taxed at 12.5%; **bond gains at 30%**, because debt funds bought
@@ -194,6 +194,32 @@ shown for 2011–2026 using only the real index. Bonds alone: 5.8% a year before
 
 Tables: `reports/analysis/bonds_mix.csv`, `reports/analysis/bonds_rolling.csv`. Bond data and validation:
 `data/gsec10y_tr.csv`, `data/gsec10y_validation.json`, method in `portfolio_sim/bonds.py`.
+
+### Verdict: bonds dropped, because gold does the same job better
+
+The fair test is to put the same 20% somewhere else. Same 5-asset base, after tax (bonds at 30%, rest at 12.5%):
+
+| Period | Rule | Option | After-tax CAGR | Worst fall | Worst year |
+|---|---|---|---|---|---|
+| 2005–2026 | every year | 5-asset, unchanged | 15.93% | −44.5% | −35.6% |
+| | | +20% bonds | 14.05% | −34.3% | −24.2% |
+| | | **+20% gold instead** | **15.93%** | **−33.0%** | **−22.7%** |
+| | | +20% S&P 500 instead | 15.77% | −42.9% | −33.3% |
+| 2005–2026 | ±5 year-end | +20% bonds | 14.30% | −34.1% | −24.9% |
+| | | **+20% gold instead** | **16.28%** | **−33.2%** | **−23.4%** |
+| 2005–2024 (before gold's 2025 rally) | ±5 year-end | +20% bonds | 14.71% | −34.1% | −24.9% |
+| | | **+20% gold instead** | **16.50%** | **−33.2%** | **−23.4%** |
+| 2011–2026 (real bond data only) | ±5 year-end | +20% bonds | 12.40% | −20.9% | −6.1% |
+| | | **+20% gold instead** | **13.56%** | **−19.8%** | **−1.9%** |
+
+Gold cut crashes as much as bonds or more, for 0.4–2% a year more return, in every period tested, including
+before gold's 2025 rally and on real bond data only. Bonds only win on day-to-day volatility (≈11% vs 13%). They
+earned 4.6% a year after slab-rate tax, and Indian bonds also fell in some bad equity years (2013, 2022).
+Bonds remain sensible outside this portfolio for money needed soon (an emergency fund).
+
+Caution on the alternative: "+20% gold" means 36% in one commodity with no earnings; gold alone lost money in
+about 1 in 10 three- and five-year windows. Full grid: `reports/analysis/bonds_vs_gold.csv`
+(`analysis/bonds_vs_gold.py`).
 
 ## 5. Compared with actively managed mutual funds
 
@@ -288,9 +314,8 @@ handful of trades in one history, so treat them as a tie-breaker. Full grid: `re
 2. **Diversify first:** add assets that move differently (gold, international equity). Only then does
    rebalancing add meaningful return and sharply cut crashes. Over 3–5 years this is the difference between
    occasionally losing money (India-only) and almost never losing it (5-asset, rebalanced).
-3. **Bonds buy a smoother ride, not more return.** 20–30% in government bonds roughly halves the worst year and
-   takes about 1–1.5% a year off returns after slab-rate tax. Pair them with yearly rebalancing so the bonds are
-   actually sold to buy stocks after a fall.
+3. **Government bonds were dropped.** They cut crashes, but the same 20% in gold cut them as much or more for
+   0.4–2% a year more return, in every period tested (section 4).
 4. **Against active funds**, a simple Midcap 150 index fund beat most of them, and the 5-asset mix lands above the
    median fund with much smaller falls. The best active funds did better, but they're only known after the fact.
 5. **Rebalance with new money:** with SIPs, direct new money to the underweight asset. That rebalances
