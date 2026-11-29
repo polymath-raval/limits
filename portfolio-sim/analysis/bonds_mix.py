@@ -92,13 +92,15 @@ def main():
 
     roll = []
     for n in (3, 5, 7):
+        n5 = rolling_cagr(px[["N"]], SimConfig(weights=(1.0,), band=None, tax_rate=EQ_TAX), n) * 100
         for name, rule, w, band, cal in STRATS:
             if rule == "buy & hold":
                 continue
             v = rolling_cagr(A, cfg(w, band, cal), n) * 100
             roll.append({"window_years": n, "mix": name, "rule": rule, "windows": len(v),
                          "median": v.median(), "worst": v.min(), "p10": v.quantile(.1),
-                         "best": v.max(), "pct_windows_loss": (v < 0).mean() * 100})
+                         "best": v.max(), "pct_windows_loss": (v < 0).mean() * 100,
+                         "pct_beats_nifty500": (v > n5).mean() * 100})
     R = pd.DataFrame(roll)
     R.round(3).to_csv(OUT / "bonds_rolling.csv", index=False)
     for n, g in R.groupby("window_years"):

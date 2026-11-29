@@ -186,7 +186,10 @@ shown for 2011–2026 using only the real index. Bonds alone: 5.8% a year before
   each target (e.g. ±25% of the target weight) is another way to make the rule responsive for small slices.
 - **10% bonds at ±10 shows no benefit** (it barely trades). Below about 20%, bonds mostly dilute returns without
   changing behaviour.
-- **Everything still beat the Nifty 500 on both return and drawdown**, even with 30% bonds.
+- **Over the full period every bond mix beat the Nifty 500 on both return and drawdown, but not in every 7-year
+  window.** In 7-year windows, 20% bonds beat the Nifty 500 about 60% of the time (59% with yearly rebalancing)
+  and 30% bonds 47% of the time, compared with 91–95% for the mix without bonds. The bond mixes win on
+  smaller falls, not on return.
 
 Tables: `reports/analysis/bonds_mix.csv`, `reports/analysis/bonds_rolling.csv`. Bond data and validation:
 `data/gsec10y_tr.csv`, `data/gsec10y_validation.json`, method in `portfolio_sim/bonds.py`.
