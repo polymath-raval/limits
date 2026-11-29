@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategies vs Mutual Funds</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --surface-2: #f1f1ee; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac; --series-6: #6a4ce2;
+  --band-outer: rgba(120, 120, 120, 0.14); --band-inner: rgba(120, 120, 120, 0.24); --band-line: #8a8a8a;
+  --good: #0a7d24; --bad: #c62828; --strat-bg: #eef5fe;
+  --warn-bg: #fff4d6; --warn-ink: #6b4e00;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --surface-2: #222222; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #9887ef;
+    --band-outer: rgba(200, 200, 200, 0.10); --band-inner: rgba(200, 200, 200, 0.18); --band-line: #9c9c9c;
+    --good: #3ecf5c; --bad: #ff6b6b; --strat-bg: #18263a; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --surface-2: #222222; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #9887ef;
+  --band-outer: rgba(200, 200, 200, 0.10); --band-inner: rgba(200, 200, 200, 0.18); --band-line: #9c9c9c;
+  --good: #3ecf5c; --bad: #ff6b6b; --strat-bg: #18263a; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; text-wrap: balance; }
+h2 { font-size: 17px; margin: 0 0 6px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; }
+.back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 16px; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.banner { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 14px; border-radius: 8px; margin: 0 0 16px; font-size: 13px; }
+.takeaways { margin: 0; padding-left: 18px; }
+.takeaways li { margin: 4px 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; }
+td.name, th.name { white-space: normal; min-width: 220px; text-align: left; }
+td.cat, th.cat { text-align: left; color: var(--text-secondary); }
+tr.strat td { background: var(--strat-bg); font-weight: 600; }
+.pct-good { color: var(--good); } .pct-bad { color: var(--bad); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.tabs button:focus-visible, .controls select:focus-visible, .controls input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+.controls select { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; }
+.chart-box { position: relative; height: 360px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.legend label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; }
+.line-key.dash { border-top-style: dashed; }
+.band-key { display: inline-block; width: 18px; height: 10px; background: var(--band-inner); border: 1px solid var(--band-line); vertical-align: middle; }
+table.sortable th button.sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  display: inline-block; text-align: inherit; white-space: nowrap; line-height: 1.35; }
+table.sortable th button.sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+table.sortable th button.sort .arrow { display: inline-block; width: 0.8em; color: var(--accent); }
+table.sortable th[aria-sort] { color: var(--text-primary); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.grid2 > * { min-width: 0; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>Strategies vs mutual funds</h1>
+  <p class="sub" id="subtitle"></p>
+  <div class="banner" id="hindsight"></div>
+
+  <section class="card">
+    <h2>What this shows</h2>
+    <ul class="takeaways" id="takeaways"></ul>
+  </section>
+
+  <section class="card">
+    <h2>How each strategy ranked against the funds</h2>
+    <p class="note">Share of funds each strategy beat on after-tax return. Trailing periods end <span class="endDate"></span>. Rolling columns: the strategy's median percentile across every window. Click a heading to sort.</p>
+    <div class="table-wrap"><table class="sortable" id="summaryTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Growth of ₹1 since January 2013</h2>
+    <p class="note" id="growthNote"></p>
+    <div class="legend" id="growthLegend"></div>
+    <div class="chart-box"><canvas id="growth" aria-label="Growth of strategies against the spread of fund returns"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>By period: strategies and the best funds</h2>
+    <div class="tabs" id="periodTabs" role="group" aria-label="Period"></div>
+    <div class="controls">
+      <label>Category <select id="catFilter"></select></label>
+      <label>Show <select id="showN"><option value="15">Top 15 funds</option><option value="30">Top 30 funds</option><option value="all">All funds</option></select></label>
+    </div>
+    <p class="note" id="periodNote"></p>
+    <div class="table-wrap"><table class="sortable" id="periodTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Rolling windows: how often did each strategy beat the funds?</h2>
+    <div class="tabs" id="rollTabs" role="group" aria-label="Window length"></div>
+    <p class="note" id="rollNote"></p>
+    <div class="table-wrap"><table class="sortable" id="rollStrat"></table></div>
+    <h2 style="margin-top:18px">Most consistent funds over the same windows</h2>
+    <p class="note">Funds that existed for every window, ranked by their median after-tax return across windows. "Median percentile" = where the fund typically ranked among all funds.</p>
+    <div class="table-wrap"><table class="sortable" id="rollFunds"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Do the best funds stay the best?</h2>
+    <p class="note" id="persistNote"></p>
+    <div class="grid2">
+      <div>
+        <div class="table-wrap"><table class="sortable" id="persistTop"></table></div>
+      </div>
+      <div>
+        <div class="table-wrap"><table id="persistQ"></table></div>
+        <div class="table-wrap" style="margin-top:12px"><table class="sortable" id="persistStrat"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details><summary>Method and caveats</summary>
+      <ul id="method" style="padding-left:18px"></ul>
+    </details>
+  </section>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => x == null || isNaN(x) ? "—" : (x * 100).toFixed(d) + "%";
+const signed = (x, d = 2) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shortName = n => n.replace(/\s*-\s*Direct( Plan)?\s*-?\s*Growth( Option)?( Plan)?/i, "").replace(/\s*-\s*Direct.*$/i, "").replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim();
+const STRAT_COLORS = ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5", "--series-6"];
+const scls = x => x >= 0.75 ? "pct-good" : x <= 0.25 ? "pct-bad" : "";
+
+// ---------- sortable tables ----------
+function makeSortable(table) {
+  if (!table.tHead || !table.tBodies[0]) return;
+  const body = table.tBodies[0];
+  [...body.rows].forEach((r, i) => r.dataset.order = i);
+  const heads = [...table.tHead.rows[table.tHead.rows.length - 1].cells];
+  const value = cell => {
+    const raw = cell.dataset.v ?? cell.textContent.trim();
+    const t = String(raw).replace(/−/g, "-").replace(/[%,\s+#]/g, "");
+    if (t === "" || t === "—") return null;
+    return /^-?\d+(\.\d+)?(e-?\d+)?$/.test(t) ? parseFloat(t) : cell.textContent.trim().toLowerCase();
+  };
+  heads.forEach((th, col) => {
+    if (th.querySelector("button.sort")) return;
+    th.innerHTML = `<button type="button" class="sort">${th.innerHTML}<span class="arrow" aria-hidden="true"></span></button>`;
+    th.querySelector("button").addEventListener("click", () => {
+      const first = [...body.rows].find(r => r.cells[col] && value(r.cells[col]) !== null);
+      const isText = first && typeof value(first.cells[col]) === "string";
+      const cycle = isText ? { none: "ascending", ascending: "descending", descending: "none" }
+                           : { none: "descending", descending: "ascending", ascending: "none" };
+      const next = cycle[th.getAttribute("aria-sort") || "none"];
+      heads.forEach(h => { h.removeAttribute("aria-sort"); const a = h.querySelector(".arrow"); if (a) a.textContent = ""; });
+      const rows = [...body.rows];
+      if (next === "none") rows.sort((a, b) => a.dataset.order - b.dataset.order);
+      else {
+        th.setAttribute("aria-sort", next);
+        th.querySelector(".arrow").textContent = next === "descending" ? "↓" : "↑";
+        const dir = next === "descending" ? -1 : 1;
+        rows.sort((a, b) => {
+          const x = value(a.cells[col]), y = value(b.cells[col]);
+          if (x === null && y === null) return a.dataset.order - b.dataset.order;
+          if (x === null) return 1; if (y === null) return -1;
+          if (typeof x === "string" || typeof y === "string") return dir * String(x).localeCompare(String(y));
+          return dir * (x - y) || a.dataset.order - b.dataset.order;
+        });
+      }
+      rows.forEach(r => body.appendChild(r));
+    });
+  });
+}
+
+// ---------- summary ----------
+function renderSummary() {
+  const tr = DATA.trailing, rl = DATA.rolling;
+  let h = `<thead><tr><th>Strategy</th>${tr.map(t => `<th>${t.label}<br><span style="font-weight:400">${t.funds} funds</span></th>`).join("")}${rl.map(r => `<th>Rolling ${r.years}y<br><span style="font-weight:400">median percentile</span></th>`).join("")}</tr></thead><tbody>`;
+  DATA.strategies.forEach((s, i) => {
+    h += `<tr><td><span class="line-key" style="border-color:${css(STRAT_COLORS[i])}"></span> ${esc(s.name)}</td>`;
+    tr.forEach(t => { const r = t.rows.find(x => x.code === s.key); h += `<td class="${scls(r.beats)}" data-v="${r.beats}" title="#${r.rank} of ${t.funds + DATA.strategies.length} · ${signed(r.cagr)} a year">${pct(r.beats, 0)}</td>`; });
+    rl.forEach(r => { const x = r.strategies.find(z => z.key === s.key); h += `<td class="${scls(x.median_pct)}" data-v="${x.median_pct}">${pct(x.median_pct, 0)}</td>`; });
+    h += `</tr>`;
+  });
+  $("summaryTable").innerHTML = h + "</tbody>";
+  makeSortable($("summaryTable"));
+}
+
+// ---------- takeaways (computed from the data) ----------
+function renderTakeaways() {
+  const since = DATA.trailing[DATA.trailing.length - 1], ten = DATA.trailing.find(t => t.label === "10 years");
+  const by = (t, k) => t.rows.find(r => r.code === k);
+  const funds = t => t.rows.filter(r => r.kind === "fund").sort((a, b) => b.cagr - a.cagr);
+  const med = arr => { const s = [...arr].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+  const fs = funds(since), best = fs[0];
+  const r7 = DATA.rolling.find(r => r.years === 7) || DATA.rolling[DATA.rolling.length - 1];
+  const s7 = k => r7.strategies.find(x => x.key === k);
+  const p = DATA.persistence;
+  const items = [
+    `<b>Since Jan 2013 (${since.funds} funds):</b> the best fund made ${signed(best.cagr)} a year after tax (${esc(shortName(best.name))}); the median fund ${signed(med(fs.map(r => r.cagr)))}. The 5-asset mix with yearly rebalancing made ${signed(by(since, "fiveyr").cagr)}, beating ${pct(by(since, "fiveyr").beats, 0)} of funds; the Nifty 500 index fund beat ${pct(by(since, "n500").beats, 0)}.`,
+    `<b>Over ${r7.years}-year windows</b> the 5-asset yearly mix beat the median fund in ${pct(s7("fiveyr").beat_median_fund, 0)} of windows and a top-quartile fund in ${pct(s7("fiveyr").beat_top_quartile, 0)}; the India-only 33/33/33 split beat the median fund in ${pct(s7("india10").beat_median_fund, 0)}.`,
+    `<b>Falls:</b> since 2013 the 5-asset yearly mix's worst drop was ${signed(by(since, "fiveyr").dd, 1)}, against a median of ${signed(med(fs.map(r => r.dd)), 1)} for funds. Multi-asset and balanced-advantage funds are the closest comparison on risk.`,
+    `<b>Picking the best fund in advance is the hard part.</b> The ten best funds of ${p.a} had a median rank of ${med(p.top10.map(r => r.rank_b))} of ${p.funds} in ${p.b}; the top decile's median later percentile was ${pct(p.top_decile_median_pct_b, 0)}.`,
+  ];
+  $("takeaways").innerHTML = items.map(x => `<li>${x}</li>`).join("");
+}
+
+// ---------- growth chart ----------
+let chart, shown = null;
+function renderGrowth() {
+  const g = DATA.growth;
+  if (!shown) shown = Object.fromEntries(DATA.strategies.map(s => [s.key, ["n500", "india10", "fiveyr"].includes(s.key)]));
+  $("growthNote").textContent = `Grey bands: the middle 50% (darker) and 80% of ${g.funds} funds that existed in Jan 2013; dashed line = median fund. Before tax, after fund costs. Top 3 funds since 2013 are dotted.`;
+  const leg = DATA.strategies.map((s, i) => `<label><input type="checkbox" data-k="${s.key}" ${shown[s.key] ? "checked" : ""}><span class="line-key" style="border-color:${css(STRAT_COLORS[i])}"></span> ${esc(s.name)}</label>`).join("")
+    + `<span><span class="band-key"></span> Funds 10th–90th / 25th–75th percentile</span><span><span class="line-key dash" style="border-color:${css("--band-line")}"></span> Median fund</span>`;
+  $("growthLegend").innerHTML = leg;
+  $("growthLegend").querySelectorAll("input").forEach(el => el.onchange = () => { shown[el.dataset.k] = el.checked; renderGrowth(); });
+  if (!window.Chart) return;
+  const band = (k, extra = {}) => ({ label: "", data: g.band[k], pointRadius: 0, borderWidth: 0, noTip: true, ...extra });
+  const ds = [
+    band("10"), band("90", { fill: "-1", backgroundColor: css("--band-outer") }),
+    band("25"), band("75", { fill: "-1", backgroundColor: css("--band-inner") }),
+    { label: "Median fund", data: g.band["50"], borderColor: css("--band-line"), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
+  ];
+  g.top.forEach(t => ds.push({ label: shortName(t.name), data: t.values, borderColor: css("--band-line"), borderDash: [1, 3], borderWidth: 1.5, pointRadius: 0 }));
+  DATA.strategies.forEach((s, i) => { if (shown[s.key]) ds.push({ label: s.name, data: g.strategies[s.key], borderColor: css(STRAT_COLORS[i]), borderWidth: 2.2, pointRadius: 0 }); });
+  const grid = css("--grid"), txt = css("--text-secondary");
+  if (chart) chart.destroy();
+  chart = new Chart($("growth"), {
+    type: "line", data: { labels: g.dates, datasets: ds },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { filter: c => !c.dataset.noTip, callbacks: { label: c => `${c.dataset.label}: ₹${c.parsed.y.toFixed(2)}` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 8, callback: function (v) { return this.getLabelForValue(v).slice(0, 4); } } },
+                y: { type: "logarithmic", grid: { color: grid }, ticks: { color: txt, callback: v => { const m = v / Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 5].some(k => Math.abs(m - k) < 1e-6) ? "₹" + v : ""; } } } } },
+  });
+}
+
+// ---------- period explorer ----------
+let period = DATA.trailing.length - 1;
+function renderPeriodTabs() {
+  $("periodTabs").innerHTML = DATA.trailing.map((t, i) => `<button type="button" aria-pressed="${i === period}" data-i="${i}">${t.label}</button>`).join("");
+  $("periodTabs").querySelectorAll("button").forEach(b => b.onclick = () => { period = +b.dataset.i; renderPeriodTabs(); renderPeriod(); });
+}
+function renderPeriod() {
+  const t = DATA.trailing[period], cat = $("catFilter").value, n = $("showN").value;
+  const funds = t.rows.filter(r => r.kind === "fund" && (cat === "all" || r.category === cat)).sort((a, b) => b.cagr - a.cagr);
+  const strat = t.rows.filter(r => r.kind === "strategy");
+  const list = [...strat, ...(n === "all" ? funds : funds.slice(0, +n))].sort((a, b) => b.cagr - a.cagr);
+  $("periodNote").textContent = `${t.start} → ${t.end} (${t.years} years), ${t.funds} funds with a full history. Rank is among all funds plus the strategies. Strategy rows are shaded.`;
+  let h = `<thead><tr><th>Rank</th><th class="name">Fund or strategy</th><th class="cat">Category</th><th>After-tax return a year</th><th>Worst fall</th></tr></thead><tbody>`;
+  for (const r of list) h += `<tr class="${r.kind === "strategy" ? "strat" : ""}"><td>${r.rank}</td><td class="name">${esc(r.kind === "fund" ? shortName(r.name) : r.name)}</td><td class="cat">${esc(r.kind === "fund" ? r.category : "Strategy")}</td><td data-v="${r.cagr}">${signed(r.cagr)}</td><td data-v="${r.dd}">${signed(r.dd, 1)}</td></tr>`;
+  $("periodTable").innerHTML = h + "</tbody>";
+  makeSortable($("periodTable"));
+}
+
+// ---------- rolling ----------
+let roll = DATA.rolling.length - 1;
+function renderRoll() {
+  const r = DATA.rolling[roll];
+  $("rollTabs").innerHTML = DATA.rolling.map((x, i) => `<button type="button" aria-pressed="${i === roll}" data-i="${i}">${x.years}-year windows</button>`).join("");
+  $("rollTabs").querySelectorAll("button").forEach(b => b.onclick = () => { roll = +b.dataset.i; renderRoll(); });
+  $("rollNote").textContent = `${r.windows} windows starting each month from ${r.first} to ${r.last}, compared with every fund that existed at each window's start. After tax if sold.`;
+  let h = `<thead><tr><th>Strategy</th><th>Median</th><th>Worst</th><th>Median percentile</th><th>Beat the median fund</th><th>Beat a top-quarter fund</th><th>Beat a top-10% fund</th></tr></thead><tbody>`;
+  r.strategies.forEach((s, i) => h += `<tr><td><span class="line-key" style="border-color:${css(STRAT_COLORS[i])}"></span> ${esc(s.name)}</td><td data-v="${s.median}">${signed(s.median)}</td><td data-v="${s.worst}">${signed(s.worst)}</td><td class="${scls(s.median_pct)}" data-v="${s.median_pct}">${pct(s.median_pct, 0)}</td><td data-v="${s.beat_median_fund}">${pct(s.beat_median_fund, 0)}</td><td data-v="${s.beat_top_quartile}">${pct(s.beat_top_quartile, 0)}</td><td data-v="${s.beat_top_decile}">${pct(s.beat_top_decile, 0)}</td></tr>`);
+  $("rollStrat").innerHTML = h + "</tbody>";
+  makeSortable($("rollStrat"));
+  let f = `<thead><tr><th class="name">Fund</th><th class="cat">Category</th><th>Median</th><th>Worst</th><th>Median percentile</th></tr></thead><tbody>`;
+  r.funds.slice(0, 20).forEach(x => f += `<tr><td class="name">${esc(shortName(x.name))}</td><td class="cat">${esc(x.category)}</td><td data-v="${x.median}">${signed(x.median)}</td><td data-v="${x.worst}">${signed(x.worst)}</td><td data-v="${x.median_pct}">${pct(x.median_pct, 0)}</td></tr>`);
+  $("rollFunds").innerHTML = f + `</tbody><caption style="caption-side:bottom;text-align:left;padding-top:6px;color:var(--text-secondary);font-size:12px">Top 20 of ${r.funds_full} funds with every window.</caption>`;
+  makeSortable($("rollFunds"));
+}
+
+// ---------- persistence ----------
+function renderPersist() {
+  const p = DATA.persistence;
+  $("persistNote").textContent = `Funds that existed in Jan 2013 (${p.funds}). Ranked on after-tax return in ${p.a}, then checked in ${p.b}.`;
+  let h = `<thead><tr><th>Top 10 in ${p.a.slice(0, 4)}–${p.a.slice(13, 17)}</th><th>Return then</th><th>Rank then</th><th>Return after</th><th>Rank after</th></tr></thead><tbody>`;
+  p.top10.forEach(r => h += `<tr><td class="name">${esc(shortName(r.name))}<br><span style="color:var(--text-secondary);font-size:12px">${esc(r.category)}</span></td><td data-v="${r.cagr_a}">${signed(r.cagr_a)}</td><td>${r.rank_a}</td><td data-v="${r.cagr_b}">${signed(r.cagr_b)}</td><td>${r.rank_b}</td></tr>`);
+  $("persistTop").innerHTML = h + "</tbody>";
+  makeSortable($("persistTop"));
+  const order = ["Top quarter", "2nd quarter", "3rd quarter", "Bottom quarter"];
+  $("persistQ").innerHTML = `<thead><tr><th>Funds grouped by ${p.a.slice(0, 4)}–${p.a.slice(13, 17)} rank</th><th>Median return in ${p.b.slice(0, 4)}–${p.b.slice(13, 17)}</th></tr></thead><tbody>` +
+    order.filter(k => k in p.quartiles).map(k => `<tr><td>${k}</td><td>${signed(p.quartiles[k])}</td></tr>`).join("") + "</tbody>";
+  let s = `<thead><tr><th>Strategy</th><th>Beat % of funds, first half</th><th>Beat % of funds, second half</th></tr></thead><tbody>`;
+  p.strategies.forEach(x => s += `<tr><td>${esc(x.name)}</td><td class="${scls(x.pct_a)}" data-v="${x.pct_a}">${pct(x.pct_a, 0)}</td><td class="${scls(x.pct_b)}" data-v="${x.pct_b}">${pct(x.pct_b, 0)}</td></tr>`);
+  $("persistStrat").innerHTML = s + "</tbody>";
+  makeSortable($("persistStrat"));
+}
+
+function init() {
+  document.querySelectorAll(".endDate").forEach(e => e.textContent = DATA.end);
+  const cats = Object.keys(DATA.categories).sort();
+  $("subtitle").textContent = `${DATA.universe} live Direct-plan Growth funds in diversified equity and multi-asset-type hybrid categories (mfapi.in / AMFI NAVs) against the backtested strategies, Jan 2013 → ${DATA.end}. Both sides after fund costs and after tax if sold.`;
+  $("hindsight").textContent = "\"Best performing\" funds are only known in hindsight, and only funds that still exist are included (merged or closed funds, often weak ones, are missing). Both effects flatter the funds. The section \"Do the best funds stay the best?\" tests whether past winners kept winning.";
+  $("catFilter").innerHTML = `<option value="all">All categories</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)} (${DATA.categories[c]})</option>`).join("");
+  $("catFilter").onchange = renderPeriod; $("showN").onchange = renderPeriod;
+  const ter = DATA.ter;
+  $("method").innerHTML = [
+    "Funds: every live, open-ended Direct-plan Growth scheme in Large, Large & Mid, Mid, Small, Flexi, Multi cap, ELSS, Focused, Value, Contra, Dividend Yield, Aggressive Hybrid, Balanced Advantage / Dynamic Asset Allocation and Multi Asset Allocation categories. Sector/thematic funds, index funds, ETFs and fund-of-funds are excluded. A fund counts in a period only if it existed at the period's start.",
+    "Direct plans began on 1 January 2013, so no comparison starts earlier. Fund NAVs are net of the fund's own expenses.",
+    `Strategies use index data reduced by a typical index-fund/ETF expense ratio a year: Nifty 100 ${pct(ter.L, 2)}, Midcap 150 ${pct(ter.M, 2)}, Smallcap 250 ${pct(ter.S, 2)}, gold ${pct(ter.G, 2)}, S&P 500 ${pct(ter.U, 2)}, 10y G-Sec ${pct(ter.B, 2)}, Nifty 500 ${pct(ter.N, 2)}.`,
+    "After tax if sold: 12.5% on gains for funds and strategies (bonds inside the 6-asset mix at 30%). Funds rebalance inside the fund without tax; the strategies pay tax when they rebalance. Hybrid funds are treated as equity-taxed; some multi-asset funds are taxed differently. The ₹1.25 lakh LTCG exemption is ignored.",
+    "Survivorship and hindsight bias favour the funds: weak funds that closed or merged are missing, and the 'best' funds are chosen after the fact.",
+    "Strategy bond data before 2011 is approximate, but nothing here starts before 2013.",
+  ].map(x => `<li>${esc(x)}</li>`).join("");
+  renderTakeaways(); renderSummary(); renderGrowth(); renderPeriodTabs(); renderPeriod(); renderRoll(); renderPersist();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderGrowth(); renderSummary(); renderRoll(); });
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>

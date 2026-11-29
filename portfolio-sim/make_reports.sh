@@ -10,6 +10,7 @@ if [[ "${1:-}" == "--fetch" ]]; then
   python3 -m portfolio_sim.fetch "NIFTY 500"
   python3 -m portfolio_sim.fetch --global
   python3 -m portfolio_sim.fetch --gsec
+  python3 -m portfolio_sim.mf --out data/mf      # ~434 mutual fund NAV histories from mfapi.in (slow)
 fi
 
 INDIA=(--large data/nifty100.csv --mid data/midcap150.csv --small data/smallcap250.csv --benchmark data/nifty500.csv --hub ../index.html)
@@ -41,3 +42,10 @@ python3 analysis/rolling_windows.py
 
 echo "== Adding government bonds"
 python3 analysis/bonds_mix.py
+
+if [[ -f data/mf/universe.csv ]]; then
+  echo "== Strategies vs mutual funds"
+  python3 analysis/funds_compare.py --nav-dir data/mf
+else
+  echo "== Skipping mutual fund comparison: run 'python3 -m portfolio_sim.mf --out data/mf' first"
+fi
