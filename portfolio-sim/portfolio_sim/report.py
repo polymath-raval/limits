@@ -24,7 +24,7 @@ def build_report(prices: pd.DataFrame, cfg: SimConfig, out: str | Path, *,
                  source: str, kind: str = "Total Return Index levels",
                  short_names: list[str] | None = None, warning: str | None = None,
                  benchmark: pd.Series | None = None, notes: str | None = None,
-                 instruments: dict | None = None) -> Path:
+                 instruments: dict | None = None, hub: str | None = None) -> Path:
     """``benchmark``: optional single index (e.g. Nifty 500) shown as buy & hold,
     reindexed onto ``prices``' dates."""
     bench = None
@@ -41,6 +41,7 @@ def build_report(prices: pd.DataFrame, cfg: SimConfig, out: str | Path, *,
         "warning": warning,
         "bench": bench,
         "notes": notes,
+        "hub": hub,
         "instruments": _pick_instruments(instruments, list(prices.columns)
                                          + ([str(benchmark.name)] if benchmark is not None else [])),
         "defaults": {

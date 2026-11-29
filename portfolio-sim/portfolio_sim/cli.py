@@ -65,6 +65,7 @@ def main(argv=None):
     p.add_argument("--rolling", type=int, default=7, help="rolling window in years for rolling_<N>y.csv; 0 = skip")
     p.add_argument("--instruments", default=str(Path(__file__).resolve().parents[1] / "data" / "instruments.json"),
                    help="JSON list of Indian funds per asset, shown in the report ('' to omit)")
+    p.add_argument("--hub", help="relative link back to an index page, shown at the top of the report")
     p.add_argument("--start")
     p.add_argument("--end")
     p.add_argument("--out", default="reports", help="output directory")
@@ -134,7 +135,7 @@ def main(argv=None):
     if a.instruments and Path(a.instruments).exists() and not a.demo:
         instruments = json.loads(Path(a.instruments).read_text(encoding="utf-8"))
     report = build_report(prices, cfg, out / "report.html", source=source, warning=warning, benchmark=bench,
-                          instruments=instruments,
+                          instruments=instruments, hub=a.hub,
                           short_names=[x.strip() for x in a.short.split(",")] if a.short
                           else (["Large", "Mid", "Small"] + list(prices.columns[3:])),
                           notes=None if not a.asset else (

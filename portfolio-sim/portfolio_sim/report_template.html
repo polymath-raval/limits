@@ -126,6 +126,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 </head>
 <body>
 <main>
+  <p class="jump" id="hubLink" hidden style="margin:0 0 8px"><a href="#">← All reports</a></p>
   <h1>Index rebalancing backtest</h1>
   <p class="sub" id="subtitle"></p>
   <div class="banner" id="banner" hidden></div>
@@ -696,6 +697,7 @@ function init() {
   $("band").value = d.band == null ? "none" : d.band.toFixed(2);
   $("check").value = d.check; $("tax").value = d.tax_rate * 100; $("initial").value = d.initial;
   $("kind").textContent = DATA.kind;
+  if (DATA.hub) { $("hubLink").hidden = false; $("hubLink").querySelector("a").href = DATA.hub; }
   if (DATA.instruments) {
     const inv = DATA.instruments;
     $("invest").hidden = false; $("investJump").hidden = false;

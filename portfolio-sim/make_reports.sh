@@ -11,7 +11,7 @@ if [[ "${1:-}" == "--fetch" ]]; then
   python3 -m portfolio_sim.fetch --global
 fi
 
-INDIA=(--large data/nifty100.csv --mid data/midcap150.csv --small data/smallcap250.csv --benchmark data/nifty500.csv)
+INDIA=(--large data/nifty100.csv --mid data/midcap150.csv --small data/smallcap250.csv --benchmark data/nifty500.csv --hub ../index.html)
 
 echo "== India only: 33/33/33, ±10 pts"
 python3 -m portfolio_sim "${INDIA[@]}" --out reports/india
@@ -22,7 +22,7 @@ python3 -m portfolio_sim "${INDIA[@]}" \
   --short "Large,Mid,Small,Gold,S&P" --weights 25,20,15,20,20 --out reports/global
 
 echo "== Demo (synthetic data)"
-python3 -m portfolio_sim --demo --out reports/demo > /dev/null
+python3 -m portfolio_sim --demo --hub ../index.html --out reports/demo > /dev/null
 
 echo "== Rolling 7-year analyses"
 mkdir -p reports/analysis
