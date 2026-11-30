@@ -56,6 +56,9 @@ python3 analysis/tax.py
 echo "== Goal probability (block bootstrap, ~8 min)"
 python3 analysis/goal.py
 
+echo "== Lump sum return odds (~2 min)"
+python3 analysis/lumpsum_odds.py
+
 echo "== Refined mix"
 python3 analysis/refined.py
 

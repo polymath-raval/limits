@@ -13,6 +13,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
+| [`reports/lumpsum/report.html`](reports/lumpsum/report.html) | Lump sum: chance of each yearly return (≥0, 6, 8, 10, 12, 15, 20%) over 3–15 years, per mix, simulated and actual |
 | [`reports/goal/report.html`](reports/goal/report.html) | Goal probability: chance of ₹1.5 crore from a ₹25,000 SIP over 15 years, per mix, from resampled history |
 | [`reports/tax/report.html`](reports/tax/report.html) | Real Indian tax rules vs the flat 12.5% assumption, and harvesting the ₹1.25 lakh exemption |
 | [`reports/sip/report.html`](reports/sip/report.html) | Monthly SIPs: rebalancing by selling vs sending new money to the underweight asset, with real Indian tax rules |
@@ -493,7 +494,7 @@ held over a year until the year's long-term gain reaches ₹1.25 lakh).
 
 Tables: `reports/analysis/tax_full.csv`, `tax_harvest_windows.csv`, `tax_rules_windows.csv` (`analysis/tax.py`).
 
-## 10. Goal probability: how likely is ₹1.5 crore?
+## 10. Odds: how likely is ₹1.5 crore, or a given return?
 
 ₹25,000 a month for 15 years (₹45 L invested), target ₹1.5 crore after tax. 3,000 simulated futures per mix, each
 stitched from random 12-month stretches of Apr 2005 – Nov 2026 monthly returns (all assets from the same months, so
@@ -524,6 +525,27 @@ real Indian tax, index-fund costs, sold at the end. "Conservative" cuts every as
   ₹62–72 L today).
 
 Tables: `reports/analysis/goal_mixes.csv`, `goal_horizons.csv` (`analysis/goal.py`).
+
+### Lump sum: the chance of each yearly return
+
+₹10 lakh invested once, same simulation (3,000 futures per mix and holding period), yearly return after tax if sold.
+Main mix vs Nifty 500 alone, returns as in 2005–2026 (conservative, −3%/yr, in brackets):
+
+| Held | Not losing money | ≥ 8% | ≥ 12% | ≥ 15% | Bottom 10% | Median |
+|---|---|---|---|---|---|---|
+| 3 years | 94% (91%) vs 86% | 81% vs 68% | 65% (52%) vs 56% | 52% vs 45% | 3.7% vs −3.6% | 15.4% vs 13.8% |
+| 5 years | 97% (95%) vs 90% | 87% vs 71% | 69% (51%) vs 56% | 52% vs 44% | 6.2% vs 0.1% | 15.4% vs 13.6% |
+| 10 years | 100% (99%) vs 96% | 92% vs 78% | 76% (53%) vs 59% | 55% vs 42% | 9.0% vs 4.3% | 15.8% vs 13.6% |
+| 15 years | 100% (100%) vs 98% | 96% vs 81% | 81% (56%) vs 60% | 58% vs 43% | 10.1% vs 5.5% | 16.0% vs 13.8% |
+
+- **Expect about 15–16% a year after tax (12–13% conservative)**; 12% a year is likely over 10 years (76%), 15% is a
+  coin flip (55%), 20% is a long shot (19%).
+- **Time narrows the range, the mix trims the bad cases:** the top 10% of outcomes are similar for the main mix and
+  Nifty 500, but Nifty 500's bottom 10% is 4–7 points a year lower.
+- **Actual 2005–2026 windows were kinder** (every 7-year window of the main mix earned at least 11.3% a year) but they
+  overlap and come from one period; the simulation shows the wider range that was possible.
+
+Table: `reports/analysis/lumpsum_odds.csv` (`analysis/lumpsum_odds.py`), report: `reports/lumpsum/report.html`.
 
 ## 11. What the published research says (and it matches)
 

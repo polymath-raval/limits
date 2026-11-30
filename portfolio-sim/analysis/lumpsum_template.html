@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lump Sum Odds</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --x-main: #257de0; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
+  --band-outer: rgba(37, 125, 224, 0.12); --band-inner: rgba(37, 125, 224, 0.25); --ink: #191919; --target: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --x-main: #338ced; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+    --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+  --x-main: #338ced; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+  --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12px; color: var(--text-secondary); } .tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .tile .d { font-size: 12px; color: var(--text-secondary); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
+th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
+tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+td.lead, th.lead { border-left: 1px solid var(--grid); }
+tr.bench td { color: var(--text-secondary); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.line-key.dash { border-top-style: dashed; }
+.band-key { display: inline-block; width: 18px; height: 10px; background: var(--band-inner); vertical-align: middle; margin-right: 4px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
+.chart-box { position: relative; height: 330px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+<style>
+.heat td.p { color: var(--text-primary); }
+.ctrl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 4px 0 10px; font-size: 13px; color: var(--text-secondary); }
+.ctrl select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); max-width: 100%; }
+.ctrl label { display: flex; gap: 6px; align-items: center; min-width: 0; }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>Lump sum: what return can I expect?</h1>
+  <p class="sub" id="subtitle"></p>
+
+  <div class="tabs" id="viewTabs" role="group" aria-label="Data"></div>
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2>Verdict</h2>
+    <ul class="takeaways" id="takeaways"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Chance of earning at least…</h2>
+    <div class="ctrl"><label>Mix <select id="mixSel"></select></label></div>
+    <p class="note" id="oddsNote"></p>
+    <div class="table-wrap"><table id="odds" class="heat"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>All mixes side by side</h2>
+    <div class="ctrl"><label>Holding period <select id="hzSel"></select></label></div>
+    <div class="table-wrap"><table id="mixes" class="heat"></table></div>
+  </section>
+
+  <section class="card">
+    <div class="charts">
+      <div>
+        <h3 id="curveTitle">Chance of at least 12% a year, by holding period</h3>
+        <div class="ctrl"><label>Return <select id="thSel"></select></label></div>
+        <div class="legend" id="curveLegend"></div>
+        <div class="chart-box"><canvas id="curve" aria-label="Chance of reaching the selected return by holding period"></canvas></div>
+      </div>
+      <div>
+        <h3 id="distTitle">Spread of yearly returns</h3>
+        <p class="note" id="distNote"></p>
+        <div class="legend" id="distLegend"></div>
+        <div class="chart-box"><canvas id="dist" aria-label="Distribution of yearly returns for the selected mix and horizon"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details>
+  </section>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 0) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const XC = k => css("--x-" + k);
+const TK = t => "p_ge_" + Math.round(t * 100);
+const short = m => DATA.mixes[m].split(":")[0];
+let view = "history", mix = "main", hz = 10, th = 0.12;
+const get = (v, m, y) => DATA.rows.find(r => r.view === v && r.mix === m && r.years === y);
+const shade = p => { const a = Math.max(0, Math.min(1, p)); return `background: color-mix(in srgb, var(--x-main) ${Math.round(a * 42)}%, transparent)`; };
+const thLabel = t => t === 0 ? "Not losing money" : "≥ " + Math.round(t * 100) + "%";
+
+function controls() {
+  $("viewTabs").innerHTML = Object.entries(DATA.views).map(([k, v]) => `<button type="button" aria-pressed="${k === view}" data-k="${k}">${esc(v)}</button>`).join("");
+  $("viewTabs").querySelectorAll("button").forEach(b => b.onclick = () => { view = b.dataset.k; render(); });
+}
+
+function tiles() {
+  const r = get(view, "main", 10), n = get(view, "n500", 10);
+  $("tiles").innerHTML = [
+    ["Typical (median) return", pct(r.cagr_p50, 1) + "/yr", `main mix, held 10 years (Nifty 500: ${pct(n.cagr_p50, 1)})`],
+    ["Chance of at least 12% a year", pct(r.p_ge_12), `main mix, 10 years (Nifty 500: ${pct(n.p_ge_12)})`],
+    ["Bad case (bottom 10%)", pct(r.cagr_p10, 1) + "/yr", `1 in 10 outcomes below this (Nifty 500: ${pct(n.cagr_p10, 1)})`],
+    ["Chance of losing money", pct(1 - r.p_ge_0, 1), `main mix, 10 years (Nifty 500: ${pct(1 - n.p_ge_0, 1)})`],
+  ].map(([k, v, d]) => `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="d">${esc(d)}</div></div>`).join("");
+}
+
+function oddsTable() {
+  $("oddsNote").textContent = view === "actual"
+    ? "Every real start month in 2005–2026. Windows overlap heavily, so long horizons rest on only a few independent periods; read them as what happened, not as odds."
+    : `${DATA.paths.toLocaleString("en-IN")} simulated futures per cell. Yearly return after tax if sold (CAGR), ₹10 lakh invested once.`;
+  let h = `<thead><tr><th>Held for</th>${DATA.thresholds.map(t => `<th>${thLabel(t)}</th>`).join("")}<th class="lead">Bottom 10%</th><th>Median</th><th>Top 10%</th><th class="lead">Worst fall, median</th></tr></thead><tbody>`;
+  for (const y of DATA.horizons) { const r = get(view, mix, y);
+    h += `<tr><td>${y} years${view === "actual" ? ` <span class="note">(${r.n})</span>` : ""}</td>` + DATA.thresholds.map(t => `<td class="p" style="${shade(r[TK(t)])}">${pct(r[TK(t)])}</td>`).join("") +
+      `<td class="lead">${pct(r.cagr_p10, 1)}</td><td><b>${pct(r.cagr_p50, 1)}</b></td><td>${pct(r.cagr_p90, 1)}</td><td class="lead">${r.dd_median == null ? "—" : pct(r.dd_median)}</td></tr>`; }
+  $("odds").innerHTML = h + "</tbody>";
+}
+
+function mixTable() {
+  let h = `<thead><tr><th>Mix</th>${DATA.thresholds.map(t => `<th>${thLabel(t)}</th>`).join("")}<th class="lead">Bottom 10%</th><th>Median</th><th>Top 10%</th></tr></thead><tbody>`;
+  for (const m of Object.keys(DATA.mixes)) { const r = get(view, m, hz);
+    h += `<tr class="${m === "n500" ? "bench" : ""}"><td><span class="sw" style="background:${XC(m)}"></span>${esc(DATA.mixes[m])}</td>` + DATA.thresholds.map(t => `<td class="p" style="${shade(r[TK(t)])}">${pct(r[TK(t)])}</td>`).join("") +
+      `<td class="lead">${pct(r.cagr_p10, 1)}</td><td><b>${pct(r.cagr_p50, 1)}</b></td><td>${pct(r.cagr_p90, 1)}</td></tr>`; }
+  $("mixes").innerHTML = h + "</tbody>";
+}
+
+function takeaways() {
+  const H = y => get("history", "main", y), C = y => get("conservative", "main", y), N = y => get("history", "n500", y), A = y => get("actual", "main", y);
+  $("takeaways").innerHTML = [
+    `<b>Expect about ${pct(H(10).cagr_p50, 0)} a year after tax from the main mix, ${pct(C(10).cagr_p50, 0)} if returns are 3% a year lower</b>, but the range is wide over short periods: over 3 years, 1 in 10 simulated futures earned less than ${pct(H(3).cagr_p10, 1)} a year and 1 in 10 more than ${pct(H(3).cagr_p90, 0)}.`,
+    `<b>Time narrows the range.</b> The chance of beating a 6–7% fixed deposit rises from ${pct(H(3).p_ge_6)} over 3 years to ${pct(H(10).p_ge_6)} over 10 and ${pct(H(15).p_ge_6)} over 15 (${pct(C(3).p_ge_6)} → ${pct(C(15).p_ge_6)} conservative). Losing money over 7+ years was very rare (${pct(1 - H(7).p_ge_0, 1)}).`,
+    `<b>12% a year is likely, 15% is a coin flip, 20% is a long shot</b> over 10 years: ${pct(H(10).p_ge_12)}, ${pct(H(10).p_ge_15)} and ${pct(H(10).p_ge_20)} (conservative: ${pct(C(10).p_ge_12)}, ${pct(C(10).p_ge_15)}, ${pct(C(10).p_ge_20)}).`,
+    `<b>The mix mainly changes the bad cases.</b> Nifty 500 alone had a similar top end but a much worse bottom: over 5 years its bottom 10% was ${pct(N(5).cagr_p10, 1)} a year vs ${pct(H(5).cagr_p10, 1)} for the main mix, and it lost money in ${pct(1 - N(5).p_ge_0)} of futures vs ${pct(1 - H(5).p_ge_0)}.`,
+    `<b>Real 2005–2026 history was kinder than the simulation:</b> every 7-year window of the main mix earned at least ${pct(A(7).cagr_min, 1)} a year (simulated: 1 in 10 below ${pct(H(7).cagr_p10, 1)}). That's ${A(7).n} overlapping windows from one period; the simulation reshuffles it to show what else could have happened.`,
+  ].map(x => `<li>${x}</li>`).join("");
+}
+
+let charts = {};
+function chartsRender() {
+  if (!window.Chart) return;
+  Object.values(charts).forEach(c => c.destroy());
+  const grid = css("--grid"), txt = css("--text-secondary"), ms = Object.keys(DATA.mixes);
+  $("curveTitle").textContent = `Chance of ${th === 0 ? "not losing money" : "at least " + Math.round(th * 100) + "% a year"}, by holding period`;
+  $("curveLegend").innerHTML = ms.map(m => `<span><span class="line-key${m === "n500" ? " dash" : ""}" style="border-color:${XC(m)}"></span>${esc(short(m))}</span>`).join("");
+  charts.curve = new Chart($("curve"), { type: "line",
+    data: { labels: DATA.horizons.map(y => y + " yrs"), datasets: ms.map(m => ({ label: short(m), data: DATA.horizons.map(y => get(view, m, y)[TK(th)]),
+      borderColor: XC(m), backgroundColor: XC(m), borderWidth: m === "main" ? 2.5 : 1.6, borderDash: m === "n500" ? [5, 4] : [], pointRadius: 3 })) },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${pct(c.parsed.y)}` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt } }, y: { min: 0, max: 1, grid: { color: grid }, ticks: { color: txt, callback: v => pct(v) } } } } });
+  const dv = view === "actual" ? "history" : view;
+  $("distTitle").textContent = `Spread of yearly returns, ${short(mix)} vs Nifty 500, held ${hz} years`;
+  $("distNote").textContent = `Share of simulated futures in each 1% band (${DATA.views[dv]}). Ends include everything beyond −10% and 40%.`;
+  $("distLegend").innerHTML = `<span><span class="sw" style="background:${XC(mix)}"></span>${esc(short(mix))}</span>` + (mix !== "n500" ? `<span><span class="line-key dash" style="border-color:${XC("n500")}"></span>Nifty 500</span>` : "");
+  charts.dist = new Chart($("dist"), { data: { labels: DATA.bins.map(b => pct(b)), datasets: [
+      { type: "bar", label: short(mix), data: DATA.dist[`${dv}:${mix}:${hz}`], backgroundColor: XC(mix), barPercentage: 1, categoryPercentage: 0.9 },
+      ...(mix !== "n500" ? [{ type: "line", label: "Nifty 500", data: DATA.dist[`${dv}:n500:${hz}`], borderColor: XC("n500"), borderDash: [5, 4], borderWidth: 1.6, pointRadius: 0, tension: 0.3 }] : []) ] },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => `${i[0].label} to ${pct(DATA.bins[i[0].dataIndex] + 0.01)} a year`, label: c => `${c.dataset.label}: ${pct(c.parsed.y, 1)} of futures` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 11, maxRotation: 0 } }, y: { grid: { color: grid }, ticks: { color: txt, callback: v => pct(v) } } } } });
+}
+
+function render() { controls(); tiles(); oddsTable(); mixTable(); chartsRender(); }
+
+function init() {
+  $("subtitle").textContent = `₹10 lakh invested once and held 3–15 years, ±5 rebalancing each December, real Indian tax if sold at the end. Chance of each yearly return (after tax) from ${DATA.paths.toLocaleString("en-IN")} simulated futures per mix, built from random ${DATA.block}-month stretches of ${DATA.data_start.slice(0, 7)} – ${DATA.data_end.slice(0, 7)} returns, and from the actual windows.`;
+  $("mixSel").innerHTML = Object.entries(DATA.mixes).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  $("mixSel").onchange = e => { mix = e.target.value; oddsTable(); chartsRender(); };
+  $("hzSel").innerHTML = DATA.horizons.map(y => `<option value="${y}" ${y === hz ? "selected" : ""}>${y} years</option>`).join("");
+  $("hzSel").onchange = e => { hz = +e.target.value; mixTable(); chartsRender(); };
+  $("thSel").innerHTML = DATA.thresholds.map(t => `<option value="${t}" ${t === th ? "selected" : ""}>${thLabel(t)}</option>`).join("");
+  $("thSel").onchange = e => { th = +e.target.value; chartsRender(); };
+  $("method").innerHTML = [
+    `Block bootstrap: each future joins random ${DATA.block}-month stretches of real monthly returns, every asset from the same months, so correlations and crashes stay realistic. All mixes see the same futures.`,
+    "Same engine as the SIP, tax and goal reports: ₹10 lakh on day one at target weights, ±5 band checked each December (Nifty 500 alone is never sold), FIFO lots, real Indian capital-gains tax (20% / 12.5%, ₹1.25 lakh exemption, slab rate 30% for short-term gold and S&P 500), index-fund costs, everything sold at the end and taxed.",
+    `Conservative: every asset's return cut by ${(DATA.haircut * 100).toFixed(0)}% a year (weaker markets, slower rupee fall, smaller mid-cap edge).`,
+    "Actual windows: every month-end start in 2005–2026. They overlap, so a 15-year column rests on very few independent periods and looks narrower than the real uncertainty.",
+    "Returns are in rupees, not adjusted for inflation (5–6% a year has been typical). The simulation can't produce a crisis worse than the worst 12 months in 2005–2026. A ₹1 lakh lump sum would pay almost no tax (the ₹1.25 lakh exemption), so its returns would be slightly higher.",
+  ].map(x => `<li>${esc(x)}</li>`).join("");
+  takeaways(); render();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", chartsRender);
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>

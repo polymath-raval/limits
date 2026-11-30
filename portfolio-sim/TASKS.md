@@ -13,6 +13,7 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 - [ ] Spending phase: monthly withdrawals (SWP), safe withdrawal rate, sequence-of-returns risk; selling down over
   several financial years to use each year's exemption.
 - [ ] Real fund NAVs instead of index values for the main candidate (tracking error, gold ETF domestic price).
+- [ ] Nifty Microcap 250 (Motilal Oswal index fund, 2023): backtest alone and as a 5–10% slice; history is back-calculated.
 - [ ] Rupee stress test: S&P 500 results if the rupee stays flat against the dollar.
 
 ## Decided not to do
@@ -22,6 +23,8 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Done
 
+- [x] Lump-sum return odds: ₹10 lakh, main mix, 10 years: median 15.8%/yr after tax; ≥12% in 76% of futures, ≥15%
+  in 55%, loss 0.2% (Nifty 500: 13.6%, 59%, 4%). Report: `reports/lumpsum/report.html`.
 - [x] Analysis 3, goal probability (block bootstrap, 3,000 futures): ₹25k/month for 15 years reaches ₹1.5 Cr in ~60%
   of futures for the main mix (33% with returns 3%/yr lower; Nifty 500 alone 45%). 80% needs ~₹32–42k/month or
   20 years. Report: `reports/goal/report.html`.
