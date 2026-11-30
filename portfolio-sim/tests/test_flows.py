@@ -1,0 +1,68 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from portfolio_sim.flows import FlowConfig, _allocate, simulate_flows, xirr
+
+
+def monthly(rows, start="2020-01-31"):
+    idx = pd.date_range(start, periods=len(rows), freq="ME")
+    return pd.DataFrame(rows, index=idx, columns=list("AB")[: len(rows[0])], dtype=float)
+
+
+def test_xirr_constant_growth():
+    d0 = pd.Timestamp("2020-01-01")
+    flows = [(d0, -100.0), (d0 + pd.Timedelta(days=round(365.25 * 2)), 121.0)]
+    assert xirr(flows) == pytest.approx(0.10, abs=1e-4)
+
+
+def test_underweight_allocation_fills_gaps_first():
+    a = _allocate(np.array([60.0, 40.0]), np.array([0.5, 0.5]), 10.0, "underweight")
+    np.testing.assert_allclose(a, [0, 10])
+    a = _allocate(np.array([60.0, 40.0]), np.array([0.5, 0.5]), 40.0, "underweight")   # gap 20, rest pro-rata
+    np.testing.assert_allclose(a, [10, 30])
+
+
+def test_no_selling_means_no_tax_until_final_sale_and_exemption_applies():
+    # one equity asset doubling over 3 years, lump sum only
+    px = monthly([[100.0]] * 1 + [[100.0 + 100.0 * k / 36] for k in range(1, 37)])
+    cfg = FlowConfig(weights=(1.0,), classes=("eq",), initial=200_000, sip=0)
+    r = simulate_flows(px, cfg)
+    assert r.trades == 0
+    gain = 200_000.0
+    assert r.total_tax == pytest.approx(0.125 * (gain - 125_000))     # long-term, above the exemption
+    assert r.final_after_tax == pytest.approx(400_000 - 0.125 * (gain - 125_000))
+
+
+def test_short_term_sale_taxed_at_20_percent():
+    # A rises 50% in 6 months, B flat; band rebalancing in December sells A held < 1 year
+    rows = [[100, 100]] + [[100 + 50 * k / 6, 100] for k in range(1, 7)] + [[150, 100]] * 6
+    px = monthly(rows, start="2020-06-30")
+    cfg = FlowConfig(weights=(.5, .5), classes=("eq", "eq"), initial=100_000, sip=0, band=0.05, check="yearly")
+    r = simulate_flows(px, cfg)
+    assert r.trades == 1
+    # sold value: A 75k of 125k total -> target 62.5k, sold 12.5k of A with cost 100 per 150 price
+    st_gain = 12_500 * (1 - 100 / 150)
+    first_fy_tax = r.tax_by_fy[2021]
+    assert first_fy_tax == pytest.approx(0.20 * st_gain, rel=1e-6)
+
+
+def test_harvesting_uses_the_exemption_and_lowers_later_tax():
+    # equity rising steadily for 4 years from a big lump sum
+    rows = [[100 * 1.15 ** (k / 12)] for k in range(49)]
+    px = monthly(rows, start="2020-03-31")
+    base = simulate_flows(px, FlowConfig(weights=(1.0,), classes=("eq",), initial=2_000_000, sip=0))
+    harv = simulate_flows(px, FlowConfig(weights=(1.0,), classes=("eq",), initial=2_000_000, sip=0, harvest=True))
+    assert harv.harvested > 0
+    assert harv.total_tax < base.total_tax
+    assert harv.final_after_tax > base.final_after_tax
+    assert harv.xirr > base.xirr
+
+
+def test_gold_short_term_uses_slab_rate():
+    rows = [[100, 100]] + [[100, 100 + 50 * k / 6] for k in range(1, 7)] + [[100, 150]] * 6
+    px = monthly(rows, start="2020-06-30")
+    cfg = FlowConfig(weights=(.5, .5), classes=("eq", "gold"), initial=100_000, sip=0, band=0.05, slab=0.30)
+    r = simulate_flows(px, cfg)
+    st_gain = 12_500 * (1 - 100 / 150)
+    assert r.tax_by_fy[2021] == pytest.approx(0.30 * st_gain, rel=1e-6)

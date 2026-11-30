@@ -1,0 +1,300 @@
+"""Cash-flow simulation with FIFO tax lots and current Indian capital-gains rules.
+
+Designed for monthly data (one row per month-end): contributions happen on each row, the drift check and the
+financial-year tax settlement use the December and March rows.
+
+Contributions
+  initial  lump sum on the first row
+  sip      amount added on every row except the last (the last row is the sale)
+  contrib  "prorata"     buy every asset at its target weight
+           "underweight" send new money to assets below target first (rebalancing without selling)
+
+Rebalancing (selling)
+  band + check   sell/buy back to target when any asset is more than `band` off target on a check row
+                 (check: "yearly" = December rows, "quarterly", "monthly")
+  calendar       "annual": always rebalance on December rows
+  neither        never sell
+
+Tax (current rules, applied to the whole period; the 2024 Budget rates)
+  asset class "eq"   (Indian equity fund)   held > 365 days: 12.5% above a shared ₹1.25 lakh/FY exemption;
+                                             otherwise 20%
+  asset class "gold" (gold ETF)              held > 365 days: 12.5%; otherwise the slab rate
+  asset class "intl" (international FoF)     held > 730 days: 12.5%; otherwise the slab rate
+  Losses: short-term losses offset any gains (short-term first), long-term losses only long-term gains, within
+  the financial year (April–March); no carry-forward. Units are sold first-in-first-out.
+  Tax is paid from the investor's pocket at each financial-year end (not from the portfolio) and appears as a
+  cash outflow in the XIRR.
+
+Harvesting
+  harvest=True   on each March row, sell and immediately rebuy Indian-equity lots held > 365 days until the
+                 year's long-term gains reach the exemption, so future tax is lower (basis steps up).
+
+The final row sells everything; that sale's tax is added to the final financial year.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+
+import numpy as np
+import pandas as pd
+
+ST_EQ, LT, LT_EXEMPT = 0.20, 0.125, 125_000.0
+HOLD_DAYS = {"eq": 365, "gold": 365, "intl": 730}
+
+
+@dataclass(frozen=True)
+class FlowConfig:
+    weights: tuple[float, ...]
+    classes: tuple[str, ...]                 # "eq" | "gold" | "intl" per asset
+    initial: float = 0.0
+    sip: float = 25_000.0
+    contrib: str = "prorata"                 # "prorata" | "underweight"
+    band: float | None = None
+    check: str = "yearly"                    # "yearly" | "quarterly" | "monthly"
+    calendar: str | None = None              # "annual" or None
+    harvest: bool = False
+    slab: float = 0.30
+    exemption: float = LT_EXEMPT
+    label: str = ""
+
+    def __post_init__(self):
+        w = np.asarray(self.weights, float)
+        if len(self.weights) != len(self.classes) or (w < 0).any() or not np.isclose(w.sum(), 1.0, atol=1e-6):
+            raise ValueError("weights must be non-negative, sum to 1 and match classes")
+        if any(c not in HOLD_DAYS for c in self.classes):
+            raise ValueError(f"classes must be among {list(HOLD_DAYS)}")
+        if self.contrib not in ("prorata", "underweight"):
+            raise ValueError("contrib must be 'prorata' or 'underweight'")
+
+
+@dataclass
+class FlowResult:
+    config: FlowConfig
+    dates: pd.DatetimeIndex
+    values: pd.Series               # portfolio value after each row's trades
+    nav: pd.Series                  # value per unit (time-weighted, ignores the size of contributions)
+    flows: list                     # (date, amount): negative = investor pays (SIP, tax), positive = receives
+    invested: float
+    tax_by_fy: dict = field(default_factory=dict)
+    trades: int = 0                 # rebalancing events (not SIP purchases)
+    harvested: float = 0.0          # gains realised by harvesting
+    final_value: float = 0.0        # before final sale
+    final_after_tax: float = 0.0
+
+    @property
+    def total_tax(self) -> float:
+        return float(sum(self.tax_by_fy.values()))
+
+    @property
+    def xirr(self) -> float:
+        return xirr(self.flows)
+
+    @property
+    def max_drawdown(self) -> float:
+        n = self.nav
+        return float((n / n.cummax() - 1).min())
+
+
+def xirr(flows: list) -> float:
+    """Annualised internal rate of return of dated cash flows (bisection on NPV)."""
+    if not flows:
+        return float("nan")
+    t0 = flows[0][0]
+    t = np.array([(d - t0).days / 365.25 for d, _ in flows])
+    a = np.array([x for _, x in flows], float)
+
+    def npv(r):
+        return float((a / (1 + r) ** t).sum())
+
+    lo, hi = -0.99, 10.0
+    if npv(lo) * npv(hi) > 0:
+        return float("nan")
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        if npv(lo) * npv(mid) <= 0:
+            hi = mid
+        else:
+            lo = mid
+    return (lo + hi) / 2
+
+
+def fy_of(d: pd.Timestamp) -> int:
+    """Indian financial year label: FY ending March 2026 -> 2026."""
+    return d.year + 1 if d.month >= 4 else d.year
+
+
+class _Book:
+    """FIFO lots per asset and the current financial year's realised gains."""
+
+    def __init__(self, classes):
+        self.classes = classes
+        self.lots = [[] for _ in classes]          # each lot: [buy_date, units, cost_per_unit]
+        self.realised = self._empty()
+
+    @staticmethod
+    def _empty():
+        return {"eq_st": 0.0, "eq_lt": 0.0, "slab_st": 0.0, "oth_lt": 0.0}
+
+    def buy(self, i, d, amount, price):
+        if amount > 1e-9:
+            self.lots[i].append([d, amount / price, price])
+
+    def units(self, i):
+        return sum(l[1] for l in self.lots[i])
+
+    def sell(self, i, d, amount, price):
+        """Sell `amount` rupees of asset i FIFO; book the gains; return realised long-term eq gain."""
+        need = amount / price
+        cls = self.classes[i]
+        while need > 1e-12 and self.lots[i]:
+            lot = self.lots[i][0]
+            take = min(need, lot[1])
+            gain = take * (price - lot[2])
+            long = (d - lot[0]).days > HOLD_DAYS[cls]
+            if cls == "eq":
+                self.realised["eq_lt" if long else "eq_st"] += gain
+            else:
+                self.realised["oth_lt" if long else "slab_st"] += gain
+            lot[1] -= take
+            need -= take
+            if lot[1] <= 1e-12:
+                self.lots[i].pop(0)
+
+    def eq_lt_unrealised_lots(self, i, d, price):
+        """(lot index, gain per unit) for eq lots held long enough with a gain, FIFO order."""
+        return [(k, price - l[2]) for k, l in enumerate(self.lots[i])
+                if (d - l[0]).days > HOLD_DAYS["eq"] and price > l[2]]
+
+    def settle(self, cfg: FlowConfig) -> float:
+        """Tax for the financial year just ended, with loss set-off; resets the year."""
+        r = self.realised
+        st = {"eq_st": (r["eq_st"], ST_EQ), "slab_st": (r["slab_st"], cfg.slab)}
+        lt = {"eq_lt": r["eq_lt"], "oth_lt": r["oth_lt"]}
+        # short-term losses offset short-term gains (higher rate first), then long-term gains
+        st_loss = -sum(min(0.0, g) for g, _ in st.values())
+        st_pos = {k: max(0.0, g) for k, (g, _) in st.items()}
+        for k in sorted(st_pos, key=lambda k: -st[k][1]):
+            use = min(st_pos[k], st_loss); st_pos[k] -= use; st_loss -= use
+        # long-term losses offset long-term gains only
+        lt_loss = -sum(min(0.0, g) for g in lt.values())
+        lt_pos = {k: max(0.0, g) for k, g in lt.items()}
+        for k in ("oth_lt", "eq_lt"):                      # use losses against the non-exempt bucket first
+            use = min(lt_pos[k], lt_loss); lt_pos[k] -= use; lt_loss -= use
+        for k in ("oth_lt", "eq_lt"):                      # leftover short-term losses against long-term gains
+            use = min(lt_pos[k], st_loss); lt_pos[k] -= use; st_loss -= use
+        tax = (st_pos["eq_st"] * ST_EQ + st_pos["slab_st"] * cfg.slab
+               + max(0.0, lt_pos["eq_lt"] - cfg.exemption) * LT + lt_pos["oth_lt"] * LT)
+        self.realised = self._empty()
+        return tax
+
+
+def _is_check(d: pd.Timestamp, cfg: FlowConfig) -> bool:
+    if cfg.check == "monthly":
+        return True
+    if cfg.check == "quarterly":
+        return d.month in (3, 6, 9, 12)
+    return d.month == 12
+
+
+def _allocate(values, target, amount, mode):
+    if mode == "prorata" or amount <= 0:
+        return target * amount
+    total = values.sum() + amount
+    gap = np.clip(target * total - values, 0, None)
+    if gap.sum() >= amount:
+        return gap / gap.sum() * amount
+    return gap + target * (amount - gap.sum())
+
+
+def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig) -> FlowResult:
+    """Run a contribution plan over monthly prices (rows = dates, columns = assets in cfg order)."""
+    px = prices.to_numpy(float)
+    idx = prices.index
+    n = px.shape[1]
+    if n != len(cfg.weights):
+        raise ValueError("price columns must match weights")
+    target = np.asarray(cfg.weights, float)
+    book = _Book(cfg.classes)
+    flows, values, navs = [], [], []
+    tax_by_fy = {}
+    invested = trades = 0
+    harvested = 0.0
+    nav, units_total = 1.0, 0.0
+
+    for t, d in enumerate(idx):
+        p = px[t]
+        held = np.array([book.units(i) * p[i] for i in range(n)])
+        total = held.sum()
+        if units_total > 0:
+            nav = total / units_total
+        # contributions
+        last = t == len(idx) - 1
+        amount = 0.0 if last else cfg.sip + (cfg.initial if t == 0 else 0.0)   # final row only sells
+        if amount > 0:
+            alloc = _allocate(held, target, amount, cfg.contrib)
+            for i in range(n):
+                book.buy(i, d, alloc[i], p[i])
+            flows.append((d, -amount))
+            invested += amount
+            units_total += amount / nav
+            held = held + alloc
+        # rebalancing by selling
+        if t > 0 and t < len(idx) - 1 and held.sum() > 0:
+            w = held / held.sum()
+            trigger = (cfg.calendar == "annual" and d.month == 12) or (
+                cfg.band is not None and _is_check(d, cfg) and np.abs(w - target).max() > cfg.band + 1e-12)
+            if trigger:
+                want = target * held.sum()
+                for i in range(n):
+                    if held[i] > want[i]:
+                        book.sell(i, d, held[i] - want[i], p[i])
+                for i in range(n):
+                    if held[i] < want[i]:
+                        book.buy(i, d, want[i] - held[i], p[i])
+                held = want
+                trades += 1
+        # financial-year end: harvest, then settle tax
+        if d.month == 3 and t < len(idx) - 1:
+            if cfg.harvest:
+                room = cfg.exemption - max(0.0, book.realised["eq_lt"])
+                for i in range(n):
+                    if cfg.classes[i] != "eq" or room <= 0:
+                        continue
+                    for k, gpu in book.eq_lt_unrealised_lots(i, d, p[i]):
+                        if room <= 0:
+                            break
+                        lot = book.lots[i][k]
+                        sell_units = min(lot[1], room / gpu)
+                        lot[1] -= sell_units
+                        book.realised["eq_lt"] += sell_units * gpu
+                        harvested += sell_units * gpu
+                        room -= sell_units * gpu
+                        book.buy(i, d, sell_units * p[i], p[i])        # rebuy at today's price
+                    book.lots[i] = [l for l in book.lots[i] if l[1] > 1e-12]
+            tax = book.settle(cfg)
+            if tax > 0:
+                tax_by_fy[fy_of(d)] = tax_by_fy.get(fy_of(d), 0.0) + tax
+                flows.append((d, -tax))
+        values.append(held.sum())
+        navs.append(nav if units_total == 0 else held.sum() / units_total)
+
+    # final sale of everything
+    d, p = idx[-1], px[-1]
+    final_value = values[-1]
+    for i in range(n):
+        u = book.units(i)
+        if u > 0:
+            book.sell(i, d, u * p[i], p[i])
+    final_tax = book.settle(cfg)
+    if final_tax > 0:
+        tax_by_fy[fy_of(d)] = tax_by_fy.get(fy_of(d), 0.0) + final_tax
+    flows.append((d, final_value - final_tax))
+    return FlowResult(config=cfg, dates=idx, values=pd.Series(values, index=idx), nav=pd.Series(navs, index=idx),
+                      flows=flows, invested=invested, tax_by_fy=tax_by_fy, trades=trades, harvested=harvested,
+                      final_value=final_value, final_after_tax=final_value - final_tax)
+
+
+def month_end_prices(daily: pd.DataFrame) -> pd.DataFrame:
+    """Last trading day of each month."""
+    return daily.groupby(daily.index.to_period("M")).tail(1)
