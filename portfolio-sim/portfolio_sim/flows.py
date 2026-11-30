@@ -220,14 +220,19 @@ def _allocate(values, target, amount, mode):
     return gap + target * (amount - gap.sum())
 
 
-def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig) -> FlowResult:
-    """Run a contribution plan over monthly prices (rows = dates, columns = assets in cfg order)."""
+def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig, schedule: pd.DataFrame | None = None) -> FlowResult:
+    """Run a contribution plan over monthly prices (rows = dates, columns = assets in cfg order).
+
+    schedule: optional target weights that change over time (rows = dates, same columns). From each listed date on,
+    that row replaces the target; new money and rebalancing follow it. cfg.weights is the target before the first row.
+    """
     px = prices.to_numpy(float)
     idx = prices.index
     n = px.shape[1]
     if n != len(cfg.weights):
         raise ValueError("price columns must match weights")
     target = np.asarray(cfg.weights, float)
+    sched = {} if schedule is None else {d: np.asarray(r, float) for d, r in zip(schedule.index, schedule[prices.columns].to_numpy())}
     book = _Book(cfg.classes)
     flows, values, navs, wts = [], [], [], []
     tax_by_fy = {}
@@ -237,6 +242,8 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig) -> FlowResult:
 
     for t, d in enumerate(idx):
         p = px[t]
+        if d in sched:
+            target = sched[d] / sched[d].sum()
         held = np.array([book.units(i) * p[i] for i in range(n)])
         total = held.sum()
         if units_total > 0:

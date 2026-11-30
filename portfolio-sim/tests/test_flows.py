@@ -76,3 +76,14 @@ def test_flat_mode_taxes_everything_at_one_rate():
     st_gain = 12_500 * (1 - 100 / 150)
     assert r.tax_by_fy[2021] == pytest.approx(0.125 * st_gain, rel=1e-6)
     assert r.gains["eq_st"] > 0   # final-sale gains are added to the same bucket
+
+
+def test_schedule_changes_target_and_rebalances():
+    idx = pd.date_range("2020-01-31", periods=30, freq="ME")
+    px = pd.DataFrame({"A": 100.0, "B": 100.0}, index=idx)
+    cfg = FlowConfig(weights=(0.5, 0.5), classes=("eq", "eq"), initial=100_000, sip=0, band=0.05, check="yearly")
+    sched = pd.DataFrame({"A": [0.8], "B": [0.2]}, index=[pd.Timestamp("2020-12-31")])
+    r = simulate_flows(px, cfg, schedule=sched)
+    assert r.weights.loc["2020-11-30"].round(3).tolist() == [0.5, 0.5]
+    assert r.weights.loc["2020-12-31"].round(3).tolist() == [0.8, 0.2]
+    assert r.trades == 1

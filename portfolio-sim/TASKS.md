@@ -5,6 +5,7 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Next
 
+- [ ] Decide the final weights (risk dial): 25/35/20/20 (more return, bigger falls) vs ~25/20/25/30 or 20/15/35/30.
 - [ ] Make the plain no-small-caps mix (Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20, ±5 year-end) the main
   candidate in the hub and FINDINGS; mark the Refined (factor) mix as tested, not recommended.
 
@@ -23,6 +24,9 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Done
 
+- [x] Allocation methods walk-forward (no small caps): inverse volatility / risk parity / max diversification matched
+  or beat 25/35/20/20 out of sample (14.8–15.4% vs 14.2%) with smaller falls (−13 to −17% vs −20%); main mix wins
+  most 5-year windows; return forecasts didn't help. Report: `reports/walkforward/report.html`.
 - [x] Lump-sum return odds: ₹10 lakh, main mix, 10 years: median 15.8%/yr after tax; ≥12% in 76% of futures, ≥15%
   in 55%, loss 0.2% (Nifty 500: 13.6%, 59%, 4%). Report: `reports/lumpsum/report.html`.
 - [x] Analysis 3, goal probability (block bootstrap, 3,000 futures): ₹25k/month for 15 years reaches ₹1.5 Cr in ~60%

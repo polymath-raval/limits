@@ -13,6 +13,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
+| [`reports/walkforward/report.html`](reports/walkforward/report.html) | Allocation methods (equal weight, inverse volatility, risk parity, max diversification, min variance, max Sharpe) tested walk-forward for the 4-asset mix |
 | [`reports/lumpsum/report.html`](reports/lumpsum/report.html) | Lump sum: chance of each yearly return (≥0, 6, 8, 10, 12, 15, 20%) over 3–15 years, per mix, simulated and actual |
 | [`reports/goal/report.html`](reports/goal/report.html) | Goal probability: chance of ₹1.5 crore from a ₹25,000 SIP over 15 years, per mix, from resampled history |
 | [`reports/tax/report.html`](reports/tax/report.html) | Real Indian tax rules vs the flat 12.5% assumption, and harvesting the ₹1.25 lakh exemption |
@@ -547,7 +548,48 @@ Main mix vs Nifty 500 alone, returns as in 2005–2026 (conservative, −3%/yr, 
 
 Table: `reports/analysis/lumpsum_odds.csv` (`analysis/lumpsum_odds.py`), report: `reports/lumpsum/report.html`.
 
-## 11. What the published research says (and it matches)
+## 11. Choosing the weights: allocation methods tested walk-forward
+
+Nifty 100 / Midcap 150 / Gold / S&P 500 (no small caps). Each December from 2010 every method set its weights from
+the previous 60 months only, then the portfolio was held with ±5 December rebalancing and real tax; results
+Dec 2010 – Nov 2026 count only what happened after each decision. ₹10 lakh lump sum; long only, 0–50% per asset.
+
+| Method | Average weights (L/M/G/U) | CAGR after tax | To Dec 2024 | Worst fall | Worst 12 months | 5-year median / worst | Beat main in 5-yr windows |
+|---|---|---|---|---|---|---|---|
+| **Our main mix (fixed)** | 25/35/20/20 | 14.2% | 14.5% | −20% | −11% | **14.4%** / 5.3% | — |
+| Equal weight | 25/25/25/25 | 14.1% | 14.2% | −17% | −6% | 13.5% / 6.0% | 25% |
+| Inverse volatility | 23/18/27/31 | 15.0% | 14.8% | −17% | −5% | 13.5% / 6.2% | 40% |
+| Risk parity | 19/15/35/31 | 14.8% | 14.3% | −15% | −2% | 12.9% / 7.1% | 34% |
+| Max diversification | 6/22/40/32 | **15.4%** | **15.1%** | −13% | −2% | 13.2% / 7.6% | 41% |
+| Minimum variance | 19/5/38/38 | 14.8% | 14.3% | **−12%** | −2% | 12.7% / **7.9%** | 33% |
+| Max Sharpe (shrunk returns) | 14/15/34/37 | 14.8% | 14.2% | −14% | −3% | 12.5% / 7.2% | 26% |
+| Nifty 500 alone | — | 10.7% | 11.6% | −29% | −27% | 13.1% / 1.1% | 7% |
+
+Fixed mixes over the whole Apr 2005 – Nov 2026 period, including 2008 (month-end values; weights chosen with
+hindsight, so for scale only):
+
+| Mix (L/M/G/U) | CAGR after tax | Worst fall | Worst 12 months |
+|---|---|---|---|
+| Main 25/35/20/20 | 16.4% | −39% | −35% |
+| Robust 25/20/25/30 | 16.1% | −30% | −26% |
+| Equal 25/25/25/25 | 16.2% | −32% | −28% |
+| Risk parity 20/15/35/30 | 15.8% | −23% | −18% |
+| Nifty 500 alone | 13.5% | −61% | −57% |
+
+- **The risk-based methods matched or beat the main mix out of sample, with much smaller falls.** Their return edge
+  mostly disappears if the test stops before the 2025–26 gold rally; the smaller falls don't.
+- **The main mix earns more in a typical 5-year window** (methods beat it in only 26–41% of windows) because it
+  leans on mid caps. That bet pays most of the time and costs the most in crashes.
+- **Forecasting returns didn't help** (max Sharpe no better than volatility-only methods), and results barely change
+  with a 3-, 5-, 10-year or full look-back. Both match the research (DeMiguel et al. 2009; risk estimates persist,
+  return estimates don't).
+- **The choice is a dial, not a right answer:** moving from 25/35/20/20 toward 25/20/25/30 or 20/15/35/30 gave up
+  about 0.3–0.6% a year (2005–2026) for a worst fall 9–16 points smaller. Gold above 30% is a big bet on one
+  commodity and the rupee; S&P 500 funds in India have had inflow caps.
+
+Tables: `reports/analysis/walkforward*.csv` (`analysis/walkforward.py`), report: `reports/walkforward/report.html`.
+
+## 12. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -562,7 +604,7 @@ Table: `reports/analysis/lumpsum_odds.csv` (`analysis/lumpsum_odds.py`), report:
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 12. Conclusions
+## 13. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule.
@@ -577,8 +619,11 @@ Table: `reports/analysis/lumpsum_odds.csv` (`analysis/lumpsum_odds.py`), report:
    instead did worse after tax (section 8).
 6. **Saving more and staying longer beat fine-tuning the mix:** ₹25,000 a month for 15 years reaches ₹1.5 crore in
    about 60% of simulated futures; ₹32,000 or 20 years makes it about 80–96% (section 10).
+7. **Weights are a risk dial:** methods that use only volatility and correlation (inverse volatility, risk parity)
+   matched the main mix's return out of sample with much smaller falls; the main mix earns more in typical windows
+   and falls harder (section 11).
 
-## 13. Caveats
+## 14. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.

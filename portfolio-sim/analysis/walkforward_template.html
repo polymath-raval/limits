@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allocation Methods Tested</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --x-main: #257de0; --a-L: #257de0; --a-M: #f47230; --a-G: #f2a600; --a-U: #00b894; --x-sel: #6a4ce2; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
+  --band-outer: rgba(37, 125, 224, 0.12); --band-inner: rgba(37, 125, 224, 0.25); --ink: #191919; --target: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --x-main: #338ced; --a-L: #338ced; --a-M: #e76624; --a-G: #d28e05; --a-U: #00a888; --x-sel: #9887ef; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+    --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+  --x-main: #338ced; --a-L: #338ced; --a-M: #e76624; --a-G: #d28e05; --a-U: #00a888; --x-sel: #9887ef; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+  --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12px; color: var(--text-secondary); } .tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .tile .d { font-size: 12px; color: var(--text-secondary); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
+th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
+tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+td.lead, th.lead { border-left: 1px solid var(--grid); }
+tr.bench td { color: var(--text-secondary); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.line-key.dash { border-top-style: dashed; }
+.band-key { display: inline-block; width: 18px; height: 10px; background: var(--band-inner); vertical-align: middle; margin-right: 4px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
+.chart-box { position: relative; height: 330px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+<style>
+.ctrl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 4px 0 10px; font-size: 13px; color: var(--text-secondary); }
+.ctrl select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); max-width: 100%; }
+.ctrl label { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.mixbar { display: inline-flex; width: 120px; height: 10px; border-radius: 3px; overflow: hidden; vertical-align: middle; }
+.mixbar span { display: block; height: 100%; flex: 0 0 auto; }
+th button.sort { all: unset; cursor: pointer; display: inline; } th button.sort:focus-visible { outline: 2px solid var(--accent); }
+th .arrow::after { content: ""; } th[aria-sort="descending"] .arrow::after { content: " ↓"; } th[aria-sort="ascending"] .arrow::after { content: " ↑"; }
+tr.ref td { color: var(--text-secondary); }
+tr.hl td { font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>Choosing the mix: allocation methods tested walk-forward</h1>
+  <p class="sub" id="subtitle"></p>
+
+  <section class="card">
+    <h2>Verdict</h2>
+    <ul class="takeaways" id="takeaways"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Walk-forward results</h2>
+    <p class="note" id="wfNote"></p>
+    <div class="legend" id="assetLegend"></div>
+    <div class="table-wrap"><table id="wf" class="sortable"></table></div>
+  </section>
+
+  <section class="card">
+    <div class="ctrl"><label>Method <select id="mSel"></select></label></div>
+    <div class="charts">
+      <div>
+        <h3 id="wTitle">Weights chosen each December</h3>
+        <div class="chart-box"><canvas id="wchart" aria-label="Target weights chosen each year by the selected method"></canvas></div>
+      </div>
+      <div>
+        <h3>5-year return after tax, by start month: method vs our main mix</h3>
+        <div class="legend" id="rollLegend"></div>
+        <div class="chart-box"><canvas id="roll" aria-label="Rolling 5-year returns of the selected method and the main mix"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Does the look-back period matter?</h2>
+    <p class="note" id="sensNote"></p>
+    <div class="table-wrap"><table id="sens"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Fixed mixes over the whole 2005–2026 period, including 2008</h2>
+    <p class="note">The walk-forward period starts in 2010, so it misses the 2008 crash. These fixed mixes run from April 2005 with the same rules. Their weights were chosen with hindsight, so read this for scale, not as proof. Worst falls use month-end values, so they are slightly smaller than daily figures elsewhere.</p>
+    <div class="table-wrap"><table id="full"></table></div>
+  </section>
+
+  <section class="card">
+    <details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details>
+  </section>
+</main>
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const A = ["L", "M", "G", "U"];
+const R = m => DATA.rows.find(r => r.method === m);
+const bar = w => `<span class="mixbar" aria-hidden="true">${A.map((a, i) => `<span style="width:${(w[i] * 100).toFixed(1)}%;background:var(--a-${a})"></span>`).join("")}</span>`;
+const wtxt = w => w.map(x => Math.round(x * 100)).join("/");
+const ADAPTIVE = ["invvol", "riskparity", "maxdiv", "minvar", "maxsharpe"];
+let sel = "maxdiv";
+
+function wfTable() {
+  $("assetLegend").innerHTML = A.map(a => `<span><span class="sw" style="background:var(--a-${a})"></span>${esc(DATA.assets[a])}</span>`).join("") + "<span>Average weights, Nifty 100 / Midcap 150 / Gold / S&amp;P 500</span>";
+  let h = `<thead><tr class="grp"><th></th><th class="lead"></th><th colspan="3" class="lead">Return after tax</th><th colspan="3" class="lead">Risk</th><th colspan="3" class="lead">Rolling 5-year windows</th><th class="lead"></th></tr>
+  <tr><th>Method</th><th class="lead">Average weights</th><th class="lead">Lump sum CAGR</th><th>CAGR to Dec 2024</th><th>SIP XIRR</th><th class="lead">Volatility</th><th>Worst fall</th><th>Worst 12 months</th><th class="lead">Median</th><th>Worst</th><th>Beat main mix</th><th class="lead">Trades</th></tr></thead><tbody>`;
+  for (const m of Object.keys(DATA.methods)) { const r = R(m);
+    const w = m === "n500" ? null : A.map(a => r["avg_" + a]);
+    h += `<tr class="${m === "n500" || m === "rp_hindsight" ? "ref" : ""} ${m === "main" ? "hl" : ""}"><td>${esc(DATA.methods[m])}</td><td class="lead" data-v="${w ? w[1] : -1}">${w ? bar(w) + " " + wtxt(w) : "—"}</td>
+      <td class="lead">${pct(r.cagr)}</td><td>${pct(r.cagr_to_2024)}</td><td>${pct(r.sip_xirr)}</td><td class="lead">${pct(r.vol, 0)}</td><td>${pct(r.max_dd, 0)}</td><td>${pct(r.worst_12m, 0)}</td>
+      <td class="lead">${pct(r.r5_median)}</td><td>${pct(r.r5_worst)}</td><td>${m === "main" ? "—" : pct(r.r5_beats_main, 0)}</td><td class="lead">${r.trades}</td></tr>`; }
+  $("wf").innerHTML = h + "</tbody>";
+  sortable($("wf"));
+}
+
+function sortable(table) {
+  const body = table.tBodies[0]; [...body.rows].forEach((r, i) => r.dataset.order = i);
+  const heads = [...table.tHead.rows[table.tHead.rows.length - 1].cells];
+  const val = c => { if (c.dataset.v) return +c.dataset.v; const t = c.textContent.trim().replace(/−/g, "-").replace(/[%,\s]/g, ""); return /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) : null; };
+  heads.forEach((th, col) => { if (col === 0) return;
+    th.innerHTML = `<button type="button" class="sort">${th.innerHTML}<span class="arrow" aria-hidden="true"></span></button>`;
+    th.querySelector("button").onclick = () => {
+      const next = { none: "descending", descending: "ascending", ascending: "none" }[th.getAttribute("aria-sort") || "none"];
+      heads.forEach(h => h.removeAttribute("aria-sort")); if (next !== "none") th.setAttribute("aria-sort", next);
+      const rows = [...body.rows].sort((a, b) => { if (next === "none") return a.dataset.order - b.dataset.order;
+        const x = val(a.cells[col]), y = val(b.cells[col]); if (x == null) return 1; if (y == null) return -1; return next === "descending" ? y - x : x - y; });
+      rows.forEach(r => body.appendChild(r)); }; });
+}
+
+function sensTable() {
+  $("sensNote").textContent = `Lump sum CAGR after tax and worst fall from ${DATA.sens_start.slice(0, 7)} (the first December with 10 years of data behind it), for different amounts of past data used to set the weights.`;
+  const lbs = ["36 months", "60 months", "120 months", "all history"];
+  let h = `<thead><tr class="grp"><th></th><th colspan="4" class="lead">CAGR after tax</th><th colspan="4" class="lead">Worst fall</th></tr><tr><th>Method</th>${lbs.map((l, i) => `<th class="${i ? "" : "lead"}">${l}</th>`).join("")}${lbs.map((l, i) => `<th class="${i ? "" : "lead"}">${l}</th>`).join("")}</tr></thead><tbody>`;
+  const S = (m, lb) => DATA.sens.find(s => s.method === m && s.lookback === lb);
+  for (const m of ADAPTIVE) h += `<tr><td>${esc(DATA.methods[m])}</td>${lbs.map((l, i) => `<td class="${i ? "" : "lead"}">${pct(S(m, l).cagr)}</td>`).join("")}${lbs.map((l, i) => `<td class="${i ? "" : "lead"}">${pct(S(m, l).max_dd, 0)}</td>`).join("")}</tr>`;
+  for (const m of ["main", "equal", "rp_hindsight", "n500"]) { const s = S(m, "fixed");
+    h += `<tr class="ref"><td>${esc(DATA.methods[m])}</td><td class="lead" colspan="4" style="text-align:center">${pct(s.cagr)} (fixed)</td><td class="lead" colspan="4" style="text-align:center">${pct(s.max_dd, 0)}</td></tr>`; }
+  $("sens").innerHTML = h + "</tbody>";
+}
+
+function fullTable() {
+  const names = { main: "Our main mix", robust: "Robust mix", equal: "Equal weight", rp_hindsight: "Risk parity (hindsight)", n500: "Nifty 500 index fund only" };
+  const F = (m, p) => DATA.fixed_full.find(r => r.mix === m && r.period === p);
+  let h = `<thead><tr class="grp"><th></th><th colspan="4" class="lead">Apr 2005 – Nov 2026</th><th colspan="2" class="lead">Apr 2005 – Dec 2024</th></tr><tr><th>Mix</th><th class="lead">CAGR after tax</th><th>Volatility</th><th>Worst fall</th><th>Worst 12 months</th><th class="lead">CAGR after tax</th><th>Worst fall</th></tr></thead><tbody>`;
+  for (const m of Object.keys(names)) { const a = F(m, "2005–2026"), b = F(m, "2005–2024");
+    h += `<tr class="${m === "n500" ? "ref" : ""} ${m === "main" ? "hl" : ""}"><td>${a.weights ? bar(a.weights.map(x => x / 100)) + " " : ""}${esc(names[m])}${a.weights ? " " + a.weights.join("/") : ""}</td><td class="lead">${pct(a.cagr)}</td><td>${pct(a.vol, 0)}</td><td>${pct(a.max_dd, 0)}</td><td>${pct(a.worst_12m, 0)}</td><td class="lead">${pct(b.cagr)}</td><td>${pct(b.max_dd, 0)}</td></tr>`; }
+  $("full").innerHTML = h + "</tbody>";
+}
+
+function takeaways() {
+  const m = R("main"), md = R("maxdiv"), iv = R("invvol"), rp = R("riskparity"), mv = R("minvar"), ms = R("maxsharpe"), eq = R("equal"), rh = R("rp_hindsight"), n = R("n500");
+  const F = (k, p) => DATA.fixed_full.find(r => r.mix === k && r.period === p);
+  const fm = F("main", "2005–2026"), fr = F("robust", "2005–2026"), fh = F("rp_hindsight", "2005–2026");
+  $("takeaways").innerHTML = [
+    `<b>Every method beat Nifty 500 alone by a wide margin</b> (${pct(n.cagr)} a year, worst fall ${pct(n.max_dd, 0)}). Most of the gain comes from owning gold and the S&amp;P 500 at all, not from the precise weights.`,
+    `<b>The risk-based methods matched or beat our main mix with much smaller falls.</b> Inverse volatility ${pct(iv.cagr)}, risk parity ${pct(rp.cagr)}, max diversification ${pct(md.cagr)} vs ${pct(m.cagr)} for the main mix, with worst falls of ${pct(iv.max_dd, 0)}, ${pct(rp.max_dd, 0)} and ${pct(md.max_dd, 0)} vs ${pct(m.max_dd, 0)}, and worst years of ${pct(iv.worst_12m, 0)} to ${pct(md.worst_12m, 0)} vs ${pct(m.worst_12m, 0)}. Stopping before the 2025–26 gold rally, the return edge mostly disappears (${pct(rp.cagr_to_2024)}–${pct(md.cagr_to_2024)} vs ${pct(m.cagr_to_2024)}) but the smaller falls remain.`,
+    `<b>Our main mix earned more in a typical 5-year window</b> (median ${pct(m.r5_median)} vs ${pct(mv.r5_median)}–${pct(iv.r5_median)}); the methods beat it in only ${pct(Math.min(md.r5_beats_main, iv.r5_beats_main, rp.r5_beats_main, mv.r5_beats_main, ms.r5_beats_main), 0)}–${pct(Math.max(md.r5_beats_main, iv.r5_beats_main, rp.r5_beats_main, mv.r5_beats_main, ms.r5_beats_main), 0)} of windows. Its bet on mid caps pays most of the time and costs in crashes: a worst 5-year window of ${pct(m.r5_worst)} vs ${pct(rp.r5_worst)}–${pct(mv.r5_worst)}.`,
+    `<b>Forecasting returns didn't help:</b> max Sharpe (${pct(ms.cagr)}) was no better than the methods that use only volatility and correlation, and traded the most. Equal weight (${pct(eq.cagr)}) was about the same as the main mix. This matches the research: risk estimates carry forward, return estimates mostly don't.`,
+    `<b>Results barely depend on how much history the methods use</b> (3, 5, 10 years or all of it), which is a sign the effect is real rather than tuned.`,
+    `<b>Including 2008, a fixed "robust" mix of 25/20/25/30</b> (close to what inverse volatility chose on average) earned ${pct(fr.cagr)} vs ${pct(fm.cagr)} for the main mix with a worst fall of ${pct(fr.max_dd, 0)} vs ${pct(fm.max_dd, 0)}; risk parity 20/15/35/30 earned ${pct(fh.cagr)} with ${pct(fh.max_dd, 0)}. That's about 0.3–0.6% a year of return given up for a fall 9–16 points smaller.`,
+  ].map(x => `<li>${x}</li>`).join("");
+}
+
+let charts = {};
+function chartsRender() {
+  if (!window.Chart) return;
+  Object.values(charts).forEach(c => c.destroy());
+  const grid = css("--grid"), txt = css("--text-secondary"), W = DATA.weights[sel];
+  $("wTitle").textContent = `Weights chosen each December: ${DATA.methods[sel]}`;
+  charts.w = new Chart($("wchart"), { type: "bar", data: { labels: W.dates, datasets: A.map(a => ({ label: DATA.assets[a], data: W[a], backgroundColor: css("--a-" + a), borderWidth: 0 })) },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: txt, boxWidth: 10, boxHeight: 10 } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${pct(c.parsed.y, 0)}` } } },
+      scales: { x: { stacked: true, grid: { display: false }, ticks: { color: txt } }, y: { stacked: true, max: 1, grid: { color: grid }, ticks: { color: txt, callback: v => pct(v, 0) } } } } });
+  const a = DATA.rolling.main["5"], b = DATA.rolling[sel]["5"];
+  const start = new Date(DATA.start);
+  const labels = a.map((_, i) => { const d = new Date(start.getFullYear(), start.getMonth() + i, 1); return d.toLocaleString("en-GB", { month: "short", year: "numeric" }); });
+  $("rollLegend").innerHTML = `<span><span class="line-key" style="border-color:${css("--x-main")}"></span>Our main mix</span><span><span class="line-key" style="border-color:${css("--x-sel")}"></span>${esc(DATA.methods[sel])}</span>`;
+  charts.r = new Chart($("roll"), { type: "line", data: { labels, datasets: [
+      { label: "Our main mix", data: a, borderColor: css("--x-main"), borderWidth: 2, pointRadius: 0 },
+      { label: DATA.methods[sel], data: b, borderColor: css("--x-sel"), borderWidth: 2, pointRadius: 0 } ] },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => `Start ${i[0].label}`, label: c => `${c.dataset.label}: ${pct(c.parsed.y)}` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 7, maxRotation: 0 } }, y: { grid: { color: grid }, ticks: { color: txt, callback: v => pct(v, 0) } } } } });
+}
+
+function init() {
+  $("subtitle").textContent = `Nifty 100, Midcap 150, gold and the S&P 500 (no small caps). Each December from ${DATA.start.slice(0, 4)}, every method set its weights using only the previous ${DATA.lookback} months, then the portfolio was held with ±5 rebalancing each December and real Indian tax. Results ${DATA.start.slice(0, 7)} – ${DATA.end.slice(0, 7)} count only what happened after each decision.`;
+  $("wfNote").textContent = `₹10 lakh lump sum (and ₹25,000 monthly SIP for the XIRR column), ${DATA.start.slice(0, 7)} – ${DATA.end.slice(0, 7)}. Long only, each asset 0–${DATA.cap * 100}%, 5% steps. Click a heading to sort. Grey rows are references.`;
+  $("mSel").innerHTML = ADAPTIVE.map(m => `<option value="${m}" ${m === sel ? "selected" : ""}>${esc(DATA.methods[m])}</option>`).join("");
+  $("mSel").onchange = e => { sel = e.target.value; chartsRender(); };
+  $("method").innerHTML = [
+    "Inverse volatility: weight ∝ 1 / volatility. Risk parity: each asset contributes an equal share of portfolio risk (Qian; Bridgewater's All Weather). Max diversification: maximise weighted volatility ÷ portfolio volatility (Choueifaty & Coignard 2008). Minimum variance: the lowest-volatility portfolio. Max Sharpe: Markowitz (1952) with returns and covariances shrunk 50% toward their averages, risk-free 6%. Equal weight: the 1/N rule (DeMiguel, Garlappi & Uppal 2009).",
+    "Weights set each December from month-end returns after index-fund costs; the ±5 band then decides whether to trade, so small changes in the chosen weights cause no trades. Real Indian capital-gains tax on every sale (FIFO lots, 20% / 12.5% with the ₹1.25 lakh exemption, 30% slab rate on short-term gold and S&P 500 gains), everything sold and taxed at the end.",
+    "Only one out-of-sample period (2010–2026), and it has no crash like 2008: the worst fall in it was the 2020 COVID drop. The 2025–26 gold rally flatters gold-heavy methods, hence the 'to Dec 2024' column.",
+    "Practical limits the formulas ignore: S&P 500 funds in India have had inflow caps, and gold above 30% is a large bet on one commodity and the rupee. Your spending is in rupees, which argues for keeping Indian equity as the core.",
+  ].map(x => `<li>${esc(x)}</li>`).join("");
+  takeaways(); wfTable(); sensTable(); fullTable(); chartsRender();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", chartsRender);
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>
