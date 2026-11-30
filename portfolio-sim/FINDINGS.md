@@ -576,7 +576,7 @@ Chosen mix B vs growth mix A vs Nifty 500 alone, returns as in 2005–2026 (B co
   likely (78%), 15%+ a coin flip (52%).
 - **B vs A:** B has a slightly lower median and top end, a better bottom 10%, and a slightly higher chance of 12%+;
   A has more chance of 15–20%+. Both are far ahead of Nifty 500 alone, whose bottom 10% is 4–7 points a year lower.
-- **Actual 2005–2026 windows were kinder** (every 7-year window of B earned at least 9.7% a year, vs 7.7% in the bottom 10% of simulated futures) but they overlap and
+- **Actual 2005–2026 windows were kinder** (every 7-year window of B earned at least 9.7% a year, while 1 in 10 simulated futures earned less than 8.8%) but they overlap and
   come from one period; the simulation shows the wider range that was possible.
 
 Table: `reports/analysis/lumpsum_odds.csv` (`analysis/lumpsum_odds.py`), report: `reports/lumpsum/report.html`.
