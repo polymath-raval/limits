@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rupee Stress Test</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --x-main: #257de0; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
+  --band-outer: rgba(37, 125, 224, 0.12); --band-inner: rgba(37, 125, 224, 0.25); --ink: #191919; --target: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --x-main: #338ced; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+    --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+  --x-main: #338ced; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+  --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12px; color: var(--text-secondary); } .tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .tile .d { font-size: 12px; color: var(--text-secondary); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
+th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
+tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+td.lead, th.lead { border-left: 1px solid var(--grid); }
+tr.bench td { color: var(--text-secondary); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.line-key.dash { border-top-style: dashed; }
+.band-key { display: inline-block; width: 18px; height: 10px; background: var(--band-inner); vertical-align: middle; margin-right: 4px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
+.chart-box { position: relative; height: 330px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+<style>tr.hl td { font-weight: 600; } tr.ref td { color: var(--text-secondary); }
+.ctrl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 4px 0 10px; font-size: 13px; color: var(--text-secondary); }
+.ctrl select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); max-width: 100%; }
+.ctrl label { display: flex; gap: 6px; align-items: center; min-width: 0; }</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>Rupee stress test: what if the rupee stops falling?</h1>
+  <p class="sub" id="subtitle"></p>
+  <section class="card"><h2>Verdict</h2><ul class="takeaways" id="takeaways"></ul></section>
+  <section class="card">
+    <h2>Results by rupee scenario</h2>
+    <div class="ctrl"><label>Scenario <select id="sSel"></select></label></div>
+    <p class="note">₹10 lakh lump sum (and ₹25,000 SIP for XIRR), Apr 2005 – Nov 2026, after tax if sold, ±5 rebalancing each December, real Indian tax, index-fund costs. Indian equity alone is unaffected by the rupee. Worst falls on month-end values.</p>
+    <div class="table-wrap"><table id="res"></table></div>
+  </section>
+  <section class="card">
+    <h2>The chosen mix B across all scenarios</h2>
+    <div class="table-wrap"><table id="across"></table></div>
+  </section>
+  <section class="card">
+    <div class="charts">
+      <div><h3>Rupees per dollar in each scenario</h3><div class="legend" id="fxLegend"></div>
+        <div class="chart-box"><canvas id="fx" aria-label="USD/INR path in each scenario"></canvas></div></div>
+      <div><h3>Gold and S&amp;P 500 in rupees: return a year by scenario</h3><p class="note">Index, before costs. Indian equity for comparison: LargeMidcap 250 <span id="lmc"></span>, Nifty 500 <span id="nc"></span>.</p>
+        <div class="table-wrap"><table id="assets"></table></div></div>
+    </div>
+  </section>
+  <section class="card"><details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details></section>
+</main>
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const sgn = (x, d = 1) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "+") + Math.abs(x * 100).toFixed(d);
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mlabels = (start, n) => { const s = new Date(start); return Array.from({ length: n }, (_, i) => new Date(s.getFullYear(), s.getMonth() + i, 1).toLocaleString("en-GB", { month: "short", year: "numeric" })); };
+const R = (s, m) => DATA.rows.find(r => r.scenario === s && r.mix === m);
+let sel = "flat";
+function table() {
+  let h = `<thead><tr class="grp"><th></th><th colspan="2" class="lead">Return after tax</th><th colspan="2" class="lead">Risk</th><th colspan="3" class="lead">5-year windows</th><th colspan="3" class="lead">10-year windows</th></tr><tr><th>Mix</th><th class="lead">Lump sum CAGR</th><th>SIP XIRR</th><th class="lead">Worst fall</th><th>Worst 12 months</th><th class="lead">Median</th><th>Worst</th><th>Beat India alone</th><th class="lead">Median</th><th>Worst</th><th>Beat India alone</th></tr></thead><tbody>`;
+  for (const [k, nm] of Object.entries(DATA.mixes)) { const r = R(sel, k), base = R("actual", k);
+    h += `<tr class="${k === "b" ? "hl" : ""} ${k === "lm" || k === "n500" ? "ref" : ""}"><td>${esc(nm)}</td><td class="lead">${pct(r.cagr)}${sel !== "actual" && k !== "lm" && k !== "n500" ? ` <span class="note">(${sgn(r.cagr - base.cagr)})</span>` : ""}</td><td>${pct(r.sip_xirr)}</td><td class="lead">${pct(r.max_dd, 0)}</td><td>${pct(r.worst_12m, 0)}</td><td class="lead">${pct(r.r5_median)}</td><td>${pct(r.r5_worst)}</td><td>${k === "lm" ? "—" : pct(r.r5_beats_lm, 0)}</td><td class="lead">${pct(r.r10_median)}</td><td>${pct(r.r10_worst)}</td><td>${k === "lm" ? "—" : pct(r.r10_beats_lm, 0)}</td></tr>`; }
+  $("res").innerHTML = h + "</tbody>";
+}
+function init() {
+  $("subtitle").textContent = `Gold and the S&P 500 are bought in rupees. From ${DATA.start.slice(0, 7)} to ${DATA.end.slice(0, 7)} the rupee fell from ₹${DATA.fx.actual[0]} to ₹${DATA.fx.actual.at(-1)} per dollar, about ${pct(DATA.actual_trend)} a year, which added to their rupee returns. Here the same history is rerun with the rupee falling more slowly, staying flat or strengthening.`;
+  const b = s => R(s, "b"), a = s => R(s, "a"), lm = R("actual", "lm"), n = R("actual", "n500");
+  $("takeaways").innerHTML = [
+    `<b>The falling rupee was worth a lot.</b> Gold and the S&amp;P 500 earned ${pct(DATA.assets[0].G)} and ${pct(DATA.assets[0].U)} a year in rupees; with a flat rupee, ${pct(DATA.assets[2].G)} and ${pct(DATA.assets[2].U)}. Indian equity earned ${pct(DATA.assets[0].LM)} (LargeMidcap 250).`,
+    `<b>B's return depends on the rupee:</b> ${pct(b("actual").cagr)} a year with the real rupee, ${pct(b("dep2").cagr)} if it falls 2% a year, ${pct(b("flat").cagr)} if flat, ${pct(b("app2").cagr)} if it strengthens 2% a year. Roughly 0.6% a year of B's return for each point of rupee decline.`,
+    `<b>Break-even:</b> B beats Indian equity alone (LargeMidcap 250, ${pct(lm.cagr)}) on return if the rupee falls more than about 1.5% a year, and Nifty 500 (${pct(n.cagr)}) unless the rupee is flat or stronger. Over long periods the rupee has tended to fall roughly in line with India's higher inflation than the US; that gap has narrowed in recent years, so a slower fall is plausible.`,
+    `<b>The protection doesn't depend on the rupee.</b> B's worst fall stays ${pct(b("app2").max_dd, 0)} to ${pct(b("actual").max_dd, 0)} in every re-trended scenario, against ${pct(lm.max_dd, 0)} for Indian equity alone, because gold and US stocks still move differently from Indian stocks. Without the rupee's crisis cushion (it fell sharply in 2008), the worst fall would have been ${pct(b("usd").max_dd, 0)}: still far smaller.`,
+    `<b>Growth mix A is less exposed to the rupee</b> (more India): ${pct(a("flat").cagr)} with a flat rupee vs ${pct(b("flat").cagr)} for B. If you believe the rupee will stop falling, lean towards A or move some of B's gold and S&amp;P 500 back to India; the cost is bigger falls.`,
+  ].map(x => `<li>${x}</li>`).join("");
+  $("sSel").innerHTML = Object.entries(DATA.scenarios).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${esc(v)}</option>`).join("");
+  $("sSel").onchange = e => { sel = e.target.value; table(); };
+  table();
+  let h = `<thead><tr><th>Scenario</th><th class="lead">Lump sum CAGR</th><th>SIP XIRR</th><th>Worst fall</th><th>5-year worst</th><th>10-year worst</th><th>Beat India alone, 10 years</th></tr></thead><tbody>`;
+  for (const [k, nm] of Object.entries(DATA.scenarios)) { const r = b(k);
+    h += `<tr class="${k === "actual" ? "hl" : ""}"><td>${esc(nm)}</td><td class="lead">${pct(r.cagr)}</td><td>${pct(r.sip_xirr)}</td><td>${pct(r.max_dd, 0)}</td><td>${pct(r.r5_worst)}</td><td>${pct(r.r10_worst)}</td><td>${pct(r.r10_beats_lm, 0)}</td></tr>`; }
+  h += `<tr class="ref"><td>LargeMidcap 250 alone (any scenario)</td><td class="lead">${pct(lm.cagr)}</td><td>${pct(lm.sip_xirr)}</td><td>${pct(lm.max_dd, 0)}</td><td>${pct(lm.r5_worst)}</td><td>${pct(lm.r10_worst)}</td><td>—</td></tr>`;
+  $("across").innerHTML = h + "</tbody>";
+  $("lmc").textContent = pct(DATA.assets[0].LM); $("nc").textContent = pct(DATA.assets[0].N);
+  let t = `<thead><tr><th>Scenario</th><th>Gold</th><th>S&amp;P 500</th></tr></thead><tbody>`;
+  for (const r of DATA.assets) t += `<tr><td>${esc(DATA.scenarios[r.scenario])}</td><td>${pct(r.G)}</td><td>${pct(r.U)}</td></tr>`;
+  $("assets").innerHTML = t + "</tbody>";
+  $("method").innerHTML = [
+    "Re-trending keeps the rupee's real month-to-month moves (including its sharp falls in 2008, 2013 and 2020, which cushioned Indian investors' losses on foreign assets) and changes only the long-run trend. 'No currency effect' removes the rupee entirely: gold and the S&P 500 earn their dollar returns, with no trend and no crisis cushion.",
+    "Indian equity is left unchanged. In reality a stronger rupee would probably come with other changes (lower Indian inflation and rates, different stock returns), so this isolates the currency effect only.",
+    "Same engine as the other reports: month-end prices, ±5 band checked each December, FIFO lots, real Indian capital-gains tax, index-fund costs, all sold and taxed at the end.",
+  ].map(x => `<li>${esc(x)}</li>`).join("");
+  draw(); window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+}
+let chart;
+function draw() {
+  if (!window.Chart) return; chart && chart.destroy();
+  const txt = css("--text-secondary"), cols = { actual: css("--x-main"), dep2: css("--x-balanced"), flat: css("--x-preserve"), app2: css("--x-aggressive") };
+  const ks = Object.keys(DATA.fx);
+  $("fxLegend").innerHTML = ks.map(k => `<span><span class="line-key" style="border-color:${cols[k]}"></span>${esc(DATA.scenarios[k])}</span>`).join("");
+  chart = new Chart($("fx"), { type: "line", data: { labels: DATA.fx_dates, datasets: ks.map(k => ({ label: DATA.scenarios[k], data: DATA.fx[k], borderColor: cols[k], borderWidth: k === "actual" ? 2.2 : 1.6, pointRadius: 0 })) },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ₹${c.parsed.y.toFixed(1)}` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 8, maxRotation: 0 } }, y: { grid: { color: css("--grid") }, ticks: { color: txt, callback: v => "₹" + v } } } } });
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>

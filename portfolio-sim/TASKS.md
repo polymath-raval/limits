@@ -13,8 +13,6 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 - [ ] Spending phase: monthly withdrawals (SWP), safe withdrawal rate, sequence-of-returns risk; selling down over
   several financial years to use each year's exemption.
-- [ ] Nifty Microcap 250 (Motilal Oswal index fund, 2023): backtest alone and as a 5–10% slice; history is back-calculated.
-- [ ] Rupee stress test: S&P 500 results if the rupee stays flat against the dollar.
 
 ## Decided not to do
 
@@ -23,6 +21,10 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Done
 
+- [x] Rupee stress test: B 16.1% (actual) → 15.0% (rupee −2%/yr) → 13.9% (flat) → 12.7% (rupee +2%/yr); worst fall
+  stays ~−31 to −34% vs −64% for India alone. A is less rupee-exposed. Report: `reports/rupee/report.html`.
+- [x] Microcaps: alone −80% worst fall, not the best index; 5–10% slice in B +0.1–0.4%/yr backtested, ~+0.1 live;
+  fund trails index 1.5%/yr. Skip or ≤5%. Report: `reports/microcap/report.html`.
 - [x] **Decision: chosen mix B = Nifty LargeMidcap 250 45 / Gold 25 / S&P 500 30, ±5 checked each December.** Headline
   in the hub and FINDINGS; goal and lump-sum reports rerun with it; Refined (factor) mix marked tested, not recommended.
 - [x] One India fund or two: Nifty LargeMidcap 250 45 / Gold 25 / S&P 30 = same result as Nifty 100 25 / Midcap 150 20

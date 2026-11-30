@@ -77,7 +77,7 @@ li { margin: 3px 0; }
       <li><b>Rule:</b> each December, if any of the three is more than 5 points away from its target, rebalance all three back to 45 / 25 / 30. Otherwise do nothing. SIPs go in at 45 / 25 / 30.</li>
       <li><b>What it did, Apr 2005 – Nov 2026</b> (real Indian tax, index-fund costs, sold at the end): 16.1% a year on a lump sum, 14.8% XIRR on a monthly SIP. Worst fall about −37% (2008), vs −64% for Nifty 500.</li>
       <li><b>What to expect</b> (3,000 simulated futures, 10 years, lump sum): median 15.3% a year; at least 12% a year in 78% of futures, at least 15% in 53%; a loss almost never. If returns are 3% a year lower: median 12.0%, 12%+ in 50%.</li>
-      <li><b>Why B:</b> nearly the return of the growth mix A (25/35/20/20) with a worst fall about 8 points smaller. Its weights are close to what the risk-based methods chose out of sample. One India fund does the large/mid balancing for you. <b>Against it:</b> A did better in most 5-year windows, 30% in the S&amp;P 500 can be hard to buy in India, and part of gold's and the S&amp;P 500's rupee return came from the rupee weakening.</li>
+      <li><b>Why B:</b> nearly the return of the growth mix A (25/35/20/20) with a worst fall about 8 points smaller. Its weights are close to what the risk-based methods chose out of sample. One India fund does the large/mid balancing for you. <b>Against it:</b> A did better in most 5-year windows, 30% in the S&amp;P 500 can be hard to buy in India, and part of gold's and the S&amp;P 500's rupee return came from the rupee weakening: with a flat rupee B would have made 13.9% a year, still with a worst fall of about −33% (see the rupee stress test).</li>
     </ul>
   </section>
 
@@ -96,6 +96,16 @@ li { margin: 3px 0; }
       <h3>Allocation scenarios</h3>
       <p>Five mixes for different investors (preserver to aggressive, plus a global tilt): returns by horizon, risk, stress tests and the research.</p>
       <a class="open" href="scenarios/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Rupee stress test</h3>
+      <p>What if the rupee stops falling? The mixes rerun with the rupee falling 2% a year, flat, or strengthening.</p>
+      <a class="open" href="rupee/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Microcaps</h3>
+      <p>Nifty Microcap 250 alone and as a 5–10% slice of the chosen mix, with the only index fund's real tracking.</p>
+      <a class="open" href="microcap/report.html">Open report →</a>
     </div>
     <div class="card">
       <h3>One India fund or two</h3>
@@ -191,6 +201,8 @@ li { margin: 3px 0; }
       <li><b>Lump sum odds:</b> ₹10 lakh in the chosen mix B for 10 years earned a median 15.3% a year after tax in simulation; 12%+ in 78% of futures, 15%+ in 53%, 20%+ in 12%, and almost never lost money (growth mix A: 15.8%, 76%, 55%, 19%). Nifty 500 alone: median 13.6%, 12%+ in 59%, lost money in 4%.</li>
       <li><b>Choosing the weights:</b> tested walk-forward from 2010, risk-based methods (inverse volatility, risk parity, max diversification) matched or beat our 25/35/20/20 mix (14.8–15.4% vs 14.2% a year) with worst falls of −13% to −17% vs −20%. The main mix earned more in most 5-year windows because it leans on mid caps. Forecasting returns didn't help. The weights are a risk dial, not a right answer.</li>
       <li><b>One India fund or two:</b> Nifty LargeMidcap 250 (50% large, 50% mid) in place of Nifty 100 + Midcap 150 gave the same result for the 45 / 25 / 30 mix (16.08% vs 16.09% a year after tax, worst fall −31% vs −30%). It's simpler, but fixes mid caps at half the India part.</li>
+      <li><b>Rupee stress test:</b> the falling rupee added a lot: with a flat rupee the chosen mix B would have made 13.9% a year instead of 16.1% (A: 14.9%; Indian equity alone 14.7%). Its worst fall stays about −33% vs −64% for India alone in every rupee scenario, so the protection holds even if the return edge doesn't.</li>
+      <li><b>Microcaps:</b> alone the riskiest Indian index (−80% in 2008) and not the best. A 5–10% slice added 0.1–0.4% a year in back-calculated history but only ~0.1 point on live data, and the only fund trails its index by 1.5% a year. Skip, or keep it to 5%.</li>
     </ul>
   </section>
 
@@ -204,7 +216,7 @@ li { margin: 3px 0; }
         <li><a href="analysis/summary_global.csv">analysis/summary_global.csv</a>, <a href="analysis/rolling_7y_global.csv">analysis/rolling_7y_global.csv</a></li>
         <li><a href="analysis/bonds_vs_gold.csv">analysis/bonds_vs_gold.csv</a>, <a href="analysis/bonds_mix.csv">analysis/bonds_mix.csv</a>, <a href="analysis/bonds_rolling.csv">analysis/bonds_rolling.csv</a>, <a href="bonds/comparison.csv">bonds/comparison.csv</a> (bonds: tested, not recommended)</li>
         <li><a href="analysis/funds_trailing.csv">analysis/funds_trailing.csv</a>, <a href="analysis/funds_rolling_strategies.csv">funds_rolling_strategies.csv</a>, <a href="analysis/funds_rolling_funds.csv">funds_rolling_funds.csv</a></li>
-        <li><a href="analysis/scenarios.csv">analysis/scenarios.csv</a> (allocation scenarios), <a href="analysis/factors_single.csv">factors_single.csv</a>, <a href="analysis/factors_variants.csv">factors_variants.csv</a> (factor indices), <a href="analysis/refined.csv">refined.csv</a> (refined mix), <a href="analysis/sip_full.csv">sip_full.csv</a>, <a href="analysis/sip_rolling.csv">sip_rolling.csv</a> (SIPs), <a href="analysis/tax_full.csv">tax_full.csv</a>, <a href="analysis/tax_harvest_windows.csv">tax_harvest_windows.csv</a> (tax), <a href="analysis/goal_mixes.csv">goal_mixes.csv</a>, <a href="analysis/goal_horizons.csv">goal_horizons.csv</a> (goal probability), <a href="analysis/lumpsum_odds.csv">lumpsum_odds.csv</a> (lump-sum return odds), <a href="analysis/walkforward.csv">walkforward.csv</a>, <a href="analysis/walkforward_lookback.csv">walkforward_lookback.csv</a>, <a href="analysis/walkforward_weights.csv">walkforward_weights.csv</a> (allocation methods), <a href="analysis/largemid.csv">largemid.csv</a>, <a href="analysis/largemid_funds.csv">largemid_funds.csv</a> (one India fund or two)</li>
+        <li><a href="analysis/scenarios.csv">analysis/scenarios.csv</a> (allocation scenarios), <a href="analysis/factors_single.csv">factors_single.csv</a>, <a href="analysis/factors_variants.csv">factors_variants.csv</a> (factor indices), <a href="analysis/refined.csv">refined.csv</a> (refined mix), <a href="analysis/sip_full.csv">sip_full.csv</a>, <a href="analysis/sip_rolling.csv">sip_rolling.csv</a> (SIPs), <a href="analysis/tax_full.csv">tax_full.csv</a>, <a href="analysis/tax_harvest_windows.csv">tax_harvest_windows.csv</a> (tax), <a href="analysis/goal_mixes.csv">goal_mixes.csv</a>, <a href="analysis/goal_horizons.csv">goal_horizons.csv</a> (goal probability), <a href="analysis/lumpsum_odds.csv">lumpsum_odds.csv</a> (lump-sum return odds), <a href="analysis/walkforward.csv">walkforward.csv</a>, <a href="analysis/walkforward_lookback.csv">walkforward_lookback.csv</a>, <a href="analysis/walkforward_weights.csv">walkforward_weights.csv</a> (allocation methods), <a href="analysis/largemid.csv">largemid.csv</a>, <a href="analysis/largemid_funds.csv">largemid_funds.csv</a> (one India fund or two), <a href="analysis/rupee.csv">rupee.csv</a> (rupee stress test), <a href="analysis/microcap.csv">microcap.csv</a> (microcaps)</li>
         <li><a href="analysis/summary_windows.csv">analysis/summary_windows.csv</a> (3/5/7-year summary), <a href="analysis/rolling_3y_all.csv">rolling_3y_all.csv</a>, <a href="analysis/rolling_5y_all.csv">rolling_5y_all.csv</a>, <a href="analysis/rolling_7y_all.csv">rolling_7y_all.csv</a></li>
         <li><a href="../data/">data/</a>: index history (niftyindices.com; Yahoo Finance for gold, S&amp;P 500 TR and USD/INR) and <a href="../data/instruments.json">instruments.json</a> (Indian funds per asset)</li>
       </ul>

@@ -13,6 +13,8 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
+| [`reports/rupee/report.html`](reports/rupee/report.html) | Rupee stress test: the mixes if the rupee falls slower, stays flat or strengthens |
+| [`reports/microcap/report.html`](reports/microcap/report.html) | Nifty Microcap 250 alone and as a 5–10% slice of the chosen mix, with the real fund's tracking |
 | [`reports/largemid/report.html`](reports/largemid/report.html) | India part as one fund (Nifty LargeMidcap 250) vs two (Nifty 100 + Midcap 150), with the real index funds' tracking |
 | [`reports/walkforward/report.html`](reports/walkforward/report.html) | Allocation methods (equal weight, inverse volatility, risk parity, max diversification, min variance, max Sharpe) tested walk-forward for the 4-asset mix |
 | [`reports/lumpsum/report.html`](reports/lumpsum/report.html) | Lump sum: chance of each yearly return (≥0, 6, 8, 10, 12, 15, 20%) over 3–15 years, per mix, simulated and actual |
@@ -44,7 +46,8 @@ is more than 5 points off; SIPs invested at 45 / 25 / 30.
   worst fall about 8 points smaller; weights close to what risk-based methods chose out of sample (section 11);
   one India fund does the large/mid balancing with no tax to you.
 - **Against it:** A did better in most 5-year windows; 30% in the S&P 500 can be hard to buy from India; part of gold's
-  and the S&P 500's rupee returns came from the rupee weakening.
+  and the S&P 500's rupee returns came from the rupee weakening (with a flat rupee B would have made 13.9% a year,
+  still with a −33% worst fall; section 12).
 
 Earlier sections keep the mixes they tested (the original 25/20/15/20/20 five-asset mix, and "main" = A in sections
 6–9 and 11). Sections 10 and the hub's headline table include B.
@@ -631,7 +634,54 @@ mid-cap share. Nifty LargeMidcap 250 holds them at 50/50 by design. Choice B, Ap
 
 Tables: `reports/analysis/largemid*.csv` (`analysis/largemid.py`), report: `reports/largemid/report.html`.
 
-## 12. What the published research says (and it matches)
+## 12. Stress tests: microcaps and the rupee
+
+### Microcaps (Nifty Microcap 250)
+
+Microcap 250 = companies ranked 501–750 by size. History back to 2005 is calculated by NSE; the only index fund
+(Motilal Oswal, Direct) has data from Aug 2023 and trailed its index by **1.5% a year** (tracking error 0.5%), so the
+backtest charges microcaps 1.5% a year. ₹10 lakh, after tax, Apr 2005 – Nov 2026:
+
+| Mix | CAGR | Since Aug 2023 | Worst fall | 5-yr median / worst | Beat B in 5-yr windows |
+|---|---|---|---|---|---|
+| **Chosen B: LargeMidcap 45 / Gold 25 / S&P 30** | 16.1% | 17.6% | −31% | 13.8% / 5.9% | — |
+| B + micro 5 (LargeMidcap 40 / Micro 5) | 16.2% | 17.7% | −32% | 14.2% / 6.1% | 77% |
+| B + micro 10 (LargeMidcap 35 / Micro 10) | 16.5% | 17.8% | −33% | 14.6% / 6.0% | 80% |
+| Microcap 250 alone | 14.9% | 12.6% | −80% | 12.7% / −13.0% | 44% |
+| Midcap 150 alone | 16.1% | 13.5% | −70% | 14.9% / −2.0% | 47% |
+| Smallcap 250 alone | 14.7% | 12.5% | −73% | 12.4% / −6.3% | 33% |
+
+- **Alone, microcaps were the riskiest Indian index and not the best** (−80% in 2008, −13% a year worst 5 years).
+- **A 5–10% slice added 0.1–0.4% a year in the backtest** and beat plain B in most 5-year windows, for a worst fall
+  1–2 points deeper. On live data since Aug 2023 it added only about 0.1 point a year.
+- **Recommendation: skip, or keep it to 5% if you want the tilt.** The gain rests on back-calculated history, the
+  fund is expensive to hold (1.5% a year behind its index), and microcaps (0.91 correlated with LargeMidcap 250)
+  add no crash protection.
+
+### The rupee: what if it stops falling?
+
+The rupee fell from ₹43.7 to ₹92.5 per dollar (≈3.5% a year), which lifted gold and the S&P 500 in rupees. Same
+history, same month-to-month rupee moves, different long-run trend:
+
+| Rupee scenario | Gold / S&P 500 in ₹ | **B** CAGR | B worst fall | A CAGR | LargeMidcap 250 alone | Nifty 500 alone |
+|---|---|---|---|---|---|---|
+| Actual (falls ≈3.5%/yr) | 13.8% / 14.4% | **16.1%** | −31% | 16.4% | 14.7%, −64% | 13.5%, −61% |
+| Falls 2%/yr | 12.1% / 12.7% | **15.0%** | −32% | 15.8% | same | same |
+| Flat on average | 9.9% / 10.5% | **13.9%** | −33% | 14.9% | same | same |
+| Strengthens 2%/yr | 7.7% / 8.3% | **12.7%** | −34% | 14.1% | same | same |
+| No currency effect at all | 9.9% / 10.4% | **13.4%** | −42% | 14.5% | same | same |
+
+- **About 0.6% a year of B's return comes from each point of rupee decline.** B beats Indian equity alone on return
+  only if the rupee keeps falling by more than ~1.5% a year, and beats Nifty 500 unless the rupee is flat or stronger.
+- **The crash protection doesn't depend on the rupee:** B's worst fall stays −31% to −34% in every re-trended case
+  (−42% even with no currency effect) vs −64% for Indian equity alone.
+- **A is less exposed to the rupee** (more India): 14.9% vs 13.9% with a flat rupee. If you expect a much steadier
+  rupee, shift some of B's gold/S&P toward India, accepting bigger falls.
+
+Tables: `reports/analysis/microcap*.csv`, `rupee*.csv` (`analysis/microcap.py`, `analysis/rupee.py`); reports:
+`reports/microcap/report.html`, `reports/rupee/report.html`.
+
+## 13. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -646,7 +696,7 @@ Tables: `reports/analysis/largemid*.csv` (`analysis/largemid.py`), report: `repo
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 13. Conclusions
+## 14. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule.
@@ -667,7 +717,7 @@ Tables: `reports/analysis/largemid*.csv` (`analysis/largemid.py`), report: `repo
 8. **Chosen mix: B, Nifty LargeMidcap 250 45 / Gold 25 / S&P 500 30, ±5 checked each December** (see Decision at the
    top).
 
-## 14. Caveats
+## 15. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.

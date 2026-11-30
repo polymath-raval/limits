@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microcap Test</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --x-main: #257de0; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
+  --band-outer: rgba(37, 125, 224, 0.12); --band-inner: rgba(37, 125, 224, 0.25); --ink: #191919; --target: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --x-main: #338ced; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+    --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+  --x-main: #338ced; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+  --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12px; color: var(--text-secondary); } .tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .tile .d { font-size: 12px; color: var(--text-secondary); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
+th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
+tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+td.lead, th.lead { border-left: 1px solid var(--grid); }
+tr.bench td { color: var(--text-secondary); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.line-key.dash { border-top-style: dashed; }
+.band-key { display: inline-block; width: 18px; height: 10px; background: var(--band-inner); vertical-align: middle; margin-right: 4px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
+.chart-box { position: relative; height: 330px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+<style>tr.hl td { font-weight: 600; } tr.ref td { color: var(--text-secondary); }
+.ctrl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 4px 0 10px; font-size: 13px; color: var(--text-secondary); }
+.ctrl select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); max-width: 100%; }
+.ctrl label { display: flex; gap: 6px; align-items: center; min-width: 0; }</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>Microcaps: Nifty Microcap 250 alone and as a slice of the chosen mix</h1>
+  <p class="sub" id="subtitle"></p>
+  <section class="card"><h2>Verdict</h2><ul class="takeaways" id="takeaways"></ul></section>
+  <section class="card">
+    <h2>Results</h2>
+    <p class="note">₹10 lakh lump sum (and ₹25,000 SIP for the XIRR column), after tax if sold, ±5 rebalancing each December, real Indian tax. Costs: Microcap 250 1.5% a year (what the only fund actually trailed its index by), 0.3% LargeMidcap 250, 0.2–0.25% other Indian index funds, 0.4% gold, 0.5% S&amp;P 500. Worst falls on month-end values.</p>
+    <div class="table-wrap"><table id="res"></table></div>
+  </section>
+  <section class="card">
+    <div class="charts">
+      <div><h3>5-year return after tax, by start month</h3><div class="legend" id="rollLegend"></div>
+        <div class="chart-box"><canvas id="roll" aria-label="Rolling 5-year returns of B with and without microcaps"></canvas></div></div>
+      <div><h3>Calendar-year returns (index, before costs)</h3>
+        <div class="table-wrap" style="max-height:360px;overflow-y:auto"><table id="years"></table></div></div>
+    </div>
+  </section>
+  <section class="card"><h2>Correlation of monthly returns</h2><p class="note">Microcaps move with every other Indian equity index; gold and the S&amp;P 500 remain the diversifiers.</p><div class="table-wrap"><table id="corr"></table></div></section>
+  <section class="card"><details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details></section>
+</main>
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const sgn = (x, d = 1) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "+") + Math.abs(x * 100).toFixed(d);
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mlabels = (start, n) => { const s = new Date(start); return Array.from({ length: n }, (_, i) => new Date(s.getFullYear(), s.getMonth() + i, 1).toLocaleString("en-GB", { month: "short", year: "numeric" })); };
+const R = k => DATA.rows.find(r => r.mix === k);
+function init() {
+  const b = R("b"), b5 = R("b_mc5"), b10 = R("b_mc10"), mc = R("mc"), s = R("s"), m = R("m"), f = DATA.fund;
+  $("subtitle").textContent = `Microcap 250 = the 250 companies ranked 501–750 by size. ${DATA.start.slice(0, 7)} – ${DATA.end.slice(0, 7)}; the only index fund (Motilal Oswal) has data from ${DATA.live.slice(0, 7)}.`;
+  $("takeaways").innerHTML = [
+    `<b>Alone, microcaps were the riskiest Indian index and not the best.</b> ${pct(mc.cagr)} a year after realistic fund costs vs ${pct(m.cagr)} for Midcap 150, with a worst fall of ${pct(mc.max_dd, 0)} and a worst 5-year return of ${pct(mc.r5_worst)} a year (Midcap 150: ${pct(m.max_dd, 0)}, ${pct(m.r5_worst)}). They beat small caps in ${pct(mc.r5_beats_small, 0)} of 5-year windows.`,
+    `<b>As a small slice of B they added a little:</b> 5% took B from ${pct(b.cagr)} to ${pct(b5.cagr)} a year, 10% to ${pct(b10.cagr)}, and beat plain B in ${pct(b5.r5_beats_b, 0)}–${pct(b10.r5_beats_b, 0)} of 5-year windows. The worst fall got ${Math.round((b.max_dd - b10.max_dd) * 100)} points deeper at 10% (${pct(b10.max_dd, 0)} vs ${pct(b.max_dd, 0)}).`,
+    `<b>But the evidence is weak where it matters.</b> Most of the history is calculated backwards by NSE. On live data since the fund launched (${DATA.live.slice(0, 7)}), the slice added only ${sgn(b5.cagr_live - b.cagr_live, 2)} (5%) and ${sgn(b10.cagr_live - b.cagr_live, 2)} (10%) points a year. And the one fund trailed its index by ${pct(-f.gap)} a year (tracking error ${pct(f.tracking_error)}), far more than other index funds.`,
+    `<b>Recommendation: skip it, or keep it to 5% if you want the tilt.</b> The gain is a few tenths of a percent a year, inside the range of luck. It adds another fund to track and its costs are high. Microcaps correlate ${DATA.corr.LM.MC.toFixed(2)} with LargeMidcap 250, so they add no protection in a crash.`,
+  ].map(x => `<li>${x}</li>`).join("");
+  let h = `<thead><tr class="grp"><th></th><th colspan="4" class="lead">Return after tax</th><th colspan="2" class="lead">Risk</th><th colspan="3" class="lead">5-year windows</th><th colspan="2" class="lead">10-year windows</th></tr><tr><th>Mix</th><th class="lead">Lump sum CAGR</th><th>To Dec 2024</th><th>Since ${DATA.live.slice(0, 7)}</th><th>SIP XIRR</th><th class="lead">Worst fall</th><th>Worst 12 months</th><th class="lead">Median</th><th>Worst</th><th>Beat B</th><th class="lead">Median</th><th>Worst</th></tr></thead><tbody>`;
+  for (const [k, nm] of Object.entries(DATA.mixes)) { const r = R(k);
+    h += `<tr class="${k === "b" ? "hl" : ""} ${["s", "m", "lm", "n500"].includes(k) ? "ref" : ""}"><td>${esc(nm)}</td><td class="lead">${pct(r.cagr)}</td><td>${pct(r.cagr_to_2024)}</td><td>${pct(r.cagr_live)}</td><td>${pct(r.sip_xirr)}</td><td class="lead">${pct(r.max_dd, 0)}</td><td>${pct(r.worst_12m, 0)}</td><td class="lead">${pct(r.r5_median)}</td><td>${pct(r.r5_worst)}</td><td>${k === "b" ? "—" : pct(r.r5_beats_b, 0)}</td><td class="lead">${pct(r.r10_median)}</td><td>${pct(r.r10_worst)}</td></tr>`; }
+  $("res").innerHTML = h + "</tbody>";
+  let y = `<thead><tr><th>Year</th><th>Microcap 250</th><th>Smallcap 250</th><th>Midcap 150</th><th>LargeMidcap 250</th></tr></thead><tbody>`;
+  for (const r of DATA.years) y += `<tr><td>${r.year}</td><td><b>${pct(r.MC)}</b></td><td>${pct(r.S)}</td><td>${pct(r.M)}</td><td>${pct(r.LM)}</td></tr>`;
+  $("years").innerHTML = y + "</tbody>";
+  const keys = ["MC", "S", "M", "LM", "N", "G", "U"];
+  let c = `<thead><tr><th></th>${keys.map(k => `<th>${esc(DATA.names[k])}</th>`).join("")}</tr></thead><tbody>`;
+  for (const a of keys) c += `<tr><td>${esc(DATA.names[a])}</td>${keys.map(k => `<td>${DATA.corr[k][a].toFixed(2)}</td>`).join("")}</tr>`;
+  $("corr").innerHTML = c + "</tbody>";
+  $("method").innerHTML = [
+    "Nifty Microcap 250 total return index from niftyindices.com, daily from April 2005. The index launched recently; NSE calculated its earlier history from the same rules. Microcap data can also flatter returns because the smallest stocks are hard to trade at index prices.",
+    `Fund check: ${f.fund}, ${f.since} – ${f.to}: ${pct(f.fund_cagr)} a year vs ${pct(f.index_cagr)} for the index. The backtest charges microcaps 1.5% a year to match.`,
+    "Same engine as the other reports: month-end prices, ±5 band checked each December, FIFO lots, real Indian capital-gains tax, all sold and taxed at the end. The micro slice is taken from LargeMidcap 250, so gold and the S&P 500 stay at 25% and 30%.",
+  ].map(x => `<li>${esc(x)}</li>`).join("");
+  draw(); window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+}
+let chart;
+function draw() {
+  if (!window.Chart) return; chart && chart.destroy();
+  const txt = css("--text-secondary"), ser = [["b", "Chosen B", css("--x-main"), []], ["b_mc10", "B + micro 10", css("--x-balanced"), [5, 4]]];
+  $("rollLegend").innerHTML = ser.map(([k, l, c, d]) => `<span><span class="line-key${d.length ? " dash" : ""}" style="border-color:${c}"></span>${l}</span>`).join("");
+  chart = new Chart($("roll"), { type: "line", data: { labels: mlabels(DATA.start, DATA.rolling.b["5"].length), datasets: ser.map(([k, l, c, d]) => ({ label: l, data: DATA.rolling[k]["5"], borderColor: c, borderDash: d, borderWidth: 2, pointRadius: 0 })) },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => `Start ${i[0].label}`, label: c => `${c.dataset.label}: ${pct(c.parsed.y)}` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 7, maxRotation: 0 } }, y: { grid: { color: css("--grid") }, ticks: { color: txt, callback: v => pct(v, 0) } } } } });
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>
