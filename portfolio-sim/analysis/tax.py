@@ -1,6 +1,6 @@
 """Analysis 2: real Indian tax rules, and harvesting the ₹1.25 lakh long-term gains exemption.
 
-Main mix: Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20. Two ways of investing:
+Growth mix A: Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20. Two ways of investing:
   lump sum  ₹10 lakh on day one
   SIP       ₹25,000 every month-end
 Rebalancing rules: never sell, ±5 checked in December, ±10 checked in December, every December.
@@ -13,19 +13,15 @@ Writes reports/tax/report.html and reports/analysis/tax_*.csv.
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from portfolio_sim.flows import FlowConfig, simulate_flows
+from portfolio_sim.study import CLASS, OUT, mix as named, monthly_prices, records, render, windows
 
-import sys
-sys.path.insert(0, str(Path(__file__).parent))
-from sip import CLASS, monthly_prices  # noqa: E402
-
-MIX = {"L": 25, "M": 35, "G": 20, "U": 20}
+MIX = named("a").weights                      # Growth A: Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20
 PLANS = {"lump": ("₹10 lakh lump sum", dict(initial=1_000_000, sip=0)),
          "sip": ("₹25,000 monthly SIP", dict(initial=0, sip=25_000))}
 RULES = {"hold": ("Never sell", dict()),
@@ -69,10 +65,7 @@ def main():
 
     # rolling 15-year windows for the SIP plan: real vs harvest, per rule
     win = []
-    for s0 in pm.index:
-        e = s0 + pd.DateOffset(years=WINDOW_YEARS)
-        if e > pm.index[-1] + pd.Timedelta(days=3):
-            break
+    for s0, e in windows(pm.index, WINDOW_YEARS):
         sub = pm.loc[s0:e]
         rec = {"start": str(s0.date())}
         for p in PLANS:
@@ -105,20 +98,16 @@ def main():
     RK = pd.DataFrame(rank)
     print(RK.round(4).to_string(index=False))
 
-    out = Path("reports/analysis"); out.mkdir(parents=True, exist_ok=True)
+    out = OUT; out.mkdir(parents=True, exist_ok=True)
     T.to_csv(out / "tax_full.csv", index=False)
     S.to_csv(out / "tax_harvest_windows.csv", index=False)
     RK.to_csv(out / "tax_rules_windows.csv", index=False)
     payload = {"start": str(pm.index[0].date()), "end": str(pm.index[-1].date()), "window_years": WINDOW_YEARS,
                "windows": len(W), "plans": {k: v[0] for k, v in PLANS.items()}, "rules": {k: v[0] for k, v in RULES.items()},
                "taxmodes": {k: v[0] for k, v in TAXMODES.items()},
-               "full": json.loads(T.to_json(orient="records")), "harvest": json.loads(S.to_json(orient="records")),
-               "ranking": json.loads(RK.to_json(orient="records"))}
-    tpl = (Path(__file__).parent / "tax_template.html").read_text(encoding="utf-8")
-    html = tpl.replace("/*__DATA__*/null", json.dumps(payload, separators=(",", ":")).replace("</", "<\\/"), 1)
-    dest = Path("reports/tax/report.html"); dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(html, encoding="utf-8")
-    print(f"Wrote {dest}")
+               "full": records(T), "harvest": records(S),
+               "ranking": records(RK)}
+    render(Path(__file__).parent / "tax_template.html", payload, "reports/tax/report.html")
 
 
 if __name__ == "__main__":

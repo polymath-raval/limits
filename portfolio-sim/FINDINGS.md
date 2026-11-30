@@ -49,8 +49,15 @@ is more than 5 points off; SIPs invested at 45 / 25 / 30.
   and the S&P 500's rupee returns came from the rupee weakening (with a flat rupee B would have made 13.9% a year,
   still with a −33% worst fall; section 12).
 
-Earlier sections keep the mixes they tested (the original 25/20/15/20/20 five-asset mix, and "main" = A in sections
-6–9 and 11). Sections 10 and the hub's headline table include B.
+Earlier sections keep the mixes they tested (the original 25/20/15/20/20 five-asset mix; the growth mix A in sections
+6–9 and 11, where it was called "main" before B was chosen). Sections 10 and 12 and the hub's headline table include
+B. In code every named mix is defined once, in `portfolio_sim/study.py`: `b` chosen, `a` growth, `c` steady.
+
+**Two engines.** Sections 1–7 and the interactive India/global reports use the original engine (daily prices, flat
+12.5% tax, no fund costs, ₹1 lakh). Sections 8–12 and the hub's headline table use the realistic engine (month-end
+prices, current Indian tax rules, index-fund costs, ₹10 lakh). Figures differ slightly between the two for that
+reason (e.g. B: 15.8% and a −37% daily worst fall on the original engine; 16.1% and −31% month-end on the realistic
+one).
 
 ---
 
@@ -466,21 +473,21 @@ Nifty 100 shrank after launch (Low Volatility 30: −4.7%/yr; Midcap150 Momentum
 here on (`portfolio_sim/flows.py`): units sold first-in-first-out; equity 20% if held ≤ 12 months, 12.5% after with
 the ₹1.25 lakh yearly exemption; gold ETF and S&P 500 fund-of-fund at slab (30%) short-term, 12.5% long-term
 (after 12 and 24 months); tax settled each financial year and paid from your pocket; returns are XIRR on every
-cash flow. Main mix = Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20.
+cash flow. Growth mix A = Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20.
 
-| Main mix, method | XIRR after tax | Corpus after tax | Tax paid | Worst fall | 10y SIP windows: median / worst | Beat by ±5 band (10y / 15y windows) |
+| Growth mix A, method | XIRR after tax | Corpus after tax | Tax paid | Worst fall | 10y SIP windows: median / worst | Beat by ±5 band (10y / 15y windows) |
 |---|---|---|---|---|---|---|
-| SIP at target, never sell | 14.06% | ₹3.69 Cr | ₹43.3 L | −45.4% | 13.55% / 7.26% | 100% / 84% |
-| **SIP at target + ±5 band (December)** | **14.89%** | **₹4.30 Cr** | ₹50.1 L | **−39.6%** | **14.11% / 8.00%** | — |
-| SIP to underweight, never sell | 14.38% | ₹3.85 Cr | ₹45.7 L | −42.5% | 13.68% / 7.65% | 85% / 96% |
-| SIP to underweight + ±5 band | 14.69% | ₹4.14 Cr | ₹48.1 L | −42.7% | 13.73% / 7.65% | 85% / 81% |
-| SIP at target + rebalance every December | 14.83% | ₹4.30 Cr | ₹48.9 L | −39.6% | 14.15% / 7.87% | 73% / 100%* |
-| Nifty 500 SIP | 11.95% | ₹2.78 Cr | ₹30.4 L | −60.5% | 12.32% / 3.93% | — |
+| SIP at target, never sell | 14.06% | ₹3.69 Cr | ₹43.3 L | −45.4% | 13.57% / 7.26% | 100% / 86% |
+| **SIP at target + ±5 band (December)** | **14.89%** | **₹4.30 Cr** | ₹50.1 L | **−39.6%** | **14.13% / 8.00%** | — |
+| SIP to underweight, never sell | 14.38% | ₹3.85 Cr | ₹45.7 L | −42.5% | 13.75% / 7.65% | 84% / 98% |
+| SIP to underweight + ±5 band | 14.69% | ₹4.14 Cr | ₹48.1 L | −42.7% | 13.76% / 7.65% | 84% / 83% |
+| SIP at target + rebalance every December | 14.83% | ₹4.30 Cr | ₹48.9 L | −39.6% | 14.12% / 7.87% | 73% / 99%* |
+| Nifty 500 SIP | 11.95% | ₹2.78 Cr | ₹30.4 L | −60.5% | 12.28% / 3.93% | — |
 
-\*every-December rebalancing tied or beat the band in most 10-year windows but never beat it in 15-year windows.
+\*every-December rebalancing beat the band in 27% of 10-year windows but in only 1% of 15-year windows.
 
 - **My earlier suggestion was wrong:** sending each SIP to the underweight asset does *not* replace selling. The ±5
-  band beat it by about 0.5% a year and in 85–96% of SIP windows.
+  band beat it by about 0.5% a year and in 84–98% of SIP windows.
 - **Why:** after a few years one month's SIP is small next to the corpus, so new money can't pull the mix back after
   a big move. It lowers average drift (4.0% vs 6.8%) but not the big swings, and misses the rebalancing gain.
 - **Selling costs little tax:** about ₹4–7 L more over 21 years on a ₹4.3 Cr corpus, because most sales are
@@ -510,7 +517,7 @@ held over a year until the year's long-term gain reaches ₹1.25 lakh).
   ₹1.25 lakh exemption outweighs the 20% short-term rate. Earlier conclusions stand.
 - **Short-term tax hardly arises** with a once-a-year December check: ₹1.2 lakh of short-term gains in 21 years vs
   ₹4.1 Cr long-term.
-- **The rule ranking holds:** ±5 checked in December beat never selling in 84% (SIP) / 93% (lump sum) of 15-year
+- **The rule ranking holds:** ±5 checked in December beat never selling in 86% (SIP) / 93% (lump sum) of 15-year
   windows and was at least as good as every-December rebalancing in most.
 - **Harvesting always helps, modestly:** +0.1–0.2% a year, a median ₹0.9–1.7 L more after 15 years, positive in
   100% of windows. It's capped at ₹15,625 of tax saved a year per person (12.5% × ₹1.25 lakh). Each family member

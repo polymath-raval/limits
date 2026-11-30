@@ -14,7 +14,6 @@ Writes reports/lumpsum/report.html and reports/analysis/lumpsum_*.csv.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -22,11 +21,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from portfolio_sim.flows import FlowConfig, simulate_flows
+from portfolio_sim.flows import simulate_flows
+from portfolio_sim.study import OUT, flow_config, monthly_prices, records, render, rolling_cagr
 
 sys.path.insert(0, str(Path(__file__).parent))
 from goal import BLOCK, HAIRCUT, MIXES, SCENARIOS, block_rows  # noqa: E402
-from sip import CLASS, monthly_prices  # noqa: E402
 
 LUMP = 1_000_000.0
 HORIZONS = (3, 5, 7, 10, 15)
@@ -34,11 +33,8 @@ THRESHOLDS = (0.0, 0.06, 0.08, 0.10, 0.12, 0.15, 0.20)
 PCTS = (5, 10, 25, 50, 75, 90, 95)
 
 
-def cfg_for(mix: dict) -> tuple[list, FlowConfig]:
-    cols = list(mix)
-    w = tuple(np.array([mix[c] for c in cols], float) / 100)
-    return cols, FlowConfig(weights=w, classes=tuple(CLASS[c] for c in cols), initial=LUMP, sip=0.0,
-                            band=0.05 if len(cols) > 1 else None, check="yearly")
+def cfg_for(mix: dict):
+    return list(mix), flow_config(mix, initial=LUMP)
 
 
 def cagr(r, years):
@@ -63,17 +59,7 @@ def sim_job(args):
 
 def hist_job(args):
     pm, mk, years = args
-    cols, cfg = cfg_for(MIXES[mk][1])
-    res = []
-    for s0 in pm.index:
-        e = s0 + pd.DateOffset(years=years)
-        if e > pm.index[-1] + pd.Timedelta(days=3):
-            break
-        sub = pm.loc[s0:e, cols]
-        r = simulate_flows(sub, cfg)
-        yrs = (sub.index[-1] - sub.index[0]).days / 365.25
-        res.append(cagr(r, yrs))
-    return np.array(res)
+    return rolling_cagr(pm, MIXES[mk][1], years)
 
 
 def summarise(c, dds=None):
@@ -102,11 +88,11 @@ def main(paths: int):
     for (mk, y), c in zip(hist_keys, hists):
         rows.append({"view": "actual", "mix": mk, "years": y, **summarise(c)})
     T = pd.DataFrame(rows)
-    out = Path("reports/analysis"); out.mkdir(parents=True, exist_ok=True)
+    out = OUT; out.mkdir(parents=True, exist_ok=True)
     T.to_csv(out / "lumpsum_odds.csv", index=False)
     pd.set_option("display.width", 250)
     show = ["view", "mix", "years", "n"] + [f"p_ge_{int(round(t * 100))}" for t in THRESHOLDS] + ["cagr_p10", "cagr_p50", "cagr_p90"]
-    print(T[T.mix.isin(["main", "n500"])][show].round(3).to_string(index=False))
+    print(T[T.mix.isin(["b", "n500"])][show].round(3).to_string(index=False))
 
     payload = {"lump": LUMP, "paths": paths, "block": BLOCK, "haircut": HAIRCUT,
                "data_start": str(pm.index[0].date()), "data_end": str(pm.index[-1].date()),
@@ -114,12 +100,8 @@ def main(paths: int):
                "views": {"history": "Simulated: returns as in 2005–2026", "conservative": "Simulated: 3% a year lower",
                          "actual": "Actual 2005–2026 windows"},
                "horizons": list(HORIZONS), "thresholds": list(THRESHOLDS),
-               "rows": json.loads(T.to_json(orient="records")), "bins": [round(b, 2) for b in bins[:-1]], "dist": dist}
-    tpl = (Path(__file__).parent / "lumpsum_template.html").read_text(encoding="utf-8")
-    html = tpl.replace("/*__DATA__*/null", json.dumps(payload, separators=(",", ":")).replace("</", "<\\/"), 1)
-    dest = Path("reports/lumpsum/report.html"); dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(html, encoding="utf-8")
-    print(f"Wrote {dest}")
+               "rows": records(T), "bins": [round(b, 2) for b in bins[:-1]], "dist": dist}
+    render(Path(__file__).parent / "lumpsum_template.html", payload, "reports/lumpsum/report.html")
 
 
 if __name__ == "__main__":

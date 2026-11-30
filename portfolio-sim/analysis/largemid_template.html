@@ -5,66 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One Fund or Two</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
-  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
-  --x-main: #257de0; --x-one: #f47230; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
-  --band-outer: rgba(37, 125, 224, 0.12); --band-inner: rgba(37, 125, 224, 0.25); --ink: #191919; --target: #c62828;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
-    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-    --x-main: #338ced; --x-one: #e76624; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
-    --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
-  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-  --x-main: #338ced; --x-one: #e76624; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
-  --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
-a { color: var(--accent); }
-.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
-.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
-.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
-.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 16px; }
-.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-.tile .k { font-size: 12px; color: var(--text-secondary); } .tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .tile .d { font-size: 12px; color: var(--text-secondary); }
-.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
-.table-wrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
-th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
-th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
-th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
-tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
-td.lead, th.lead { border-left: 1px solid var(--grid); }
-tr.bench td { color: var(--text-secondary); }
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
-.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
-.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
-.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
-.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
-.line-key.dash { border-top-style: dashed; }
-.band-key { display: inline-block; width: 18px; height: 10px; background: var(--band-inner); vertical-align: middle; margin-right: 4px; }
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
-.chart-box { position: relative; height: 330px; }
-details summary { cursor: pointer; color: var(--text-secondary); }
-</style>
-<style>tr.hl td { font-weight: 600; } tr.ref td { color: var(--text-secondary); }</style>
+<style>/*__BASE_CSS__*/</style>
 </head>
 <body>
 <main>
@@ -132,10 +73,10 @@ function draw() {
   if (!window.Chart) return; chart && chart.destroy();
   const a = DATA.rolling.b_two["5"], b = DATA.rolling.b_one["5"], s = new Date(DATA.start), txt = css("--text-secondary");
   const labels = a.map((_, i) => new Date(s.getFullYear(), s.getMonth() + i, 1).toLocaleString("en-GB", { month: "short", year: "numeric" }));
-  $("rollLegend").innerHTML = `<span><span class="line-key" style="border-color:${css("--x-main")}"></span>Two funds</span><span><span class="line-key dash" style="border-color:${css("--x-one")}"></span>One fund (LargeMidcap 250)</span>`;
+  $("rollLegend").innerHTML = `<span><span class="line-key" style="border-color:${css("--c1")}"></span>Two funds</span><span><span class="line-key dash" style="border-color:${css("--c2")}"></span>One fund (LargeMidcap 250)</span>`;
   chart = new Chart($("roll"), { type: "line", data: { labels, datasets: [
-    { label: "Two funds", data: a, borderColor: css("--x-main"), borderWidth: 2.2, pointRadius: 0 },
-    { label: "One fund", data: b, borderColor: css("--x-one"), borderDash: [5, 4], borderWidth: 2, pointRadius: 0 } ] },
+    { label: "Two funds", data: a, borderColor: css("--c1"), borderWidth: 2.2, pointRadius: 0 },
+    { label: "One fund", data: b, borderColor: css("--c2"), borderDash: [5, 4], borderWidth: 2, pointRadius: 0 } ] },
     options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => `Start ${i[0].label}`, label: c => `${c.dataset.label}: ${pct(c.parsed.y)}` } } },
       scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 7, maxRotation: 0 } }, y: { grid: { color: css("--grid") }, ticks: { color: txt, callback: v => pct(v, 0) } } } } });

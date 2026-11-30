@@ -7,7 +7,33 @@ Backtests a lump-sum portfolio split across three Nifty indices. The portfolio i
 rebalanced only when an index drifts more than a set tolerance from its target weight,
 which keeps trades (and capital-gains tax) rare.
 
-## Rules
+## Code layout
+
+```
+portfolio_sim/            the package
+  engine.py               original engine: daily prices, lump sum, band/calendar rebalancing, flat tax
+                          (interactive India/global reports, original FINDINGS sections 1-7)
+  flows.py                realistic engine: monthly prices, lump sum and/or SIP, FIFO tax lots, current Indian
+                          capital-gains rules, harvesting, target weights that change over time
+  study.py                shared by every flows-based study: data sources, fund costs and tax classes, the named
+                          mixes (b = chosen, a = growth, c = steady, ...), month-end prices after costs, run_mix,
+                          after-tax CAGR, rolling windows, index-fund tracking checks, render()
+  report_base.css         stylesheet inlined into every flows-based report (colours per mix and asset)
+  data.py, fetch.py       loading and downloading index data; bonds.py, mf.py for bonds and mutual funds
+  report.py, cli.py       the interactive report and the command line
+analysis/                 one script per study + its HTML template; each writes reports/<study>/report.html and
+                          reports/analysis/<study>*.csv
+  headline.py             the hub's headline table (writes rows into reports/index.html)
+tools/build_site.py       published copy of the hub (build/site + manifest of linked files)
+tests/                    engine, data and study helpers
+```
+
+Studies on the realistic engine: `sip`, `tax`, `goal`, `lumpsum_odds`, `walkforward`, `largemid`, `microcap`,
+`rupee`, `headline`. Older studies (`rolling_*`, `check_frequency`, `bonds_*`, `scenarios`, `factors`, `refined`,
+`funds_compare`) use the original engine and keep their own styles. Mix definitions live only in
+`portfolio_sim/study.py`; scripts refer to them by key.
+
+## Rules (original engine)
 
 - Invest `₹1,00,000` (configurable) on the first day at the target weights, e.g. 33/33/33.
 - Check drift daily (or at month-end). If any index's weight differs from its target by more than

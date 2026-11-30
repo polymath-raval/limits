@@ -4,52 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Real Tax Rules</title>
+<style>/*__BASE_CSS__*/</style>
 <style>
-:root {
-  color-scheme: light;
-  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
-  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
-  --good: #0a7d24; --bad: #c62828;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
-    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1; --good: #3ecf5c; --bad: #ff6b6b;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
-  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1; --good: #3ecf5c; --bad: #ff6b6b;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 12px 0 4px; }
-a { color: var(--accent); }
-.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
-.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
-.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
-.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
-.table-wrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
-th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
-th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
-th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
-tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+h3 { margin-top: 12px; }
 tr.head td { font-weight: 600; background: var(--bg); }
-td.lead, th.lead { border-left: 1px solid var(--grid); }
 td.sub2 { padding-left: 18px; }
 .pos { color: var(--good); }
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
-.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
-.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
-.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 ol.steps li { margin: 4px 0; }
-details summary { cursor: pointer; color: var(--text-secondary); }
 </style>
 </head>
 <body>
@@ -115,7 +76,7 @@ function renderTabs() {
 
 function renderFull() {
   const inv = F(plan, "hold", "real").invested;
-  $("fullNote").textContent = `${DATA.plans[plan]}, ${DATA.start} – ${DATA.end} (${inr(inv)} invested), main mix, sold at the end. XIRR counts tax paid each year from your pocket and the final after-tax value.`;
+  $("fullNote").textContent = `${DATA.plans[plan]}, ${DATA.start} – ${DATA.end} (${inr(inv)} invested), growth mix A, sold at the end. XIRR counts tax paid each year from your pocket and the final after-tax value.`;
   let h = `<thead><tr><th>Rule / tax treatment</th><th>XIRR${K("after tax")}</th><th>Corpus${K("after tax if sold")}</th><th class="lead">Tax while holding${K("rebalancing")}</th><th>Tax on final sale</th><th>Total tax</th>
     <th class="lead">Short-term gains${K("realised")}</th><th>Long-term gains${K("realised")}</th><th>Harvested${K("tax-free")}</th><th class="lead">Rebalances</th></tr></thead><tbody>`;
   for (const [rk, rn] of Object.entries(DATA.rules)) {
@@ -162,7 +123,7 @@ function takeaways() {
 }
 
 function init() {
-  $("subtitle").textContent = `Main mix (Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20) under current Indian capital-gains rules, compared with the flat 12.5% assumption used in the earlier reports, and with yearly harvesting of the ₹1.25 lakh long-term exemption. ${DATA.start} – ${DATA.end}, monthly data, after index-fund costs.`;
+  $("subtitle").textContent = `Growth mix A (Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20) under current Indian capital-gains rules, compared with the flat 12.5% assumption used in the earlier reports, and with yearly harvesting of the ₹1.25 lakh long-term exemption. ${DATA.start} – ${DATA.end}, monthly data, after index-fund costs.`;
   $("method").innerHTML = [
     "Current rules applied to the whole period (2024 Budget): Indian equity funds 20% if held ≤ 12 months, else 12.5% above ₹1.25 lakh a year; gold ETF 12.5% after 12 months, slab (30%) before; S&P 500 fund-of-fund 12.5% after 24 months, slab before. FIFO units; loss set-off within each financial year, no carry-forward. Tax paid from your pocket each financial year.",
     "Harvesting: on the last month-end of each March, sell and immediately rebuy Indian-equity units held over 12 months until the year's long-term gain reaches ₹1.25 lakh. Trading costs and exit loads of the round trip are ignored.",

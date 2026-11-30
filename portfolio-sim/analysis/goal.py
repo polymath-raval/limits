@@ -18,30 +18,19 @@ Writes reports/goal/report.html and reports/analysis/goal_*.csv.
 from __future__ import annotations
 
 import argparse
-import json
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from portfolio_sim.flows import FlowConfig, simulate_flows
-
-sys.path.insert(0, str(Path(__file__).parent))
-from sip import CLASS, monthly_prices  # noqa: E402
+from portfolio_sim.study import CLASS, OUT, mix as named, monthly_prices, records, render
 
 SIP, YEARS, TARGET, BLOCK = 25_000.0, 15, 15_000_000.0, 12
 HAIRCUT = 0.03
-MIXES = {
-    "main": ("Chosen (B): LargeMidcap 250 45 / Gold 25 / S&P 30", {"LM": 45, "G": 25, "U": 30}),
-    "growth": ("Growth (A): Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 20", {"L": 25, "M": 35, "G": 20, "U": 20}),
-    "balanced": ("Balanced: Nifty 100 25 / Mid 20 / Small 15 / Gold 20 / S&P 20", {"L": 25, "M": 20, "S": 15, "G": 20, "U": 20}),
-    "preserve": ("Capital preserver: Nifty 100 35 / Mid 10 / Gold 35 / S&P 20", {"L": 35, "M": 10, "G": 35, "U": 20}),
-    "aggressive": ("Aggressive: Nifty 100 15 / Mid 35 / Small 25 / Gold 10 / S&P 15", {"L": 15, "M": 35, "S": 25, "G": 10, "U": 15}),
-    "n500": ("Nifty 500 index fund only", {"N": 100}),
-}
+MIXES = {k: (named(k).name, named(k).weights) for k in ("b", "a", "balanced", "preserve", "aggressive", "n500")}
 SCENARIOS = {"history": ("Returns as in 2005–2026", 0.0), "conservative": ("3% a year lower returns", HAIRCUT)}
-HORIZONS = (10, 15, 20)              # main mix only, for the horizon table
+HORIZONS = (10, 15, 20)              # chosen mix B only, for the horizon table
 PCTS = (5, 10, 25, 50, 75, 90, 95)
 
 
@@ -92,7 +81,7 @@ def main(paths: int):
             s = summarise(f, x, d, inv)
             rows.append({"scenario": sk, "mix": mk, "years": YEARS, **s})
             curves[f"{sk}:{mk}"] = [float((f * (g / SIP) >= TARGET).mean()) for g in sip_grid]
-            if mk in ("main", "n500"):
+            if mk in ("b", "n500"):
                 fan[f"{sk}:{mk}"] = {str(q): [round(float(z), 0) for z in np.percentile(v, q, axis=0)] for q in (10, 25, 50, 75, 90)}
             print(f"{sk:12s} {mk:10s} P(≥₹1.5Cr) {s['p_target']:.0%}  median ₹{s['final_p50']/1e7:.2f}Cr  "
                   f"p10 ₹{s['final_p10']/1e7:.2f}Cr  XIRR median {s['xirr_p50']:.1%}  P(<invested) {s['p_below_invested']:.1%}  "
@@ -102,13 +91,13 @@ def main(paths: int):
         for yrs in HORIZONS:
             if yrs == YEARS:
                 continue
-            f, x, d, v, inv = run_paths(R, MIXES["main"][1], yrs, paths, hc, seed=11)
+            f, x, d, v, inv = run_paths(R, MIXES["b"][1], yrs, paths, hc, seed=11)
             horizon.append({"scenario": sk, "years": yrs, **summarise(f, x, d, inv)})
     horizon += [{"scenario": r["scenario"], **{k: v for k, v in r.items() if k not in ("scenario", "mix")}}
-                for r in rows if r["mix"] == "main"]
+                for r in rows if r["mix"] == "b"]
     H = pd.DataFrame(horizon).sort_values(["scenario", "years"])
     T = pd.DataFrame(rows)
-    out = Path("reports/analysis"); out.mkdir(parents=True, exist_ok=True)
+    out = OUT; out.mkdir(parents=True, exist_ok=True)
     T.to_csv(out / "goal_mixes.csv", index=False)
     H.to_csv(out / "goal_horizons.csv", index=False)
     pd.set_option("display.width", 220)
@@ -117,14 +106,10 @@ def main(paths: int):
     payload = {"sip": SIP, "years": YEARS, "target": TARGET, "paths": paths, "block": BLOCK, "haircut": HAIRCUT,
                "data_start": str(pm.index[0].date()), "data_end": str(pm.index[-1].date()),
                "mixes": {k: v[0] for k, v in MIXES.items()}, "scenarios": {k: v[0] for k, v in SCENARIOS.items()},
-               "rows": json.loads(T.to_json(orient="records")), "horizons": json.loads(H.to_json(orient="records")),
+               "rows": records(T), "horizons": records(H),
                "sip_grid": sip_grid.tolist(), "curves": curves, "fan": fan,
                "fan_invested": [float(SIP * k) for k in range(YEARS * 12 + 1)]}
-    tpl = (Path(__file__).parent / "goal_template.html").read_text(encoding="utf-8")
-    html = tpl.replace("/*__DATA__*/null", json.dumps(payload, separators=(",", ":")).replace("</", "<\\/"), 1)
-    dest = Path("reports/goal/report.html"); dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(html, encoding="utf-8")
-    print(f"Wrote {dest}")
+    render(Path(__file__).parent / "goal_template.html", payload, "reports/goal/report.html")
 
 
 if __name__ == "__main__":

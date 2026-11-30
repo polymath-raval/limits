@@ -1,7 +1,7 @@
 """Analysis 1: monthly SIPs, and rebalancing with new money instead of selling.
 
-Mixes (Gold 20 + S&P 500 20 in both):
-  main      Nifty 100 25 / Midcap 150 35            (the plain no-small-caps candidate)
+Mixes (Gold 20 + S&P 500 20 in both; definitions in portfolio_sim/study.py):
+  a         Growth A: Nifty 100 25 / Midcap 150 35
   balanced  Nifty 100 25 / Midcap 150 20 / Smallcap 250 15
 Ways to run each, with a ₹25,000 monthly SIP:
   hold      SIP split at target weights, never sell
@@ -20,23 +20,15 @@ Writes reports/sip/report.html and reports/analysis/sip_*.csv.
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from portfolio_sim import load_prices
-from portfolio_sim.flows import FlowConfig, month_end_prices, simulate_flows
+from portfolio_sim.flows import FlowConfig, simulate_flows
+from portfolio_sim.study import CLASS, NAMES, OUT, SIP, mix as named, monthly_prices, records, render, windows
 
-SIP = 25_000.0
-COSTS = {"L": 0.0020, "M": 0.0020, "S": 0.0025, "G": 0.0040, "U": 0.0050, "N": 0.0020, "LM": 0.0030}
-CLASS = {"L": "eq", "M": "eq", "S": "eq", "N": "eq", "LM": "eq", "G": "gold", "U": "intl"}
-NAMES = {"L": "Nifty 100", "M": "Midcap 150", "S": "Smallcap 250", "G": "Gold", "U": "S&P 500", "N": "Nifty 500"}
-MIXES = {
-    "main": ("Main: Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 20", {"L": 25, "M": 35, "G": 20, "U": 20}),
-    "balanced": ("Balanced: Nifty 100 25 / Mid 20 / Small 15 / Gold 20 / S&P 20", {"L": 25, "M": 20, "S": 15, "G": 20, "U": 20}),
-}
+MIXES = {k: (named(k).name, named(k).weights) for k in ("a", "balanced")}
 METHODS = {
     "hold": ("SIP at target, never sell", dict(contrib="prorata")),
     "band": ("SIP at target + ±5 band (Dec)", dict(contrib="prorata", band=0.05, check="yearly")),
@@ -45,15 +37,6 @@ METHODS = {
     "yearly": ("SIP at target + rebalance every Dec", dict(contrib="prorata", calendar="annual")),
 }
 WINDOWS = (10, 15)
-
-
-def monthly_prices() -> pd.DataFrame:
-    raw = load_prices({"L": "data/nifty100.csv", "M": "data/midcap150.csv", "S": "data/smallcap250.csv",
-                       "G": "data/gold_inr.csv", "U": "data/sp500tr_inr.csv", "N": "data/nifty500.csv",
-                       "LM": "data/niftylargemidcap250.csv"}, calendar="L")
-    t = (raw.index - raw.index[0]).days.to_numpy() / 365.25
-    px = raw * np.exp(-np.outer(t, [COSTS[c] for c in raw.columns]))
-    return month_end_prices(px)
 
 
 def config(mix: dict, method: dict) -> tuple[list, FlowConfig]:
@@ -93,12 +76,8 @@ def main():
 
     # ---- rolling SIP windows ----
     roll = []
-    starts = pm.index
     for n in WINDOWS:
-        for si, s0 in enumerate(starts):
-            e = s0 + pd.DateOffset(years=n)
-            if e > starts[-1] + pd.Timedelta(days=3):
-                break
+        for s0, e in windows(pm.index, n):
             win = pm.loc[s0:e]
             rec = {"years": n, "start": str(s0.date())}
             for mk, (_, mix) in MIXES.items():
@@ -127,7 +106,7 @@ def main():
             stats.append(row)
     S = pd.DataFrame(stats)
 
-    out = Path("reports/analysis"); out.mkdir(parents=True, exist_ok=True)
+    out = OUT; out.mkdir(parents=True, exist_ok=True)
     full.to_csv(out / "sip_full.csv", index=False)
     S.to_csv(out / "sip_rolling.csv", index=False)
     R.to_csv(out / "sip_rolling_windows.csv", index=False)
@@ -140,17 +119,13 @@ def main():
         "sip": SIP, "start": dates[0], "end": dates[-1], "names": NAMES,
         "mixes": {k: {"name": v[0], "mix": {NAMES[c]: w for c, w in v[1].items()}} for k, v in MIXES.items()},
         "methods": {k: v[0] for k, v in METHODS.items()},
-        "full": json.loads(full.to_json(orient="records")),
-        "rolling": json.loads(S.to_json(orient="records")),
+        "full": records(full),
+        "rolling": records(S),
         "chart": {"dates": dates, "invested": [min(x, invested[-2]) for x in invested],
                   "value": {k: [round(float(x), 0) for x in v["value"]] for k, v in paths.items()},
                   "drift": {k: [round(float(x), 4) for x in v["drift"]] for k, v in paths.items() if v["drift"] is not None}},
     }
-    tpl = (Path(__file__).parent / "sip_template.html").read_text(encoding="utf-8")
-    html = tpl.replace("/*__DATA__*/null", json.dumps(payload, separators=(",", ":")).replace("</", "<\\/"), 1)
-    dest = Path("reports/sip/report.html"); dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(html, encoding="utf-8")
-    print(f"Wrote {dest}")
+    render(Path(__file__).parent / "sip_template.html", payload, "reports/sip/report.html")
 
 
 if __name__ == "__main__":

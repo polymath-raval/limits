@@ -21,6 +21,10 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Done
 
+- [x] Code cleanup: shared `portfolio_sim/study.py` (sources, costs, named mixes, runner, rolling windows, fund
+  tracking, render) and `report_base.css` for the flows-based studies; mixes named once (b/a/c); hub headline table
+  generated on the realistic engine (`analysis/headline.py`); site build in `tools/build_site.py`; tests for the
+  helpers. Rolling windows now always include the final month (SIP/tax window figures moved ≤0.1 pt in medians).
 - [x] Rupee stress test: B 16.1% (actual) → 15.0% (rupee −2%/yr) → 13.9% (flat) → 12.7% (rupee +2%/yr); worst fall
   stays ~−31 to −34% vs −64% for India alone. A is less rupee-exposed. Report: `reports/rupee/report.html`.
 - [x] Microcaps: alone −80% worst fall, not the best index; 5–10% slice in B +0.1–0.4%/yr backtested, ~+0.1 live;
@@ -40,7 +44,7 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 - [x] Cash-flow + tax-lot engine (`portfolio_sim/flows.py`): SIPs, FIFO lots, current Indian tax rules, harvesting.
 - [x] Analysis 1, SIP rebalancing: selling at ±5 each December beat sending new money to the underweight asset
-  (14.89% vs 14.38% after tax; won in 85–96% of SIP windows). Report: `reports/sip/report.html`.
+  (14.89% vs 14.38% after tax; won in 84–98% of SIP windows). Report: `reports/sip/report.html`.
 - [x] Analysis 2, real tax rules: flat 12.5% was within 0.2%/yr; rule ranking holds; harvesting the ₹1.25 lakh
   exemption always helps but modestly (+0.1–0.2%/yr). Report: `reports/tax/report.html`.
 - [x] Band-rebalancing backtest of Nifty 100 / Midcap 150 / Smallcap 250 (2005–2026), interactive reports.

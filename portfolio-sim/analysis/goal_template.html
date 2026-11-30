@@ -5,65 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Goal Probability</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
-  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
-  --x-main: #257de0; --x-growth: #6a4ce2; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
-  --band-outer: rgba(37, 125, 224, 0.12); --band-inner: rgba(37, 125, 224, 0.25); --ink: #191919; --target: #c62828;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
-    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-    --x-main: #338ced; --x-growth: #9887ef; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
-    --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
-  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-  --x-main: #338ced; --x-growth: #9887ef; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
-  --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
-a { color: var(--accent); }
-.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
-.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
-.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
-.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 16px; }
-.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-.tile .k { font-size: 12px; color: var(--text-secondary); } .tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .tile .d { font-size: 12px; color: var(--text-secondary); }
-.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
-.table-wrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
-th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
-th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
-th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
-tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
-td.lead, th.lead { border-left: 1px solid var(--grid); }
-tr.bench td { color: var(--text-secondary); }
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
-.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
-.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
-.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
-.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
-.line-key.dash { border-top-style: dashed; }
-.band-key { display: inline-block; width: 18px; height: 10px; background: var(--band-inner); vertical-align: middle; margin-right: 4px; }
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
-.chart-box { position: relative; height: 330px; }
-details summary { cursor: pointer; color: var(--text-secondary); }
-</style>
+<style>/*__BASE_CSS__*/</style>
 </head>
 <body>
 <main>
@@ -120,7 +62,7 @@ const inr = x => x == null ? "—" : Math.abs(x) >= 1e7 ? "₹" + (x / 1e7).toFi
 const money = x => "₹" + Math.round(x).toLocaleString("en-IN");
 const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const K = t => `<span class="kind">${t}</span>`;
-const XC = k => css("--x-" + k);
+const XC = k => css("--mix-" + k);
 let scen = "history";
 const row = (s, m) => DATA.rows.find(r => r.scenario === s && r.mix === m);
 const hz = (s, y) => DATA.horizons.find(r => r.scenario === s && r.years === y);
@@ -131,7 +73,7 @@ function renderTabs() {
 }
 
 function renderTiles() {
-  const m = row(scen, "main");
+  const m = row(scen, "b");
   $("tiles").innerHTML = [
     ["Chance of ₹" + (DATA.target / 1e7).toFixed(1) + " Cr", pct(m.p_target), `chosen mix, ${DATA.years} years, ₹${(DATA.sip / 1000).toFixed(0)}k/month`],
     ["Median outcome", inr(m.final_p50), `after tax; invested ${inr(m.invested)}`],
@@ -161,7 +103,7 @@ function renderHorizons() {
 }
 
 function takeaways() {
-  const G = row("history", "growth"), H = row("history", "main"), C = row("conservative", "main"), N = row("history", "n500"), P = row("history", "preserve"), A = row("history", "aggressive"), NC = row("conservative", "n500");
+  const G = row("history", "a"), H = row("history", "b"), C = row("conservative", "b"), N = row("history", "n500"), P = row("history", "preserve"), A = row("history", "aggressive"), NC = row("conservative", "n500");
   const items = [
     `<b>₹25,000 a month for 15 years reaches ₹1.5 crore in about ${pct(H.p_target)} of futures if the next 15 years resemble 2005–2026, and ${pct(C.p_target)} if returns are 3% a year lower.</b> The median outcome is ${inr(H.final_p50)} (or ${inr(C.final_p50)}), and 1 in 10 futures end below ${inr(H.final_p10)} (${inr(C.final_p10)}).`,
     `<b>To make it likely (80%), invest about ${money(Math.round(H.sip_for_80 / 500) * 500)}–${money(Math.round(C.sip_for_80 / 500) * 500)} a month,</b> or give it longer: at 20 years the chance rises to ${pct(hz("history", 20).p_target)} (${pct(hz("conservative", 20).p_target)} with lower returns). At 10 years it's close to zero.`,
@@ -181,22 +123,22 @@ function renderCharts() {
   $("curveLegend").innerHTML = mixes.map(m => `<span><span class="line-key${m === "n500" ? " dash" : ""}" style="border-color:${XC(m)}"></span>${esc(DATA.mixes[m].split(":")[0])}</span>`).join("") + `<span>dotted: 80%</span>`;
   charts.curve = new Chart($("curve"), { type: "line",
     data: { labels: DATA.sip_grid.map(x => "₹" + (x / 1000) + "k"), datasets: [
-      ...mixes.map(m => ({ label: DATA.mixes[m].split(":")[0], data: DATA.curves[`${scen}:${m}`], borderColor: XC(m), borderWidth: m === "main" ? 2.5 : 1.6, borderDash: m === "n500" ? [5, 4] : [], pointRadius: 0 })),
+      ...mixes.map(m => ({ label: DATA.mixes[m].split(":")[0], data: DATA.curves[`${scen}:${m}`], borderColor: XC(m), borderWidth: m === "b" ? 2.5 : 1.6, borderDash: m === "n500" ? [5, 4] : [], pointRadius: 0 })),
       { label: "80%", data: DATA.sip_grid.map(() => 0.8), borderColor: txt, borderDash: [2, 3], borderWidth: 1, pointRadius: 0, noTip: true } ] },
     options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: false }, tooltip: { filter: c => !c.dataset.noTip, callbacks: { title: i => `${i[0].label} a month`, label: c => `${c.dataset.label}: ${pct(c.parsed.y)}` } } },
       scales: { x: { title: { display: true, text: "Monthly SIP", color: txt }, grid: { display: false }, ticks: { color: txt, maxTicksLimit: 10 } },
         y: { min: 0, max: 1, grid: { color: grid }, ticks: { color: txt, callback: v => pct(v) } } } } });
-  const f = DATA.fan[`${scen}:main`], n = DATA.fan[`${scen}:n500`];
+  const f = DATA.fan[`${scen}:b`], n = DATA.fan[`${scen}:n500`];
   const labels = f["50"].map((_, i) => i % 36 === 0 ? `Year ${i / 12}` : "");
-  $("fanLegend").innerHTML = `<span><span class="band-key"></span>Middle 50% / 80% of futures</span><span><span class="line-key" style="border-color:${XC("main")}"></span>Median, chosen mix</span><span><span class="line-key dash" style="border-color:${XC("n500")}"></span>Median, Nifty 500</span><span><span class="line-key dash" style="border-color:${css("--ink")}"></span>Money invested</span><span><span class="line-key" style="border-color:${css("--target")}"></span>Target</span>`;
+  $("fanLegend").innerHTML = `<span><span class="band-key"></span>Middle 50% / 80% of futures</span><span><span class="line-key" style="border-color:${XC("b")}"></span>Median, chosen mix</span><span><span class="line-key dash" style="border-color:${XC("n500")}"></span>Median, Nifty 500</span><span><span class="line-key dash" style="border-color:${css("--ink")}"></span>Money invested</span><span><span class="line-key" style="border-color:${css("--bad")}"></span>Target</span>`;
   const B = (k, extra = {}) => ({ label: "", data: f[k], pointRadius: 0, borderWidth: 0, noTip: true, ...extra });
   charts.fan = new Chart($("fan"), { type: "line", data: { labels, datasets: [
     B("10"), B("90", { fill: "-1", backgroundColor: css("--band-outer") }), B("25"), B("75", { fill: "-1", backgroundColor: css("--band-inner") }),
-    { label: "Median, chosen mix", data: f["50"], borderColor: XC("main"), borderWidth: 2.2, pointRadius: 0 },
+    { label: "Median, chosen mix", data: f["50"], borderColor: XC("b"), borderWidth: 2.2, pointRadius: 0 },
     { label: "Median, Nifty 500", data: n["50"], borderColor: XC("n500"), borderDash: [5, 4], borderWidth: 1.6, pointRadius: 0 },
     { label: "Money invested", data: DATA.fan_invested, borderColor: css("--ink"), borderDash: [3, 3], borderWidth: 1.2, pointRadius: 0 },
-    { label: "Target", data: f["50"].map(() => DATA.target), borderColor: css("--target"), borderWidth: 1.2, pointRadius: 0 } ] },
+    { label: "Target", data: f["50"].map(() => DATA.target), borderColor: css("--bad"), borderWidth: 1.2, pointRadius: 0 } ] },
     options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: false }, tooltip: { filter: c => !c.dataset.noTip, callbacks: { title: i => `Month ${i[0].dataIndex}`, label: c => `${c.dataset.label}: ${inr(c.parsed.y)}` } } },
       scales: { x: { grid: { display: false }, ticks: { color: txt, autoSkip: false, callback: function (v) { return this.getLabelForValue(v); }, maxRotation: 0 } },

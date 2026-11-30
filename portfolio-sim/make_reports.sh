@@ -92,3 +92,9 @@ if [[ -f data/mf/universe.csv ]]; then
 else
   echo "== Skipping mutual fund comparison: run 'python3 -m portfolio_sim.mf --out data/mf' first"
 fi
+
+echo "== Hub headline table (real tax, fund costs)"
+python3 analysis/headline.py
+
+echo "== Published copy of the hub (build/site, not committed)"
+python3 tools/build_site.py

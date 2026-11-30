@@ -5,61 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIP Rebalancing</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>/*__BASE_CSS__*/</style>
 <style>
-:root {
-  color-scheme: light;
-  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
-  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
-  --m-hold: #257de0; --m-band: #f47230; --m-direct: #00b894; --m-hybrid: #f2a600; --m-yearly: #ee7fac; --m-n500: #8a8a8a; --m-invested: #191919;
-  --good: #0a7d24; --bad: #c62828;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
-    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-    --m-hold: #338ced; --m-band: #e76624; --m-direct: #00a888; --m-hybrid: #d28e05; --m-yearly: #e24d8b; --m-n500: #9c9c9c; --m-invested: #efefef;
-    --good: #3ecf5c; --bad: #ff6b6b;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
-  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-  --m-hold: #338ced; --m-band: #e76624; --m-direct: #00a888; --m-hybrid: #d28e05; --m-yearly: #e24d8b; --m-n500: #9c9c9c; --m-invested: #efefef;
-  --good: #3ecf5c; --bad: #ff6b6b;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
-a { color: var(--accent); }
-.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
-.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
-.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
-.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
-.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
-.table-wrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
-th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
-th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
-th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
-tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+:root { --m-hold: var(--c1); --m-band: var(--c2); --m-direct: var(--c3); --m-hybrid: var(--c4); --m-yearly: var(--c5); --m-n500: var(--c-ref); --m-invested: var(--ink); }
 tr.mixhead td { font-weight: 600; background: var(--bg); color: var(--text-primary); }
-td.lead, th.lead { border-left: 1px solid var(--grid); }
-tr.bench td { color: var(--text-secondary); }
 tr.best td { font-weight: 600; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
 .controls label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .controls select { min-width: 0; font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; max-width: 100%; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
-.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
-.line-key.dash { border-top-style: dashed; }
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
-.chart-box { position: relative; height: 330px; }
-details summary { cursor: pointer; color: var(--text-secondary); }
 </style>
 </head>
 <body>
@@ -152,9 +105,9 @@ function renderRolling() {
 }
 
 function takeaways() {
-  const m = "main", F = k => full(m, k), R = (n, k) => roll(n, `${m}:${k}`);
+  const m = "a", F = k => full(m, k), R = (n, k) => roll(n, `${m}:${k}`);
   const items = [
-    `<b>Selling to rebalance beat sending new money to the underweight asset.</b> For the main mix over the full period, SIP at target + the ±5 December band made ${pct(F("band").xirr)} after tax vs ${pct(F("direct").xirr)} for directing the SIP (never selling) and ${pct(F("hold").xirr)} for never rebalancing. The band won in ${pct(1 - R(10, "direct").beats_band, 0)} of 10-year windows and ${pct(1 - R(15, "direct").beats_band, 0)} of 15-year windows.`,
+    `<b>Selling to rebalance beat sending new money to the underweight asset.</b> For the growth mix A over the full period, SIP at target + the ±5 December band made ${pct(F("band").xirr)} after tax vs ${pct(F("direct").xirr)} for directing the SIP (never selling) and ${pct(F("hold").xirr)} for never rebalancing. The band won in ${pct(1 - R(10, "direct").beats_band, 0)} of 10-year windows and ${pct(1 - R(15, "direct").beats_band, 0)} of 15-year windows.`,
     `<b>Why:</b> after a few years a month's SIP is tiny next to the corpus, so new money can't pull the mix back. Directing the SIP kept drift lower on average (${pct(F("direct").drift_avg, 1)} vs ${pct(F("hold").drift_avg, 1)} with no rebalancing) but couldn't stop big swings (up to ${pct(F("direct").drift_max, 1)}); the band resets the mix after big moves and captures the rebalancing gain (worst fall ${pct(F("band").max_dd, 1)} vs ${pct(F("direct").max_dd, 1)}).`,
     `<b>The tax cost of selling is small:</b> about ${inr(F("band").tax - F("direct").tax)} more tax over ${((Date.parse(DATA.end) - Date.parse(DATA.start)) / 3.156e10).toFixed(0)} years on a corpus of ${inr(F("band").final_after_tax)}, because most sales are long-term gains at 12.5% and part falls under the ₹1.25 lakh yearly exemption.`,
     `<b>Hybrid</b> (direct the SIP, band as backstop) landed in between (${pct(F("hybrid").xirr)}): directing the SIP delays the band trigger, so it sells less often but later. <b>Every year</b> matched the band (${pct(F("yearly").xirr)}) with ${F("yearly").trades} rebalances instead of ${F("band").trades}.`,

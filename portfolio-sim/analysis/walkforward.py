@@ -12,7 +12,7 @@ Methods (long only, each asset 0–50%, 5% steps):
   maxdiv      maximum diversification ratio (Choueifaty)
   minvar      lowest portfolio volatility
   maxsharpe   highest (return − 6%) / volatility, with returns and covariances shrunk 50% toward their averages
-Fixed references: our main mix 25/35/20/20, and risk parity chosen with hindsight from all 2005–2026 data
+Fixed references: the growth mix A 25/35/20/20, and risk parity chosen with hindsight from all 2005–2026 data
 (20/15/35/30), plus Nifty 500 alone.
 
 Run from portfolio-sim/:  PYTHONPATH=. python analysis/walkforward.py
@@ -21,26 +21,21 @@ Writes reports/walkforward/report.html and reports/analysis/walkforward_*.csv.
 from __future__ import annotations
 
 import itertools
-import json
-import sys
 from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from portfolio_sim.flows import FlowConfig, simulate_flows
-
-sys.path.insert(0, str(Path(__file__).parent))
-from sip import CLASS, monthly_prices  # noqa: E402
+from portfolio_sim.study import (NAMES as ALL_NAMES, OUT, SIP, cagr, mix as named, monthly_prices, records, render, risk,
+                                 run_mix, windows)
 
 ASSETS = ["L", "M", "G", "U"]
-NAMES = {"L": "Nifty 100", "M": "Midcap 150", "G": "Gold", "U": "S&P 500"}
+NAMES = {a: ALL_NAMES[a] for a in ASSETS}
 LOOKBACK = 60
 CAP, STEP, RF, SHRINK = 0.50, 5, 0.06, 0.5
-LUMP, SIP = 1_000_000.0, 25_000.0
 METHODS = {
-    "main": "Growth mix (A), fixed 25/35/20/20",
+    "a": "Growth mix (A), fixed 25/35/20/20",
     "equal": "Equal weight 25 each",
     "invvol": "Inverse volatility",
     "riskparity": "Risk parity",
@@ -50,9 +45,9 @@ METHODS = {
     "rp_hindsight": "Risk parity with hindsight, fixed 20/15/35/30",
     "n500": "Nifty 500 index fund only",
 }
-FIXED = {"main": [25, 35, 20, 20], "equal": [25, 25, 25, 25], "rp_hindsight": [20, 15, 35, 30]}
+FIXED = {"a": [25, 35, 20, 20], "equal": [25, 25, 25, 25], "rp_hindsight": [20, 15, 35, 30]}
 WINDOWS = (3, 5, 7)
-CANDIDATES = {"main": [25, 35, 20, 20], "robust": [25, 20, 25, 30], "equal": [25, 25, 25, 25], "rp_hindsight": [20, 15, 35, 30]}
+CANDIDATES = {"a": [25, 35, 20, 20], "b": [25, 20, 25, 30], "equal": [25, 25, 25, 25], "rp_hindsight": [20, 15, 35, 30]}
 
 GRID = np.array([w for w in itertools.product(range(0, int(CAP * 100) + 1, STEP), repeat=4) if sum(w) == 100]) / 100
 
@@ -98,53 +93,34 @@ def schedule_for(method: str, pm: pd.DataFrame, lookback: int | None, start: pd.
     return pd.DataFrame(rows, index=ASSETS).T
 
 
-def run(pm, method, sched, start, end, initial=LUMP, sip=0.0):
+def run(pm, method, sched, start, end, initial=1_000_000.0, sip=0.0):
     if method == "n500":
-        cfg = FlowConfig(weights=(1.0,), classes=(CLASS["N"],), initial=initial, sip=sip)
-        return simulate_flows(pm.loc[start:end, ["N"]], cfg)
-    sub = pm.loc[start:end, ASSETS]
-    w0 = sched.loc[:start].iloc[-1].to_numpy()
-    cfg = FlowConfig(weights=tuple(w0 / w0.sum()), classes=tuple(CLASS[c] for c in ASSETS), initial=initial, sip=sip,
-                     band=0.05, check="yearly")
-    return simulate_flows(sub, cfg, schedule=sched.loc[start:end])
+        return run_mix(pm, named("n500"), start, end, initial=initial, sip=sip)
+    w0 = sched.loc[:start].iloc[-1]
+    return run_mix(pm, {a: float(w0[a]) for a in ASSETS}, start, end, initial=initial, sip=sip, schedule=sched)
 
 
-def metrics(r, years):
-    nav = r.nav
-    m = nav.pct_change().dropna()
-    yr = nav.pct_change(12).dropna()
-    return {"cagr": (r.final_after_tax / r.invested) ** (1 / years) - 1, "vol": float(m.std() * np.sqrt(12)),
-            "max_dd": r.max_drawdown, "worst_12m": float(yr.min()), "trades": r.trades, "tax": r.total_tax}
+def metrics(r):
+    return {"cagr": cagr(r), **risk(r), "trades": r.trades, "tax": r.total_tax}
 
 
 def job(args):
     pm, method, sched, start = args
     end = pm.index[-1]
-    years = (end - start).days / 365.25
-    full = metrics(run(pm, method, sched, start, end), years)
+    full = metrics(run(pm, method, sched, start, end))
     full["sip_xirr"] = run(pm, method, sched, start, end, initial=0.0, sip=SIP).xirr
     e24 = pm.index[pm.index <= "2024-12-31"][-1]                 # before the 2025-26 gold rally
-    full["cagr_to_2024"] = metrics(run(pm, method, sched, start, e24), (e24 - start).days / 365.25)["cagr"]
+    full["cagr_to_2024"] = cagr(run(pm, method, sched, start, e24))
     roll = {}
     for y in WINDOWS:
-        vals = []
-        for s0 in pm.index[pm.index >= start]:
-            e = s0 + pd.DateOffset(years=y)
-            if e > end + pd.Timedelta(days=3):
-                break
-            e = pm.index[pm.index <= e + pd.Timedelta(days=3)][-1]
-            r = run(pm, method, sched, s0, e)
-            vals.append((r.final_after_tax / r.invested) ** (1 / ((e - s0).days / 365.25)) - 1)
-        roll[y] = vals
+        roll[y] = [cagr(run(pm, method, sched, s0, e)) for s0, e in windows(pm.index[pm.index >= start], y)]
     return method, full, roll
 
 
 def sens_job(args):
     pm, method, lookback, start = args
     sched = schedule_for(method, pm, lookback or None, start) if method != "n500" else None
-    end = pm.index[-1]
-    r = run(pm, method, sched, start, end)
-    return method, lookback, metrics(r, (end - start).days / 365.25)
+    return method, lookback, metrics(run(pm, method, sched, start, pm.index[-1]))
 
 
 def main():
@@ -156,7 +132,7 @@ def main():
         res = pool.map(job, [(pm, m, scheds[m], start) for m in METHODS])
         s_start = pm.index[(pm.index.month == 12) & (pm.index >= pm.index[120])][0]
         sens = pool.map(sens_job, [(pm, m, lb, s_start) for m in METHODS if m not in FIXED and m != "n500"
-                                   for lb in (36, 60, 120, None)] + [(pm, m, 0, s_start) for m in ("main", "equal", "rp_hindsight", "n500")])
+                                   for lb in (36, 60, 120, None)] + [(pm, m, 0, s_start) for m in ("a", "equal", "rp_hindsight", "n500")])
     rows, rolling = [], {}
     for m, full, roll in res:
         avg = scheds[m].mean().to_dict() if scheds[m] is not None else {}
@@ -170,18 +146,18 @@ def main():
         rows.append(row)
         rolling[m] = {str(y): [round(x, 5) for x in v] for y, v in roll.items()}
     T = pd.DataFrame(rows)
-    # head-to-head vs main in rolling windows
+    # head-to-head vs the growth mix A in rolling windows
     for y in WINDOWS:
-        base = np.array(rolling["main"][str(y)])
-        T[f"r{y}_beats_main"] = [float((np.array(rolling[m][str(y)]) > base + 1e-9).mean()) for m in T.method]
+        base = np.array(rolling["a"][str(y)])
+        T[f"r{y}_beats_a"] = [float((np.array(rolling[m][str(y)]) > base + 1e-9).mean()) for m in T.method]
     S = pd.DataFrame([{"method": m, "lookback": "fixed" if lb == 0 else "all history" if lb is None else f"{lb} months", **mt} for m, lb, mt in sens])
-    out = Path("reports/analysis"); out.mkdir(parents=True, exist_ok=True)
+    out = OUT; out.mkdir(parents=True, exist_ok=True)
     T.to_csv(out / "walkforward.csv", index=False)
     S.to_csv(out / "walkforward_lookback.csv", index=False)
     W = pd.concat({m: s for m, s in scheds.items() if s is not None}, names=["method", "date"]).reset_index()
     W.to_csv(out / "walkforward_weights.csv", index=False)
     pd.set_option("display.width", 250)
-    print(T[["method", "cagr", "cagr_to_2024", "sip_xirr", "vol", "max_dd", "worst_12m", "r5_median", "r5_worst", "r7_worst", "r5_beats_main",
+    print(T[["method", "cagr", "cagr_to_2024", "sip_xirr", "vol", "max_dd", "worst_12m", "r5_median", "r5_worst", "r7_worst", "r5_beats_a",
              "avg_L", "avg_M", "avg_G", "avg_U", "turnover", "trades"]].round(3).to_string(index=False))
     print(S.pivot(index="method", columns="lookback", values="cagr").round(4))
     print(S.pivot(index="method", columns="lookback", values="max_dd").round(3))
@@ -191,26 +167,20 @@ def main():
     for k, w in CANDIDATES.items():
         sch = pd.DataFrame([np.array(w, float) / 100], index=[pm.index[0]], columns=ASSETS)
         for lab, e in (("2005–2026", pm.index[-1]), ("2005–2024", pm.index[pm.index <= "2024-12-31"][-1])):
-            r = run(pm, "x", sch, pm.index[0], e)
-            full_rows.append({"mix": k, "weights": w, "period": lab, **metrics(r, (e - pm.index[0]).days / 365.25)})
+            full_rows.append({"mix": k, "weights": w, "period": lab, **metrics(run(pm, "x", sch, pm.index[0], e))})
     for lab, e in (("2005–2026", pm.index[-1]), ("2005–2024", pm.index[pm.index <= "2024-12-31"][-1])):
-        r = run(pm, "n500", None, pm.index[0], e)
-        full_rows.append({"mix": "n500", "weights": None, "period": lab, **metrics(r, (e - pm.index[0]).days / 365.25)})
+        full_rows.append({"mix": "n500", "weights": None, "period": lab, **metrics(run(pm, "n500", None, pm.index[0], e))})
     F = pd.DataFrame(full_rows)
     F.to_csv(out / "walkforward_fixed_full.csv", index=False)
     print(F[["mix", "period", "cagr", "vol", "max_dd", "worst_12m"]].round(3).to_string(index=False))
 
-    payload = {"fixed_full": json.loads(F.to_json(orient="records")),"start": str(start.date()), "end": str(pm.index[-1].date()), "lookback": LOOKBACK, "sens_start": str(s_start.date()),
+    payload = {"fixed_full": records(F), "start": str(start.date()), "end": str(pm.index[-1].date()), "lookback": LOOKBACK, "sens_start": str(s_start.date()),
                "methods": METHODS, "assets": NAMES, "cap": CAP, "rf": RF, "shrink": SHRINK,
-               "rows": json.loads(T.to_json(orient="records")), "sens": json.loads(S.to_json(orient="records")),
+               "rows": records(T), "sens": records(S),
                "weights": {m: {"dates": [str(d.date())[:4] for d in s.index], **{a: s[a].round(3).tolist() for a in ASSETS}}
                            for m, s in scheds.items() if s is not None and m not in FIXED},
                "rolling": rolling, "windows": list(WINDOWS)}
-    tpl = (Path(__file__).parent / "walkforward_template.html").read_text(encoding="utf-8")
-    html = tpl.replace("/*__DATA__*/null", json.dumps(payload, separators=(",", ":")).replace("</", "<\\/"), 1)
-    dest = Path("reports/walkforward/report.html"); dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(html, encoding="utf-8")
-    print(f"Wrote {dest}")
+    render(Path(__file__).parent / "walkforward_template.html", payload, "reports/walkforward/report.html")
 
 
 if __name__ == "__main__":

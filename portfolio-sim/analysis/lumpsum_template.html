@@ -5,70 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lump Sum Odds</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<style>
-:root {
-  color-scheme: light;
-  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
-  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
-  --x-main: #257de0; --x-growth: #6a4ce2; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
-  --band-outer: rgba(37, 125, 224, 0.12); --band-inner: rgba(37, 125, 224, 0.25); --ink: #191919; --target: #c62828;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
-    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-    --x-main: #338ced; --x-growth: #9887ef; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
-    --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
-  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-  --x-main: #338ced; --x-growth: #9887ef; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
-  --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
-a { color: var(--accent); }
-.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
-.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
-.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
-.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 16px; }
-.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-.tile .k { font-size: 12px; color: var(--text-secondary); } .tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .tile .d { font-size: 12px; color: var(--text-secondary); }
-.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
-.table-wrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
-th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
-th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
-th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
-tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
-td.lead, th.lead { border-left: 1px solid var(--grid); }
-tr.bench td { color: var(--text-secondary); }
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
-.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
-.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
-.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
-.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
-.line-key.dash { border-top-style: dashed; }
-.band-key { display: inline-block; width: 18px; height: 10px; background: var(--band-inner); vertical-align: middle; margin-right: 4px; }
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
-.chart-box { position: relative; height: 330px; }
-details summary { cursor: pointer; color: var(--text-secondary); }
-</style>
+<style>/*__BASE_CSS__*/</style>
 <style>
 .heat td.p { color: var(--text-primary); }
-.ctrl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 4px 0 10px; font-size: 13px; color: var(--text-secondary); }
-.ctrl select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); max-width: 100%; }
-.ctrl label { display: flex; gap: 6px; align-items: center; min-width: 0; }
 </style>
 </head>
 <body>
@@ -126,12 +65,12 @@ const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const pct = (x, d = 0) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
 const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const XC = k => css("--x-" + k);
+const XC = k => css("--mix-" + k);
 const TK = t => "p_ge_" + Math.round(t * 100);
 const short = m => DATA.mixes[m].split(":")[0];
-let view = "history", mix = "main", hz = 10, th = 0.12;
+let view = "history", mix = "b", hz = 10, th = 0.12;
 const get = (v, m, y) => DATA.rows.find(r => r.view === v && r.mix === m && r.years === y);
-const shade = p => { const a = Math.max(0, Math.min(1, p)); return `background: color-mix(in srgb, var(--x-main) ${Math.round(a * 42)}%, transparent)`; };
+const shade = p => { const a = Math.max(0, Math.min(1, p)); return `background: color-mix(in srgb, var(--mix-b) ${Math.round(a * 42)}%, transparent)`; };
 const thLabel = t => t === 0 ? "Not losing money" : "≥ " + Math.round(t * 100) + "%";
 
 function controls() {
@@ -140,7 +79,7 @@ function controls() {
 }
 
 function tiles() {
-  const r = get(view, "main", 10), n = get(view, "n500", 10);
+  const r = get(view, "b", 10), n = get(view, "n500", 10);
   $("tiles").innerHTML = [
     ["Typical (median) return", pct(r.cagr_p50, 1) + "/yr", `chosen mix, held 10 years (Nifty 500: ${pct(n.cagr_p50, 1)})`],
     ["Chance of at least 12% a year", pct(r.p_ge_12), `chosen mix, 10 years (Nifty 500: ${pct(n.p_ge_12)})`],
@@ -169,7 +108,7 @@ function mixTable() {
 }
 
 function takeaways() {
-  const H = y => get("history", "main", y), C = y => get("conservative", "main", y), N = y => get("history", "n500", y), A = y => get("actual", "main", y);
+  const H = y => get("history", "b", y), C = y => get("conservative", "b", y), N = y => get("history", "n500", y), A = y => get("actual", "b", y);
   $("takeaways").innerHTML = [
     `<b>Expect about ${pct(H(10).cagr_p50, 0)} a year after tax from the chosen mix, ${pct(C(10).cagr_p50, 0)} if returns are 3% a year lower</b>, but the range is wide over short periods: over 3 years, 1 in 10 simulated futures earned less than ${pct(H(3).cagr_p10, 1)} a year and 1 in 10 more than ${pct(H(3).cagr_p90, 0)}.`,
     `<b>Time narrows the range.</b> The chance of beating a 6–7% fixed deposit rises from ${pct(H(3).p_ge_6)} over 3 years to ${pct(H(10).p_ge_6)} over 10 and ${pct(H(15).p_ge_6)} over 15 (${pct(C(3).p_ge_6)} → ${pct(C(15).p_ge_6)} conservative). Losing money over 7+ years was very rare (${pct(1 - H(7).p_ge_0, 1)}).`,
@@ -188,7 +127,7 @@ function chartsRender() {
   $("curveLegend").innerHTML = ms.map(m => `<span><span class="line-key${m === "n500" ? " dash" : ""}" style="border-color:${XC(m)}"></span>${esc(short(m))}</span>`).join("");
   charts.curve = new Chart($("curve"), { type: "line",
     data: { labels: DATA.horizons.map(y => y + " yrs"), datasets: ms.map(m => ({ label: short(m), data: DATA.horizons.map(y => get(view, m, y)[TK(th)]),
-      borderColor: XC(m), backgroundColor: XC(m), borderWidth: m === "main" ? 2.5 : 1.6, borderDash: m === "n500" ? [5, 4] : [], pointRadius: 3 })) },
+      borderColor: XC(m), backgroundColor: XC(m), borderWidth: m === "b" ? 2.5 : 1.6, borderDash: m === "n500" ? [5, 4] : [], pointRadius: 3 })) },
     options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${pct(c.parsed.y)}` } } },
       scales: { x: { grid: { display: false }, ticks: { color: txt } }, y: { min: 0, max: 1, grid: { color: grid }, ticks: { color: txt, callback: v => pct(v) } } } } });
