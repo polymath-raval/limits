@@ -3,11 +3,6 @@
 Running list of what's done, in progress and next. Updated as work happens.
 Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15-year horizon, ₹1.5 crore target.**
 
-## In progress
-
-- [ ] **Analysis 3: Goal probability**: block bootstrap of joint monthly returns; chance of reaching the target and
-  the range of outcomes per mix; a conservative lower-return scenario.
-
 ## Next
 
 - [ ] Make the plain no-small-caps mix (Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20, ±5 year-end) the main
@@ -26,6 +21,10 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 - More factor or index variants: second-order (see FINDINGS section 7).
 
 ## Done
+
+- [x] Analysis 3, goal probability (block bootstrap, 3,000 futures): ₹25k/month for 15 years reaches ₹1.5 Cr in ~60%
+  of futures for the main mix (33% with returns 3%/yr lower; Nifty 500 alone 45%). 80% needs ~₹32–42k/month or
+  20 years. Report: `reports/goal/report.html`.
 
 - [x] Cash-flow + tax-lot engine (`portfolio_sim/flows.py`): SIPs, FIFO lots, current Indian tax rules, harvesting.
 - [x] Analysis 1, SIP rebalancing: selling at ±5 each December beat sending new money to the underweight asset

@@ -13,6 +13,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
+| [`reports/goal/report.html`](reports/goal/report.html) | Goal probability: chance of ₹1.5 crore from a ₹25,000 SIP over 15 years, per mix, from resampled history |
 | [`reports/tax/report.html`](reports/tax/report.html) | Real Indian tax rules vs the flat 12.5% assumption, and harvesting the ₹1.25 lakh exemption |
 | [`reports/sip/report.html`](reports/sip/report.html) | Monthly SIPs: rebalancing by selling vs sending new money to the underweight asset, with real Indian tax rules |
 | [`reports/refined/report.html`](reports/refined/report.html) | A refined 5-asset mix (Low Volatility 30 + Midcap150 Momentum 50, no small caps) tested as published, with pessimistic history and on live data |
@@ -492,7 +493,39 @@ held over a year until the year's long-term gain reaches ₹1.25 lakh).
 
 Tables: `reports/analysis/tax_full.csv`, `tax_harvest_windows.csv`, `tax_rules_windows.csv` (`analysis/tax.py`).
 
-## 10. What the published research says (and it matches)
+## 10. Goal probability: how likely is ₹1.5 crore?
+
+₹25,000 a month for 15 years (₹45 L invested), target ₹1.5 crore after tax. 3,000 simulated futures per mix, each
+stitched from random 12-month stretches of Apr 2005 – Nov 2026 monthly returns (all assets from the same months, so
+correlations and crashes stay realistic). Every future runs through the SIP engine: ±5 band checked each December,
+real Indian tax, index-fund costs, sold at the end. "Conservative" cuts every asset's return by 3% a year.
+
+| Mix | Chance of ₹1.5 Cr | Median | Bottom 10% | Ending below invested | SIP for an 80% chance |
+|---|---|---|---|---|---|
+| **Main: Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 20** | **60%** (33% conservative) | ₹1.65 Cr | ₹0.97 Cr | 0.1% | **₹32,000** (₹42,000 conservative) |
+| Balanced: 25 / 20 / small 15 / 20 / 20 | 58% | ₹1.64 Cr | ₹0.95 Cr | 0.1% | ₹32,500 |
+| Capital preserver: 35 / 10 / gold 35 / 20 | 54% | ₹1.56 Cr | ₹1.05 Cr | 0.0% | ₹31,000 |
+| Aggressive: 15 / 35 / small 25 / 10 / 15 | 58% | ₹1.69 Cr | ₹0.82 Cr | 0.9% | ₹35,500 |
+| Nifty 500 index fund only | 45% (28% conservative) | ₹1.39 Cr | ₹0.65 Cr | 2.7% | ₹43,500 (₹56,000 conservative) |
+
+| Main mix | 10 years | 15 years | 20 years |
+|---|---|---|---|
+| Chance of ₹1.5 Cr, history | 1% | 60% | 96% |
+| Chance of ₹1.5 Cr, conservative | 0% | 33% | 84% |
+
+- **₹25,000 a month for 15 years is a coin flip-plus for ₹1.5 crore** (60%, or 33% if returns are 3% a year lower).
+  For an 80% chance, invest about ₹32,000–42,000 a month, or give it 20 years.
+- **Amount and time matter far more than the mix.** The four diversified mixes are within 6 points of each other;
+  Nifty 500 alone is 15 points behind and needs ~₹11,000 a month more for the same confidence.
+- **Preserver vs aggressive is a trade:** the preserver has the best bad case (bottom 10% ₹1.05 Cr), aggressive the
+  best median and the worst bad case. The main mix sits in between.
+- **Losing money over 15 years was rare** (0.1% of futures for the main mix), but the bootstrap cannot invent a
+  crisis worse than the worst 12 months of 2005–2026, and values are not inflation-adjusted (₹1.5 Cr in 15 years ≈
+  ₹62–72 L today).
+
+Tables: `reports/analysis/goal_mixes.csv`, `goal_horizons.csv` (`analysis/goal.py`).
+
+## 11. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -507,7 +540,7 @@ Tables: `reports/analysis/tax_full.csv`, `tax_harvest_windows.csv`, `tax_rules_w
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 11. Conclusions
+## 12. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule.
@@ -518,10 +551,12 @@ Tables: `reports/analysis/tax_full.csv`, `tax_harvest_windows.csv`, `tax_rules_w
    0.4–2% a year more return, in every period tested (section 4).
 4. **Against active funds**, a simple Midcap 150 index fund beat most of them, and the 5-asset mix lands above the
    median fund with much smaller falls. The best active funds did better, but they're only known after the fact.
-5. **Rebalance with new money:** with SIPs, direct new money to the underweight asset. That rebalances
-   without selling or tax (not yet modelled).
+5. **With SIPs, keep the ±5 December check and sell when it's breached.** Sending new money to the underweight asset
+   instead did worse after tax (section 8).
+6. **Saving more and staying longer beat fine-tuning the mix:** ₹25,000 a month for 15 years reaches ₹1.5 crore in
+   about 60% of simulated futures; ₹32,000 or 20 years makes it about 80–96% (section 10).
 
-## 12. Caveats
+## 13. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.

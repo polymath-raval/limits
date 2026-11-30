@@ -53,6 +53,9 @@ python3 analysis/sip.py
 echo "== Real tax rules and harvesting"
 python3 analysis/tax.py
 
+echo "== Goal probability (block bootstrap, ~8 min)"
+python3 analysis/goal.py
+
 echo "== Refined mix"
 python3 analysis/refined.py
 
