@@ -10,7 +10,7 @@
   color-scheme: light;
   --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
   --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
-  --x-main: #257de0; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
+  --x-main: #257de0; --x-growth: #6a4ce2; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
   --band-outer: rgba(37, 125, 224, 0.12); --band-inner: rgba(37, 125, 224, 0.25); --ink: #191919; --target: #c62828;
 }
 @media (prefers-color-scheme: dark) {
@@ -18,7 +18,7 @@
     color-scheme: dark;
     --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
     --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-    --x-main: #338ced; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+    --x-main: #338ced; --x-growth: #9887ef; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
     --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
   }
 }
@@ -26,7 +26,7 @@
   color-scheme: dark;
   --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
   --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-  --x-main: #338ced; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+  --x-main: #338ced; --x-growth: #9887ef; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
   --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
 }
 * { box-sizing: border-box; }
@@ -93,15 +93,15 @@ details summary { cursor: pointer; color: var(--text-secondary); }
         <div class="chart-box"><canvas id="curve" aria-label="Probability of reaching the target by monthly SIP amount"></canvas></div>
       </div>
       <div>
-        <h3>Range of outcomes over time, main mix</h3>
+        <h3>Range of outcomes over time, chosen mix</h3>
         <div class="legend" id="fanLegend"></div>
-        <div class="chart-box"><canvas id="fan" aria-label="Range of portfolio values over time for the main mix"></canvas></div>
+        <div class="chart-box"><canvas id="fan" aria-label="Range of portfolio values over time for the chosen mix"></canvas></div>
       </div>
     </div>
   </section>
 
   <section class="card">
-    <h2>Time matters most: main mix at 10, 15 and 20 years</h2>
+    <h2>Time matters most: chosen mix at 10, 15 and 20 years</h2>
     <p class="note">Same ₹25,000 a month and the same ₹1.5 crore target, both scenarios.</p>
     <div class="table-wrap"><table id="horizons"></table></div>
   </section>
@@ -133,7 +133,7 @@ function renderTabs() {
 function renderTiles() {
   const m = row(scen, "main");
   $("tiles").innerHTML = [
-    ["Chance of ₹" + (DATA.target / 1e7).toFixed(1) + " Cr", pct(m.p_target), `main mix, ${DATA.years} years, ₹${(DATA.sip / 1000).toFixed(0)}k/month`],
+    ["Chance of ₹" + (DATA.target / 1e7).toFixed(1) + " Cr", pct(m.p_target), `chosen mix, ${DATA.years} years, ₹${(DATA.sip / 1000).toFixed(0)}k/month`],
     ["Median outcome", inr(m.final_p50), `after tax; invested ${inr(m.invested)}`],
     ["Bad case (bottom 10%)", inr(m.final_p10), `1 in 10 futures end below this`],
     ["SIP for an 80% chance", money(Math.round(m.sip_for_80 / 500) * 500) + "/mo", `same mix and horizon`],
@@ -161,13 +161,13 @@ function renderHorizons() {
 }
 
 function takeaways() {
-  const H = row("history", "main"), C = row("conservative", "main"), N = row("history", "n500"), P = row("history", "preserve"), A = row("history", "aggressive"), NC = row("conservative", "n500");
+  const G = row("history", "growth"), H = row("history", "main"), C = row("conservative", "main"), N = row("history", "n500"), P = row("history", "preserve"), A = row("history", "aggressive"), NC = row("conservative", "n500");
   const items = [
     `<b>₹25,000 a month for 15 years reaches ₹1.5 crore in about ${pct(H.p_target)} of futures if the next 15 years resemble 2005–2026, and ${pct(C.p_target)} if returns are 3% a year lower.</b> The median outcome is ${inr(H.final_p50)} (or ${inr(C.final_p50)}), and 1 in 10 futures end below ${inr(H.final_p10)} (${inr(C.final_p10)}).`,
     `<b>To make it likely (80%), invest about ${money(Math.round(H.sip_for_80 / 500) * 500)}–${money(Math.round(C.sip_for_80 / 500) * 500)} a month,</b> or give it longer: at 20 years the chance rises to ${pct(hz("history", 20).p_target)} (${pct(hz("conservative", 20).p_target)} with lower returns). At 10 years it's close to zero.`,
     `<b>The mix matters less than amount and time,</b> but it matters: a Nifty 500 SIP reached the target in ${pct(N.p_target)} of futures (${pct(NC.p_target)} conservative), needed about ${money(Math.round(N.sip_for_80 / 500) * 500)} a month for 80%, and had the worst bad cases.`,
-    `<b>Capital preserver vs Aggressive:</b> the preserver had the best bottom-10% outcome (${inr(P.final_p10)}) but lower odds of the target (${pct(P.p_target)}); Aggressive had the highest median (${inr(A.final_p50)}) but the worst bad cases (${inr(A.final_p10)}). The main mix sits in between. The SIP needed for an 80% chance was similar for all four mixes (${money(Math.round(P.sip_for_80 / 500) * 500)}–${money(Math.round(A.sip_for_80 / 500) * 500)}); the real gap is to Nifty 500 alone.`,
-    `<b>Losing money over 15 years was rare</b> (${pct(H.p_below_invested, 1)} of futures for the main mix; ${pct(C.p_below_invested, 1)} with lower returns), but a 15-year plan still needs a cushion: the target is a coin-flip-plus, not a promise.`,
+    `<b>Chosen (B) vs Growth (A):</b> Growth reached the target in ${pct(G.p_target)} of futures vs ${pct(H.p_target)} and had a higher median (${inr(G.final_p50)} vs ${inr(H.final_p50)}), but a worse bad case (bottom 10%: ${inr(G.final_p10)} vs ${inr(H.final_p10)}). The capital preserver had the best bad case (${inr(P.final_p10)}), Aggressive the worst (${inr(A.final_p10)}).`,
+    `<b>Losing money over 15 years was rare</b> (${pct(H.p_below_invested, 1)} of futures for the chosen mix; ${pct(C.p_below_invested, 1)} with lower returns), but a 15-year plan still needs a cushion: the target is a coin-flip-plus, not a promise.`,
   ];
   $("takeaways").innerHTML = items.map(x => `<li>${x}</li>`).join("");
 }
@@ -189,11 +189,11 @@ function renderCharts() {
         y: { min: 0, max: 1, grid: { color: grid }, ticks: { color: txt, callback: v => pct(v) } } } } });
   const f = DATA.fan[`${scen}:main`], n = DATA.fan[`${scen}:n500`];
   const labels = f["50"].map((_, i) => i % 36 === 0 ? `Year ${i / 12}` : "");
-  $("fanLegend").innerHTML = `<span><span class="band-key"></span>Middle 50% / 80% of futures</span><span><span class="line-key" style="border-color:${XC("main")}"></span>Median, main mix</span><span><span class="line-key dash" style="border-color:${XC("n500")}"></span>Median, Nifty 500</span><span><span class="line-key dash" style="border-color:${css("--ink")}"></span>Money invested</span><span><span class="line-key" style="border-color:${css("--target")}"></span>Target</span>`;
+  $("fanLegend").innerHTML = `<span><span class="band-key"></span>Middle 50% / 80% of futures</span><span><span class="line-key" style="border-color:${XC("main")}"></span>Median, chosen mix</span><span><span class="line-key dash" style="border-color:${XC("n500")}"></span>Median, Nifty 500</span><span><span class="line-key dash" style="border-color:${css("--ink")}"></span>Money invested</span><span><span class="line-key" style="border-color:${css("--target")}"></span>Target</span>`;
   const B = (k, extra = {}) => ({ label: "", data: f[k], pointRadius: 0, borderWidth: 0, noTip: true, ...extra });
   charts.fan = new Chart($("fan"), { type: "line", data: { labels, datasets: [
     B("10"), B("90", { fill: "-1", backgroundColor: css("--band-outer") }), B("25"), B("75", { fill: "-1", backgroundColor: css("--band-inner") }),
-    { label: "Median, main mix", data: f["50"], borderColor: XC("main"), borderWidth: 2.2, pointRadius: 0 },
+    { label: "Median, chosen mix", data: f["50"], borderColor: XC("main"), borderWidth: 2.2, pointRadius: 0 },
     { label: "Median, Nifty 500", data: n["50"], borderColor: XC("n500"), borderDash: [5, 4], borderWidth: 1.6, pointRadius: 0 },
     { label: "Money invested", data: DATA.fan_invested, borderColor: css("--ink"), borderDash: [3, 3], borderWidth: 1.2, pointRadius: 0 },
     { label: "Target", data: f["50"].map(() => DATA.target), borderColor: css("--target"), borderWidth: 1.2, pointRadius: 0 } ] },

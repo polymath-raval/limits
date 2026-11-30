@@ -30,8 +30,8 @@ from portfolio_sim import load_prices
 from portfolio_sim.flows import FlowConfig, month_end_prices, simulate_flows
 
 SIP = 25_000.0
-COSTS = {"L": 0.0020, "M": 0.0020, "S": 0.0025, "G": 0.0040, "U": 0.0050, "N": 0.0020}
-CLASS = {"L": "eq", "M": "eq", "S": "eq", "N": "eq", "G": "gold", "U": "intl"}
+COSTS = {"L": 0.0020, "M": 0.0020, "S": 0.0025, "G": 0.0040, "U": 0.0050, "N": 0.0020, "LM": 0.0030}
+CLASS = {"L": "eq", "M": "eq", "S": "eq", "N": "eq", "LM": "eq", "G": "gold", "U": "intl"}
 NAMES = {"L": "Nifty 100", "M": "Midcap 150", "S": "Smallcap 250", "G": "Gold", "U": "S&P 500", "N": "Nifty 500"}
 MIXES = {
     "main": ("Main: Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 20", {"L": 25, "M": 35, "G": 20, "U": 20}),
@@ -49,7 +49,8 @@ WINDOWS = (10, 15)
 
 def monthly_prices() -> pd.DataFrame:
     raw = load_prices({"L": "data/nifty100.csv", "M": "data/midcap150.csv", "S": "data/smallcap250.csv",
-                       "G": "data/gold_inr.csv", "U": "data/sp500tr_inr.csv", "N": "data/nifty500.csv"}, calendar="L")
+                       "G": "data/gold_inr.csv", "U": "data/sp500tr_inr.csv", "N": "data/nifty500.csv",
+                       "LM": "data/niftylargemidcap250.csv"}, calendar="L")
     t = (raw.index - raw.index[0]).days.to_numpy() / 365.25
     px = raw * np.exp(-np.outer(t, [COSTS[c] for c in raw.columns]))
     return month_end_prices(px)

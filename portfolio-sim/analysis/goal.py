@@ -33,7 +33,8 @@ from sip import CLASS, monthly_prices  # noqa: E402
 SIP, YEARS, TARGET, BLOCK = 25_000.0, 15, 15_000_000.0, 12
 HAIRCUT = 0.03
 MIXES = {
-    "main": ("Main: Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 20", {"L": 25, "M": 35, "G": 20, "U": 20}),
+    "main": ("Chosen (B): LargeMidcap 250 45 / Gold 25 / S&P 30", {"LM": 45, "G": 25, "U": 30}),
+    "growth": ("Growth (A): Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 20", {"L": 25, "M": 35, "G": 20, "U": 20}),
     "balanced": ("Balanced: Nifty 100 25 / Mid 20 / Small 15 / Gold 20 / S&P 20", {"L": 25, "M": 20, "S": 15, "G": 20, "U": 20}),
     "preserve": ("Capital preserver: Nifty 100 35 / Mid 10 / Gold 35 / S&P 20", {"L": 35, "M": 10, "G": 35, "U": 20}),
     "aggressive": ("Aggressive: Nifty 100 15 / Mid 35 / Small 25 / Gold 10 / S&P 15", {"L": 15, "M": 35, "S": 25, "G": 10, "U": 15}),

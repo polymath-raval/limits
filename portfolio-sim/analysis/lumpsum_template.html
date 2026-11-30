@@ -10,7 +10,7 @@
   color-scheme: light;
   --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
   --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
-  --x-main: #257de0; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
+  --x-main: #257de0; --x-growth: #6a4ce2; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
   --band-outer: rgba(37, 125, 224, 0.12); --band-inner: rgba(37, 125, 224, 0.25); --ink: #191919; --target: #c62828;
 }
 @media (prefers-color-scheme: dark) {
@@ -18,7 +18,7 @@
     color-scheme: dark;
     --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
     --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-    --x-main: #338ced; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+    --x-main: #338ced; --x-growth: #9887ef; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
     --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
   }
 }
@@ -26,7 +26,7 @@
   color-scheme: dark;
   --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
   --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-  --x-main: #338ced; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+  --x-main: #338ced; --x-growth: #9887ef; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
   --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
 }
 * { box-sizing: border-box; }
@@ -142,10 +142,10 @@ function controls() {
 function tiles() {
   const r = get(view, "main", 10), n = get(view, "n500", 10);
   $("tiles").innerHTML = [
-    ["Typical (median) return", pct(r.cagr_p50, 1) + "/yr", `main mix, held 10 years (Nifty 500: ${pct(n.cagr_p50, 1)})`],
-    ["Chance of at least 12% a year", pct(r.p_ge_12), `main mix, 10 years (Nifty 500: ${pct(n.p_ge_12)})`],
+    ["Typical (median) return", pct(r.cagr_p50, 1) + "/yr", `chosen mix, held 10 years (Nifty 500: ${pct(n.cagr_p50, 1)})`],
+    ["Chance of at least 12% a year", pct(r.p_ge_12), `chosen mix, 10 years (Nifty 500: ${pct(n.p_ge_12)})`],
     ["Bad case (bottom 10%)", pct(r.cagr_p10, 1) + "/yr", `1 in 10 outcomes below this (Nifty 500: ${pct(n.cagr_p10, 1)})`],
-    ["Chance of losing money", pct(1 - r.p_ge_0, 1), `main mix, 10 years (Nifty 500: ${pct(1 - n.p_ge_0, 1)})`],
+    ["Chance of losing money", pct(1 - r.p_ge_0, 1), `chosen mix, 10 years (Nifty 500: ${pct(1 - n.p_ge_0, 1)})`],
   ].map(([k, v, d]) => `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="d">${esc(d)}</div></div>`).join("");
 }
 
@@ -171,11 +171,11 @@ function mixTable() {
 function takeaways() {
   const H = y => get("history", "main", y), C = y => get("conservative", "main", y), N = y => get("history", "n500", y), A = y => get("actual", "main", y);
   $("takeaways").innerHTML = [
-    `<b>Expect about ${pct(H(10).cagr_p50, 0)} a year after tax from the main mix, ${pct(C(10).cagr_p50, 0)} if returns are 3% a year lower</b>, but the range is wide over short periods: over 3 years, 1 in 10 simulated futures earned less than ${pct(H(3).cagr_p10, 1)} a year and 1 in 10 more than ${pct(H(3).cagr_p90, 0)}.`,
+    `<b>Expect about ${pct(H(10).cagr_p50, 0)} a year after tax from the chosen mix, ${pct(C(10).cagr_p50, 0)} if returns are 3% a year lower</b>, but the range is wide over short periods: over 3 years, 1 in 10 simulated futures earned less than ${pct(H(3).cagr_p10, 1)} a year and 1 in 10 more than ${pct(H(3).cagr_p90, 0)}.`,
     `<b>Time narrows the range.</b> The chance of beating a 6–7% fixed deposit rises from ${pct(H(3).p_ge_6)} over 3 years to ${pct(H(10).p_ge_6)} over 10 and ${pct(H(15).p_ge_6)} over 15 (${pct(C(3).p_ge_6)} → ${pct(C(15).p_ge_6)} conservative). Losing money over 7+ years was very rare (${pct(1 - H(7).p_ge_0, 1)}).`,
     `<b>12% a year is likely, 15% is a coin flip, 20% is a long shot</b> over 10 years: ${pct(H(10).p_ge_12)}, ${pct(H(10).p_ge_15)} and ${pct(H(10).p_ge_20)} (conservative: ${pct(C(10).p_ge_12)}, ${pct(C(10).p_ge_15)}, ${pct(C(10).p_ge_20)}).`,
-    `<b>The mix mainly changes the bad cases.</b> Nifty 500 alone had a similar top end but a much worse bottom: over 5 years its bottom 10% was ${pct(N(5).cagr_p10, 1)} a year vs ${pct(H(5).cagr_p10, 1)} for the main mix, and it lost money in ${pct(1 - N(5).p_ge_0)} of futures vs ${pct(1 - H(5).p_ge_0)}.`,
-    `<b>Real 2005–2026 history was kinder than the simulation:</b> every 7-year window of the main mix earned at least ${pct(A(7).cagr_min, 1)} a year (simulated: 1 in 10 below ${pct(H(7).cagr_p10, 1)}). That's ${A(7).n} overlapping windows from one period; the simulation reshuffles it to show what else could have happened.`,
+    `<b>The mix mainly changes the bad cases.</b> Nifty 500 alone had a similar top end but a much worse bottom: over 5 years its bottom 10% was ${pct(N(5).cagr_p10, 1)} a year vs ${pct(H(5).cagr_p10, 1)} for the chosen mix, and it lost money in ${pct(1 - N(5).p_ge_0)} of futures vs ${pct(1 - H(5).p_ge_0)}.`,
+    `<b>Real 2005–2026 history was kinder than the simulation:</b> every 7-year window of the chosen mix earned at least ${pct(A(7).cagr_min, 1)} a year (simulated: 1 in 10 below ${pct(H(7).cagr_p10, 1)}). That's ${A(7).n} overlapping windows from one period; the simulation reshuffles it to show what else could have happened.`,
   ].map(x => `<li>${x}</li>`).join("");
 }
 

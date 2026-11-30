@@ -102,9 +102,9 @@ tr.hl td { font-weight: 600; }
         <div class="chart-box"><canvas id="wchart" aria-label="Target weights chosen each year by the selected method"></canvas></div>
       </div>
       <div>
-        <h3>5-year return after tax, by start month: method vs our main mix</h3>
+        <h3>5-year return after tax, by start month: method vs the growth mix (A)</h3>
         <div class="legend" id="rollLegend"></div>
-        <div class="chart-box"><canvas id="roll" aria-label="Rolling 5-year returns of the selected method and the main mix"></canvas></div>
+        <div class="chart-box"><canvas id="roll" aria-label="Rolling 5-year returns of the selected method and the growth mix"></canvas></div>
       </div>
     </div>
   </section>
@@ -141,7 +141,7 @@ let sel = "maxdiv";
 function wfTable() {
   $("assetLegend").innerHTML = A.map(a => `<span><span class="sw" style="background:var(--a-${a})"></span>${esc(DATA.assets[a])}</span>`).join("") + "<span>Average weights, Nifty 100 / Midcap 150 / Gold / S&amp;P 500</span>";
   let h = `<thead><tr class="grp"><th></th><th class="lead"></th><th colspan="3" class="lead">Return after tax</th><th colspan="3" class="lead">Risk</th><th colspan="3" class="lead">Rolling 5-year windows</th><th class="lead"></th></tr>
-  <tr><th>Method</th><th class="lead">Average weights</th><th class="lead">Lump sum CAGR</th><th>CAGR to Dec 2024</th><th>SIP XIRR</th><th class="lead">Volatility</th><th>Worst fall</th><th>Worst 12 months</th><th class="lead">Median</th><th>Worst</th><th>Beat main mix</th><th class="lead">Trades</th></tr></thead><tbody>`;
+  <tr><th>Method</th><th class="lead">Average weights</th><th class="lead">Lump sum CAGR</th><th>CAGR to Dec 2024</th><th>SIP XIRR</th><th class="lead">Volatility</th><th>Worst fall</th><th>Worst 12 months</th><th class="lead">Median</th><th>Worst</th><th>Beat growth mix</th><th class="lead">Trades</th></tr></thead><tbody>`;
   for (const m of Object.keys(DATA.methods)) { const r = R(m);
     const w = m === "n500" ? null : A.map(a => r["avg_" + a]);
     h += `<tr class="${m === "n500" || m === "rp_hindsight" ? "ref" : ""} ${m === "main" ? "hl" : ""}"><td>${esc(DATA.methods[m])}</td><td class="lead" data-v="${w ? w[1] : -1}">${w ? bar(w) + " " + wtxt(w) : "—"}</td>
@@ -177,7 +177,7 @@ function sensTable() {
 }
 
 function fullTable() {
-  const names = { main: "Our main mix", robust: "Robust mix", equal: "Equal weight", rp_hindsight: "Risk parity (hindsight)", n500: "Nifty 500 index fund only" };
+  const names = { main: "Growth mix (A)", robust: "Chosen mix (B)", equal: "Equal weight", rp_hindsight: "Risk parity (hindsight)", n500: "Nifty 500 index fund only" };
   const F = (m, p) => DATA.fixed_full.find(r => r.mix === m && r.period === p);
   let h = `<thead><tr class="grp"><th></th><th colspan="4" class="lead">Apr 2005 – Nov 2026</th><th colspan="2" class="lead">Apr 2005 – Dec 2024</th></tr><tr><th>Mix</th><th class="lead">CAGR after tax</th><th>Volatility</th><th>Worst fall</th><th>Worst 12 months</th><th class="lead">CAGR after tax</th><th>Worst fall</th></tr></thead><tbody>`;
   for (const m of Object.keys(names)) { const a = F(m, "2005–2026"), b = F(m, "2005–2024");
@@ -191,11 +191,11 @@ function takeaways() {
   const fm = F("main", "2005–2026"), fr = F("robust", "2005–2026"), fh = F("rp_hindsight", "2005–2026");
   $("takeaways").innerHTML = [
     `<b>Every method beat Nifty 500 alone by a wide margin</b> (${pct(n.cagr)} a year, worst fall ${pct(n.max_dd, 0)}). Most of the gain comes from owning gold and the S&amp;P 500 at all, not from the precise weights.`,
-    `<b>The risk-based methods matched or beat our main mix with much smaller falls.</b> Inverse volatility ${pct(iv.cagr)}, risk parity ${pct(rp.cagr)}, max diversification ${pct(md.cagr)} vs ${pct(m.cagr)} for the main mix, with worst falls of ${pct(iv.max_dd, 0)}, ${pct(rp.max_dd, 0)} and ${pct(md.max_dd, 0)} vs ${pct(m.max_dd, 0)}, and worst years of ${pct(iv.worst_12m, 0)} to ${pct(md.worst_12m, 0)} vs ${pct(m.worst_12m, 0)}. Stopping before the 2025–26 gold rally, the return edge mostly disappears (${pct(rp.cagr_to_2024)}–${pct(md.cagr_to_2024)} vs ${pct(m.cagr_to_2024)}) but the smaller falls remain.`,
-    `<b>Our main mix earned more in a typical 5-year window</b> (median ${pct(m.r5_median)} vs ${pct(mv.r5_median)}–${pct(iv.r5_median)}); the methods beat it in only ${pct(Math.min(md.r5_beats_main, iv.r5_beats_main, rp.r5_beats_main, mv.r5_beats_main, ms.r5_beats_main), 0)}–${pct(Math.max(md.r5_beats_main, iv.r5_beats_main, rp.r5_beats_main, mv.r5_beats_main, ms.r5_beats_main), 0)} of windows. Its bet on mid caps pays most of the time and costs in crashes: a worst 5-year window of ${pct(m.r5_worst)} vs ${pct(rp.r5_worst)}–${pct(mv.r5_worst)}.`,
-    `<b>Forecasting returns didn't help:</b> max Sharpe (${pct(ms.cagr)}) was no better than the methods that use only volatility and correlation, and traded the most. Equal weight (${pct(eq.cagr)}) was about the same as the main mix. This matches the research: risk estimates carry forward, return estimates mostly don't.`,
+    `<b>The risk-based methods matched or beat the growth mix (A) with much smaller falls.</b> Inverse volatility ${pct(iv.cagr)}, risk parity ${pct(rp.cagr)}, max diversification ${pct(md.cagr)} vs ${pct(m.cagr)} for the growth mix, with worst falls of ${pct(iv.max_dd, 0)}, ${pct(rp.max_dd, 0)} and ${pct(md.max_dd, 0)} vs ${pct(m.max_dd, 0)}, and worst years of ${pct(iv.worst_12m, 0)} to ${pct(md.worst_12m, 0)} vs ${pct(m.worst_12m, 0)}. Stopping before the 2025–26 gold rally, the return edge mostly disappears (${pct(rp.cagr_to_2024)}–${pct(md.cagr_to_2024)} vs ${pct(m.cagr_to_2024)}) but the smaller falls remain.`,
+    `<b>The growth mix (A) earned more in a typical 5-year window</b> (median ${pct(m.r5_median)} vs ${pct(mv.r5_median)}–${pct(iv.r5_median)}); the methods beat it in only ${pct(Math.min(md.r5_beats_main, iv.r5_beats_main, rp.r5_beats_main, mv.r5_beats_main, ms.r5_beats_main), 0)}–${pct(Math.max(md.r5_beats_main, iv.r5_beats_main, rp.r5_beats_main, mv.r5_beats_main, ms.r5_beats_main), 0)} of windows. Its bet on mid caps pays most of the time and costs in crashes: a worst 5-year window of ${pct(m.r5_worst)} vs ${pct(rp.r5_worst)}–${pct(mv.r5_worst)}.`,
+    `<b>Forecasting returns didn't help:</b> max Sharpe (${pct(ms.cagr)}) was no better than the methods that use only volatility and correlation, and traded the most. Equal weight (${pct(eq.cagr)}) was about the same as the growth mix. This matches the research: risk estimates carry forward, return estimates mostly don't.`,
     `<b>Results barely depend on how much history the methods use</b> (3, 5, 10 years or all of it), which is a sign the effect is real rather than tuned.`,
-    `<b>Including 2008, a fixed "robust" mix of 25/20/25/30</b> (close to what inverse volatility chose on average) earned ${pct(fr.cagr)} vs ${pct(fm.cagr)} for the main mix with a worst fall of ${pct(fr.max_dd, 0)} vs ${pct(fm.max_dd, 0)}; risk parity 20/15/35/30 earned ${pct(fh.cagr)} with ${pct(fh.max_dd, 0)}. That's about 0.3–0.6% a year of return given up for a fall 9–16 points smaller.`,
+    `<b>Including 2008, our chosen mix B, 25/20/25/30</b> (close to what inverse volatility chose on average) earned ${pct(fr.cagr)} vs ${pct(fm.cagr)} for the growth mix with a worst fall of ${pct(fr.max_dd, 0)} vs ${pct(fm.max_dd, 0)}; risk parity 20/15/35/30 earned ${pct(fh.cagr)} with ${pct(fh.max_dd, 0)}. That's about 0.3–0.6% a year of return given up for a fall 9–16 points smaller.`,
   ].map(x => `<li>${x}</li>`).join("");
 }
 
@@ -211,9 +211,9 @@ function chartsRender() {
   const a = DATA.rolling.main["5"], b = DATA.rolling[sel]["5"];
   const start = new Date(DATA.start);
   const labels = a.map((_, i) => { const d = new Date(start.getFullYear(), start.getMonth() + i, 1); return d.toLocaleString("en-GB", { month: "short", year: "numeric" }); });
-  $("rollLegend").innerHTML = `<span><span class="line-key" style="border-color:${css("--x-main")}"></span>Our main mix</span><span><span class="line-key" style="border-color:${css("--x-sel")}"></span>${esc(DATA.methods[sel])}</span>`;
+  $("rollLegend").innerHTML = `<span><span class="line-key" style="border-color:${css("--x-main")}"></span>Growth mix (A)</span><span><span class="line-key" style="border-color:${css("--x-sel")}"></span>${esc(DATA.methods[sel])}</span>`;
   charts.r = new Chart($("roll"), { type: "line", data: { labels, datasets: [
-      { label: "Our main mix", data: a, borderColor: css("--x-main"), borderWidth: 2, pointRadius: 0 },
+      { label: "Growth mix (A)", data: a, borderColor: css("--x-main"), borderWidth: 2, pointRadius: 0 },
       { label: DATA.methods[sel], data: b, borderColor: css("--x-sel"), borderWidth: 2, pointRadius: 0 } ] },
     options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => `Start ${i[0].label}`, label: c => `${c.dataset.label}: ${pct(c.parsed.y)}` } } },

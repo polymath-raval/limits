@@ -40,7 +40,7 @@ LOOKBACK = 60
 CAP, STEP, RF, SHRINK = 0.50, 5, 0.06, 0.5
 LUMP, SIP = 1_000_000.0, 25_000.0
 METHODS = {
-    "main": "Our main mix, fixed 25/35/20/20",
+    "main": "Growth mix (A), fixed 25/35/20/20",
     "equal": "Equal weight 25 each",
     "invvol": "Inverse volatility",
     "riskparity": "Risk parity",

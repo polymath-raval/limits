@@ -51,7 +51,8 @@ table.sortable th button.sort .arrow { display: inline-block; width: 0.8em; colo
 table.sortable th[aria-sort="ascending"], table.sortable th[aria-sort="descending"] { color: var(--text-primary); }
 table.headline { font-size: 12.5px; }
 table.headline th, table.headline td { padding: 6px 8px; }
-@media (max-width: 640px) { table.headline td:first-child, table.headline th:first-child { white-space: normal; min-width: 130px; max-width: 150px; } }
+@media (max-width: 640px) { .chosen { border-color: var(--accent); }
+table.headline td:first-child, table.headline th:first-child { white-space: normal; min-width: 130px; max-width: 150px; } }
 table.headline tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
 table.headline th:nth-child(2), table.headline td:nth-child(2),
 table.headline th:nth-child(5), table.headline td:nth-child(5),
@@ -68,7 +69,17 @@ li { margin: 3px 0; }
 <body>
 <main>
   <h1>Does rebalancing pay? Nifty large/mid/small caps, gold and the S&amp;P 500</h1>
-  <p class="sub">₹1 lakh lump sum, Apr 2005 → Nov 2026, Total Return Indices, flat 12.5% tax on realized gains. Full write-up: <a href="../FINDINGS.md">FINDINGS.md</a>.</p>
+  <p class="sub">Backtests of Indian index funds, gold and the S&amp;P 500 in rupees, Apr 2005 → Nov 2026, Total Return Indices. Full write-up: <a href="../FINDINGS.md">FINDINGS.md</a>.</p>
+  <section class="card chosen">
+    <h2>Chosen mix (B): Nifty LargeMidcap 250 45% · Gold 25% · S&amp;P 500 30%</h2>
+    <ul>
+      <li><b>What to buy:</b> a Nifty LargeMidcap 250 index fund (e.g. Zerodha CASE, Edelweiss, ICICI Prudential, HDFC, Mirae Asset; Direct, Growth), a gold ETF (e.g. Zerodha GOLDCASE, Mirae Asset, ~0.35%), and S&amp;P 500 exposure (Motilal Oswal S&amp;P 500 fund when it accepts money, or the Irish iShares CSPX via LRS).</li>
+      <li><b>Rule:</b> each December, if any of the three is more than 5 points away from its target, rebalance all three back to 45 / 25 / 30. Otherwise do nothing. SIPs go in at 45 / 25 / 30.</li>
+      <li><b>What it did, Apr 2005 – Nov 2026</b> (real Indian tax, index-fund costs, sold at the end): 16.1% a year on a lump sum, 14.8% XIRR on a monthly SIP. Worst fall about −37% (2008), vs −64% for Nifty 500.</li>
+      <li><b>What to expect</b> (3,000 simulated futures, 10 years, lump sum): median 15.3% a year; at least 12% a year in 78% of futures, at least 15% in 53%; a loss almost never. If returns are 3% a year lower: median 12.0%, 12%+ in 50%.</li>
+      <li><b>Why B:</b> nearly the return of the growth mix A (25/35/20/20) with a worst fall about 8 points smaller. Its weights are close to what the risk-based methods chose out of sample. One India fund does the large/mid balancing for you. <b>Against it:</b> A did better in most 5-year windows, 30% in the S&amp;P 500 can be hard to buy in India, and part of gold's and the S&amp;P 500's rupee return came from the rupee weakening.</li>
+    </ul>
+  </section>
 
   <div class="cards">
     <div class="card">
@@ -93,7 +104,7 @@ li { margin: 3px 0; }
     </div>
     <div class="card">
       <h3>Choosing the weights</h3>
-      <p>Six textbook allocation methods (risk parity, minimum variance, max Sharpe…) tested walk-forward on Nifty 100, Midcap 150, gold and the S&amp;P 500, against our main mix.</p>
+      <p>Six textbook allocation methods (risk parity, minimum variance, max Sharpe…) tested walk-forward on Nifty 100, Midcap 150, gold and the S&amp;P 500, against the growth mix A and our chosen B.</p>
       <a class="open" href="walkforward/report.html">Open report →</a>
     </div>
     <div class="card">
@@ -118,7 +129,7 @@ li { margin: 3px 0; }
     </div>
     <div class="card">
       <h3>Refined mix</h3>
-      <p>Low Volatility 30 + Midcap150 Momentum 50 (no small caps) with gold and the S&amp;P 500, tested as published, with pessimistic history and on live data.</p>
+      <p>Low Volatility 30 + Midcap150 Momentum 50 (no small caps) with gold and the S&amp;P 500, tested as published, with pessimistic history and on live data. Tested, not recommended.</p>
       <a class="open" href="refined/report.html">Open report →</a>
     </div>
     <div class="card">
@@ -148,13 +159,13 @@ li { margin: 3px 0; }
       <tbody>
         <tr><td>Nifty 500 buy &amp; hold</td><td>13.36%</td><td>−63.7%</td><td>0</td><td>12.04%</td><td>−6.51%</td><td>5.4%</td><td>12.11%</td><td>−1.17%</td><td>1.0%</td><td>11.71%</td><td>4.06%</td><td>—</td></tr>
         <tr><td>100% Midcap 150</td><td>16.13%</td><td>−72.9%</td><td>0</td><td>16.14%</td><td>−14.12%</td><td>9.8%</td><td>15.39%</td><td>−1.98%</td><td>1.0%</td><td>15.10%</td><td>4.78%</td><td>86%</td></tr>
-        <tr class="hi"><td>5-asset 25/20/15/20/20 ±10</td><td>15.34%</td><td>−48.8%</td><td>4</td><td>14.08%</td><td>−2.69%</td><td>1.8%</td><td>14.09%</td><td>+3.64%</td><td>0%</td><td>13.13%</td><td>8.04%</td><td>91%</td></tr>
-        <tr class="hi"><td>5-asset 25/20/15/20/20 every year</td><td>15.93%</td><td>−44.5%</td><td>21</td><td>14.66%</td><td>+0.85%</td><td>0%</td><td>14.09%</td><td>+3.89%</td><td>0%</td><td>13.41%</td><td>8.80%</td><td>95%</td></tr>
+        <tr class="hi"><td>Chosen B: LargeMidcap 250 45 / Gold 25 / S&amp;P 30, ±5 year-end</td><td>15.76%</td><td>−36.6%</td><td>11</td><td>13.66%</td><td>+2.41%</td><td>0%</td><td>13.68%</td><td>+5.65%</td><td>0%</td><td>13.44%</td><td>9.43%</td><td>93%</td></tr>
+        <tr><td>Growth A: Nifty 100 25 / Midcap 35 / Gold 20 / S&amp;P 20, ±5 year-end</td><td>16.23%</td><td>−44.2%</td><td>10</td><td>14.69%</td><td>+0.78%</td><td>0%</td><td>14.27%</td><td>+4.83%</td><td>0%</td><td>13.81%</td><td>9.48%</td><td>98%</td></tr>
       </tbody>
     </table></div>
     <p class="note">Click a column heading to sort: numbers largest first (click again for smallest first), names A–Z; a third click restores the original order.</p>
-    <p class="note">Two benchmarks (Nifty 500, Midcap 150) and the two strategies still under consideration (bold). Other strategies tested (India-only 33/33/33, buy &amp; hold versions, government bond mixes, Smallcap 250) are in FINDINGS.md and the CSVs below.</p>
-    <p class="note">Windows: every monthly start with a fresh ₹1 lakh, held 3, 5 or 7 years (224, 200 and 176 windows). All returns are yearly, after tax if sold. "Worst fall" = largest peak-to-trough drop; "Trades" = number of rebalances; "Lost money" = share of windows that ended below the ₹1 lakh invested; "Beats N500" = share of 7-year windows ahead of Nifty 500 buy &amp; hold. 5-asset = Nifty 100 / Midcap 150 / Smallcap 250 / Gold / S&amp;P 500. Change the holding period in any report's Rolling returns section.</p>
+    <p class="note">Two benchmarks (Nifty 500, Midcap 150), the chosen mix B (bold) and the growth alternative A. Other strategies tested (the original 5-asset 25/20/15/20/20 mix, India-only 33/33/33, buy &amp; hold versions, government bond mixes, Smallcap 250) are in FINDINGS.md and the CSVs below.</p>
+    <p class="note">Windows: every monthly start with a fresh ₹1 lakh, held 3, 5 or 7 years (224, 200 and 176 windows). All returns are yearly, after tax if sold. "Worst fall" = largest peak-to-trough drop; "Trades" = number of rebalances; "Lost money" = share of windows that ended below the ₹1 lakh invested; "Beats N500" = share of 7-year windows ahead of Nifty 500 buy &amp; hold. This table uses the original basis (₹1 lakh, daily prices, flat 12.5% tax, no fund costs) so every row is comparable; the box above uses real tax and fund costs. Change the holding period in any report's Rolling returns section.</p>
   </section>
 
 

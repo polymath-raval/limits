@@ -5,16 +5,14 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Next
 
-- [ ] Decide the final weights (risk dial): A 25/35/20/20 (more return, bigger falls), B 25/20/25/30 (can be held as
-  LargeMidcap 250 45 / Gold 25 / S&P 30), or C 20/15/35/30.
-- [ ] Make the plain no-small-caps mix (Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20, ±5 year-end) the main
-  candidate in the hub and FINDINGS; mark the Refined (factor) mix as tested, not recommended.
+- [ ] US index choice inside B: S&P 500 vs Nasdaq 100 vs MSCI World, and correct S&P 500 returns for dividend
+  withholding (~0.2–0.4%/yr).
+- [ ] Real fund NAVs for the chosen mix B (LargeMidcap 250 fund, gold ETF domestic price, S&P 500 fund).
 
 ## Backlog
 
 - [ ] Spending phase: monthly withdrawals (SWP), safe withdrawal rate, sequence-of-returns risk; selling down over
   several financial years to use each year's exemption.
-- [ ] Real fund NAVs instead of index values for the main candidate (tracking error, gold ETF domestic price).
 - [ ] Nifty Microcap 250 (Motilal Oswal index fund, 2023): backtest alone and as a 5–10% slice; history is back-calculated.
 - [ ] Rupee stress test: S&P 500 results if the rupee stays flat against the dollar.
 
@@ -25,6 +23,8 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Done
 
+- [x] **Decision: chosen mix B = Nifty LargeMidcap 250 45 / Gold 25 / S&P 500 30, ±5 checked each December.** Headline
+  in the hub and FINDINGS; goal and lump-sum reports rerun with it; Refined (factor) mix marked tested, not recommended.
 - [x] One India fund or two: Nifty LargeMidcap 250 45 / Gold 25 / S&P 30 = same result as Nifty 100 25 / Midcap 150 20
   (16.08% vs 16.09%; worst fall −31% vs −30%). Suits choice B. Report: `reports/largemid/report.html`.
 - [x] Allocation methods walk-forward (no small caps): inverse volatility / risk parity / max diversification matched

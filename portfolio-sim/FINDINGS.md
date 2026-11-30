@@ -30,6 +30,27 @@ returns, a heatmap of mixes, the rebalance log, and the Indian ETFs/index funds 
 
 ---
 
+## Decision: the chosen mix (B)
+
+**Nifty LargeMidcap 250 45% · Gold 25% · S&P 500 30%**, rebalanced back to target each December only if any holding
+is more than 5 points off; SIPs invested at 45 / 25 / 30.
+
+- **What to buy:** a Nifty LargeMidcap 250 index fund (Direct, Growth: Zerodha CASE, Edelweiss, ICICI Prudential,
+  HDFC or Mirae Asset), a low-cost gold ETF (e.g. Zerodha GOLDCASE, Mirae Asset), and S&P 500 exposure (Motilal Oswal
+  S&P 500 fund when it accepts money, or the Irish iShares CSPX via LRS). See `data/instruments.json`.
+- **What it did, Apr 2005 – Nov 2026** (real Indian tax, index-fund costs, sold at the end): 16.1% a year on a lump
+  sum, 14.8% XIRR on a ₹25,000 monthly SIP; worst fall about −37% in 2008 (Nifty 500: −64%).
+- **Why:** almost the return of the growth mix A (Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 20: 16.4%) with a
+  worst fall about 8 points smaller; weights close to what risk-based methods chose out of sample (section 11);
+  one India fund does the large/mid balancing with no tax to you.
+- **Against it:** A did better in most 5-year windows; 30% in the S&P 500 can be hard to buy from India; part of gold's
+  and the S&P 500's rupee returns came from the rupee weakening.
+
+Earlier sections keep the mixes they tested (the original 25/20/15/20/20 five-asset mix, and "main" = A in sections
+6–9 and 11). Sections 10 and the hub's headline table include B.
+
+---
+
 ## 1. India only: rebalancing barely matters
 
 | Strategy (33/33/33 unless noted) | Final value | After tax if sold | After-tax CAGR | Max drawdown | Rebalances |
@@ -531,21 +552,21 @@ Tables: `reports/analysis/goal_mixes.csv`, `goal_horizons.csv` (`analysis/goal.p
 ### Lump sum: the chance of each yearly return
 
 ₹10 lakh invested once, same simulation (3,000 futures per mix and holding period), yearly return after tax if sold.
-Main mix vs Nifty 500 alone, returns as in 2005–2026 (conservative, −3%/yr, in brackets):
+Chosen mix B vs growth mix A vs Nifty 500 alone, returns as in 2005–2026 (B conservative, −3%/yr, in brackets):
 
-| Held | Not losing money | ≥ 8% | ≥ 12% | ≥ 15% | Bottom 10% | Median |
-|---|---|---|---|---|---|---|
-| 3 years | 94% (91%) vs 86% | 81% vs 68% | 65% (52%) vs 56% | 52% vs 45% | 3.7% vs −3.6% | 15.4% vs 13.8% |
-| 5 years | 97% (95%) vs 90% | 87% vs 71% | 69% (51%) vs 56% | 52% vs 44% | 6.2% vs 0.1% | 15.4% vs 13.6% |
-| 10 years | 100% (99%) vs 96% | 92% vs 78% | 76% (53%) vs 59% | 55% vs 42% | 9.0% vs 4.3% | 15.8% vs 13.6% |
-| 15 years | 100% (100%) vs 98% | 96% vs 81% | 81% (56%) vs 60% | 58% vs 43% | 10.1% vs 5.5% | 16.0% vs 13.8% |
+| Held | Not losing money: B / A / N500 | ≥ 12%: B / A / N500 | ≥ 15%: B / A / N500 | Bottom 10%: B / A / N500 | Median: B / A / N500 |
+|---|---|---|---|---|---|
+| 3 years | 96% (94%) / 94% / 86% | 67% (50%) / 65% / 56% | 51% / 52% / 45% | 5.3% / 3.7% / −3.6% | 15.1% / 15.4% / 13.8% |
+| 5 years | 99% (97%) / 97% / 90% | 70% (48%) / 69% / 56% | 50% / 52% / 44% | 7.7% / 6.2% / 0.1% | 15.0% / 15.4% / 13.6% |
+| 10 years | 100% (100%) / 100% / 96% | 78% (50%) / 76% / 59% | 52% / 55% / 42% | 9.7% / 9.0% / 4.3% | 15.3% / 15.8% / 13.6% |
+| 15 years | 100% (100%) / 100% / 98% | 83% (53%) / 81% / 60% | 56% / 58% / 43% | 10.7% / 10.1% / 5.5% | 15.6% / 16.0% / 13.8% |
 
-- **Expect about 15–16% a year after tax (12–13% conservative)**; 12% a year is likely over 10 years (76%), 15% is a
-  coin flip (55%), 20% is a long shot (19%).
-- **Time narrows the range, the mix trims the bad cases:** the top 10% of outcomes are similar for the main mix and
-  Nifty 500, but Nifty 500's bottom 10% is 4–7 points a year lower.
-- **Actual 2005–2026 windows were kinder** (every 7-year window of the main mix earned at least 11.3% a year) but they
-  overlap and come from one period; the simulation shows the wider range that was possible.
+- **Expect about 15% a year after tax from B (about 12% if returns are 3% a year lower)**; over 10 years 12%+ is
+  likely (78%), 15%+ a coin flip (52%).
+- **B vs A:** B has a slightly lower median and top end, a better bottom 10%, and a slightly higher chance of 12%+;
+  A has more chance of 15–20%+. Both are far ahead of Nifty 500 alone, whose bottom 10% is 4–7 points a year lower.
+- **Actual 2005–2026 windows were kinder** (every 7-year window of B earned at least 11.3% a year) but they overlap and
+  come from one period; the simulation shows the wider range that was possible.
 
 Table: `reports/analysis/lumpsum_odds.csv` (`analysis/lumpsum_odds.py`), report: `reports/lumpsum/report.html`.
 
@@ -642,6 +663,8 @@ Tables: `reports/analysis/largemid*.csv` (`analysis/largemid.py`), report: `repo
 7. **Weights are a risk dial:** methods that use only volatility and correlation (inverse volatility, risk parity)
    matched the main mix's return out of sample with much smaller falls; the main mix earns more in typical windows
    and falls harder (section 11).
+8. **Chosen mix: B, Nifty LargeMidcap 250 45 / Gold 25 / S&P 500 30, ±5 checked each December** (see Decision at the
+   top).
 
 ## 14. Caveats
 

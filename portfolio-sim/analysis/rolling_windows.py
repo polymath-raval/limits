@@ -21,13 +21,14 @@ OUT = Path("reports/analysis")
 px = load_prices({
     "L": "data/nifty100.csv", "M": "data/midcap150.csv", "S": "data/smallcap250.csv",
     "G": "data/gold_inr.csv", "U": "data/sp500tr_inr.csv", "N": "data/nifty500.csv",
+    "LM": "data/niftylargemidcap250.csv",
 }, calendar="L")
 A = px[["L", "M", "S", "G", "U"]]
 
 
-def C(w, band=None, cal=None):
+def C(w, band=None, cal=None, check="daily"):
     w = np.asarray(w, dtype=float)
-    return SimConfig(weights=tuple(w / w.sum()), band=band, calendar=cal, tax_rate=0.125)
+    return SimConfig(weights=tuple(w / w.sum()), band=band, calendar=cal, tax_rate=0.125, check=check)
 
 
 # (group, label, prices, config); weights are Large/Mid/Small/Gold/S&P
@@ -47,6 +48,9 @@ STRATEGIES = [
     ("With gold & S&P", "25/20/15/20/20 every year", A, C([25, 20, 15, 20, 20], None, "annual")),
     ("With gold & S&P", "20 each ±10", A, C([1, 1, 1, 1, 1], .10)),
     ("With gold & S&P", "40/20/10/15/15 ±10", A, C([40, 20, 10, 15, 15], .10)),
+    # chosen mix (B) and the alternatives it was picked from; ±5 checked at year-end
+    ("Chosen", "B: LargeMidcap 250 45 / Gold 25 / S&P 30 ±5 year-end", px[["LM", "G", "U"]], C([45, 25, 30], .05, None, "yearly")),
+    ("Chosen", "A: Nifty 100 25 / Midcap 35 / Gold 20 / S&P 20 ±5 year-end", px[["L", "M", "G", "U"]], C([25, 35, 20, 20], .05, None, "yearly")),
 ]
 
 
