@@ -5,11 +5,6 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## In progress
 
-- [ ] **Cash-flow + tax-lot engine**: monthly SIPs, FIFO tax lots, current Indian tax rules
-  (short-term 20% under 12 months; long-term 12.5% with ₹1.25 lakh yearly exemption for Indian equity; gold and
-  international funds taxed on their own rules), rebalancing with new money, band selling, LTCG harvesting.
-- [ ] **Analysis 1: SIP with cash-flow rebalancing**: put each SIP into whichever asset is underweight vs SIP at
-  target weights with band selling vs a hybrid; rolling 10- and 15-year SIP windows; XIRR, corpus, tax, trades.
 - [ ] **Analysis 2: Real Indian tax rules**: rerun the rebalancing rules (every year, ±5 year-end, ±10) with real
   tax lots; test yearly harvesting of the ₹1.25 lakh LTCG exemption.
 - [ ] **Analysis 3: Goal probability**: block bootstrap of joint monthly returns; chance of reaching the target and
@@ -32,6 +27,10 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 - More factor or index variants: second-order (see FINDINGS section 7).
 
 ## Done
+
+- [x] Cash-flow + tax-lot engine (`portfolio_sim/flows.py`): SIPs, FIFO lots, current Indian tax rules, harvesting.
+- [x] Analysis 1, SIP rebalancing: selling at ±5 each December beat sending new money to the underweight asset
+  (14.89% vs 14.38% after tax; won in 85–96% of SIP windows). Report: `reports/sip/report.html`.
 
 - [x] Band-rebalancing backtest of Nifty 100 / Midcap 150 / Smallcap 250 (2005–2026), interactive reports.
 - [x] Research on rebalancing; India-only result: rebalancing barely matters (correlations 0.86–0.97).

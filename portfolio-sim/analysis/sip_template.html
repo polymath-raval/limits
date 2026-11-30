@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIP Rebalancing</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --m-hold: #257de0; --m-band: #f47230; --m-direct: #00b894; --m-hybrid: #f2a600; --m-yearly: #ee7fac; --m-n500: #8a8a8a; --m-invested: #191919;
+  --good: #0a7d24; --bad: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --m-hold: #338ced; --m-band: #e76624; --m-direct: #00a888; --m-hybrid: #d28e05; --m-yearly: #e24d8b; --m-n500: #9c9c9c; --m-invested: #efefef;
+    --good: #3ecf5c; --bad: #ff6b6b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+  --m-hold: #338ced; --m-band: #e76624; --m-direct: #00a888; --m-hybrid: #d28e05; --m-yearly: #e24d8b; --m-n500: #9c9c9c; --m-invested: #efefef;
+  --good: #3ecf5c; --bad: #ff6b6b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
+th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
+tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+tr.mixhead td { font-weight: 600; background: var(--bg); color: var(--text-primary); }
+td.lead, th.lead { border-left: 1px solid var(--grid); }
+tr.bench td { color: var(--text-secondary); }
+tr.best td { font-weight: 600; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.controls label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.controls select { min-width: 0; font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; max-width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.line-key.dash { border-top-style: dashed; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
+.chart-box { position: relative; height: 330px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>SIP rebalancing</h1>
+  <p class="sub" id="subtitle"></p>
+
+  <section class="card">
+    <h2>Verdict</h2>
+    <ul class="takeaways" id="takeaways"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Full period</h2>
+    <p class="note" id="fullNote"></p>
+    <div class="table-wrap"><table id="full"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Every 10- and 15-year SIP window</h2>
+    <p class="note">A ₹25,000 SIP started on every month-end and run for 10 or 15 years (140 and 80 windows), sold at the end. After-tax XIRR. "Beats" columns: share of windows where this method ended with a higher XIRR than the same mix's alternative.</p>
+    <div class="table-wrap"><table id="rolling"></table></div>
+  </section>
+
+  <section class="card">
+    <div class="controls"><label>Mix <select id="mixSel"></select></label></div>
+    <div class="charts">
+      <div>
+        <h3>Corpus vs money invested</h3>
+        <p class="note">Log scale, before the final sale's tax.</p>
+        <div class="legend" id="valLegend"></div>
+        <div class="chart-box"><canvas id="valChart" aria-label="Portfolio value over time for each method"></canvas></div>
+      </div>
+      <div>
+        <h3>How far the mix drifted</h3>
+        <p class="note">Largest gap between any asset's share and its target, each month. New money alone can't keep up once the portfolio is large.</p>
+        <div class="legend" id="driftLegend"></div>
+        <div class="chart-box"><canvas id="driftChart" aria-label="Largest drift from target over time"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details>
+  </section>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 2) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const inr = x => x >= 1e7 ? "₹" + (x / 1e7).toFixed(2) + " Cr" : "₹" + (x / 1e5).toFixed(1) + " L";
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const K = t => `<span class="kind">${t}</span>`;
+const MCOL = k => css("--m-" + k);
+const M = DATA.methods;
+
+function full(mk, k) { return DATA.full.find(r => r.mix === mk && r.method === k); }
+function roll(n, key) { return DATA.rolling.find(r => r.years === n && r.key === key); }
+
+function renderFull() {
+  $("fullNote").textContent = `₹${(DATA.sip / 1000).toFixed(0)},000 every month-end from ${DATA.start} to ${DATA.end} (${DATA.chart.dates.length - 1} instalments, ${inr(DATA.chart.invested[DATA.chart.invested.length - 1])} invested), sold at the end. XIRR counts every SIP, every yearly tax bill (paid from your pocket) and the final after-tax value.`;
+  let h = `<thead><tr><th>Method</th><th>XIRR${K("after tax")}</th><th>Corpus${K("after tax if sold")}</th><th>× money invested</th><th>Tax paid${K("all years + final sale")}</th><th>Rebalances</th><th>Worst fall${K("per unit")}</th><th>Largest drift${K("any asset vs target")}</th><th>Average drift</th></tr></thead><tbody>`;
+  for (const mk of Object.keys(DATA.mixes)) {
+    h += `<tr class="mixhead"><td colspan="9">${esc(DATA.mixes[mk].name)}</td></tr>`;
+    const best = Math.max(...Object.keys(M).map(k => full(mk, k).xirr));
+    for (const k of Object.keys(M)) { const r = full(mk, k);
+      h += `<tr class="${r.xirr === best ? "best" : ""}"><td><span class="sw" style="background:${MCOL(k)}"></span>${esc(M[k])}</td><td>${pct(r.xirr)}</td><td>${inr(r.final_after_tax)}</td><td>${r.multiple.toFixed(1)}×</td><td>${inr(r.tax)}</td><td>${r.trades}</td><td>${pct(r.max_dd, 1)}</td><td>${pct(r.drift_max, 1)}</td><td>${pct(r.drift_avg, 1)}</td></tr>`; }
+  }
+  const b = DATA.full.find(r => r.mix === "n500");
+  h += `<tr class="bench"><td><span class="sw" style="background:${MCOL("n500")}"></span>Nifty 500 SIP (benchmark)</td><td>${pct(b.xirr)}</td><td>${inr(b.final_after_tax)}</td><td>${b.multiple.toFixed(1)}×</td><td>${inr(b.tax)}</td><td>—</td><td>${pct(b.max_dd, 1)}</td><td>—</td><td>—</td></tr>`;
+  $("full").innerHTML = h + "</tbody>";
+}
+
+function renderRolling() {
+  let h = `<thead><tr class="grp"><th></th><th colspan="5" class="lead">10-year SIPs (140 windows)</th><th colspan="5" class="lead">15-year SIPs (80 windows)</th></tr>
+    <tr><th>Method</th>${[10, 15].map(() => `<th class="lead">Median</th><th>Worst</th><th>Bottom 10%</th><th>Beats${K("never sell")}</th><th>Beats${K("±5 band")}</th>`).join("")}</tr></thead><tbody>`;
+  for (const mk of Object.keys(DATA.mixes)) {
+    h += `<tr class="mixhead"><td colspan="11">${esc(DATA.mixes[mk].name)}</td></tr>`;
+    for (const k of Object.keys(M)) {
+      h += `<tr><td><span class="sw" style="background:${MCOL(k)}"></span>${esc(M[k])}</td>` + [10, 15].map(n => { const r = roll(n, `${mk}:${k}`);
+        return `<td class="lead">${pct(r.median)}</td><td>${pct(r.worst)}</td><td>${pct(r.p10)}</td><td>${k === "hold" ? "—" : pct(r.beats_hold, 0)}</td><td>${k === "band" ? "—" : pct(r.beats_band, 0)}</td>`; }).join("") + `</tr>`;
+    }
+  }
+  h += `<tr class="bench"><td><span class="sw" style="background:${MCOL("n500")}"></span>Nifty 500 SIP</td>` + [10, 15].map(n => { const r = roll(n, "n500:hold");
+    return `<td class="lead">${pct(r.median)}</td><td>${pct(r.worst)}</td><td>${pct(r.p10)}</td><td>—</td><td>—</td>`; }).join("") + `</tr>`;
+  $("rolling").innerHTML = h + "</tbody>";
+}
+
+function takeaways() {
+  const m = "main", F = k => full(m, k), R = (n, k) => roll(n, `${m}:${k}`);
+  const items = [
+    `<b>Selling to rebalance beat sending new money to the underweight asset.</b> For the main mix over the full period, SIP at target + the ±5 December band made ${pct(F("band").xirr)} after tax vs ${pct(F("direct").xirr)} for directing the SIP (never selling) and ${pct(F("hold").xirr)} for never rebalancing. The band won in ${pct(1 - R(10, "direct").beats_band, 0)} of 10-year windows and ${pct(1 - R(15, "direct").beats_band, 0)} of 15-year windows.`,
+    `<b>Why:</b> after a few years a month's SIP is tiny next to the corpus, so new money can't pull the mix back. Directing the SIP kept drift lower on average (${pct(F("direct").drift_avg, 1)} vs ${pct(F("hold").drift_avg, 1)} with no rebalancing) but couldn't stop big swings (up to ${pct(F("direct").drift_max, 1)}); the band resets the mix after big moves and captures the rebalancing gain (worst fall ${pct(F("band").max_dd, 1)} vs ${pct(F("direct").max_dd, 1)}).`,
+    `<b>The tax cost of selling is small:</b> about ${inr(F("band").tax - F("direct").tax)} more tax over ${((Date.parse(DATA.end) - Date.parse(DATA.start)) / 3.156e10).toFixed(0)} years on a corpus of ${inr(F("band").final_after_tax)}, because most sales are long-term gains at 12.5% and part falls under the ₹1.25 lakh yearly exemption.`,
+    `<b>Hybrid</b> (direct the SIP, band as backstop) landed in between (${pct(F("hybrid").xirr)}): directing the SIP delays the band trigger, so it sells less often but later. <b>Every year</b> matched the band (${pct(F("yearly").xirr)}) with ${F("yearly").trades} rebalances instead of ${F("band").trades}.`,
+    `<b>Practical rule:</b> invest the SIP at target weights and check the ±5 band once a year, in December. Directing new money is still a fine habit in the first few years, when the SIP is large relative to the corpus. Every rebalanced mix beat a Nifty 500 SIP (${pct(full("n500", "hold") ? full("n500", "hold").xirr : DATA.full.find(r => r.mix === "n500").xirr)}).`,
+  ];
+  $("takeaways").innerHTML = items.map(x => `<li>${x}</li>`).join("");
+}
+
+let charts = {};
+function renderCharts() {
+  if (!window.Chart) return;
+  const mk = $("mixSel").value, c = DATA.chart, grid = css("--grid"), txt = css("--text-secondary");
+  Object.values(charts).forEach(x => x.destroy());
+  const keys = Object.keys(M);
+  $("valLegend").innerHTML = `<span><span class="line-key dash" style="border-color:${MCOL("invested")}"></span>Money invested</span>` + keys.map(k => `<span><span class="line-key" style="border-color:${MCOL(k)}"></span>${esc(M[k])}</span>`).join("") + `<span><span class="line-key dash" style="border-color:${MCOL("n500")}"></span>Nifty 500 SIP</span>`;
+  const opts = (yfmt, log) => ({ animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => `${x.dataset.label}: ${yfmt(x.parsed.y)}` } } },
+    scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 8, callback: function (v) { return this.getLabelForValue(v).slice(0, 4); } } },
+      y: { type: log ? "logarithmic" : "linear", grid: { color: grid }, ticks: { color: txt, callback: v => yfmt(v) } } } });
+  charts.v = new Chart($("valChart"), { type: "line", data: { labels: c.dates, datasets: [
+    { label: "Money invested", data: c.invested, borderColor: MCOL("invested"), borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0 },
+    ...keys.map(k => ({ label: M[k], data: c.value[`${mk}:${k}`], borderColor: MCOL(k), borderWidth: 1.8, pointRadius: 0 })),
+    { label: "Nifty 500 SIP", data: c.value["n500:hold"], borderColor: MCOL("n500"), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
+  ] }, options: (() => { const o = opts(v => inr(v), true);
+    o.scales.y.ticks.callback = v => { const m = v / Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 5].some(k => Math.abs(m - k) < 1e-6) ? inr(v) : ""; }; return o; })() });
+  const dk = ["hold", "direct", "band"];
+  $("driftLegend").innerHTML = dk.map(k => `<span><span class="line-key" style="border-color:${MCOL(k)}"></span>${esc(M[k])}</span>`).join("") + `<span>dotted line: the ±5 band</span>`;
+  charts.d = new Chart($("driftChart"), { type: "line", data: { labels: c.dates, datasets: [
+    ...dk.map(k => ({ label: M[k], data: c.drift[`${mk}:${k}`], borderColor: MCOL(k), borderWidth: 1.6, pointRadius: 0 })),
+    { label: "±5 band", data: c.dates.map(() => 0.05), borderColor: css("--text-secondary"), borderDash: [2, 3], borderWidth: 1, pointRadius: 0 },
+  ] }, options: opts(v => pct(v, 0), false) });
+}
+
+function init() {
+  $("subtitle").textContent = `₹${(DATA.sip / 1000).toFixed(0)},000 a month into two mixes, run five ways, with real Indian capital-gains tax (FIFO lots; 20% short-term, 12.5% long-term above the ₹1.25 lakh yearly exemption; slab rate on short-term gold and S&P 500). ${DATA.start} – ${DATA.end}, monthly data, after index-fund costs.`;
+  $("mixSel").innerHTML = Object.entries(DATA.mixes).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join("");
+  $("mixSel").onchange = renderCharts;
+  $("method").innerHTML = [
+    "Contributions on each month-end; the last month is the sale. Monthly prices mean worst falls are measured month to month and slightly understate intra-month drops.",
+    "Tax: current Indian rules applied to the whole period (the 2024 Budget rates), settled each financial year (April–March) and paid from your pocket; units sold first-in-first-out; short-term losses offset any gains, long-term losses only long-term gains, no carry-forward. Gold ETF: 12.5% after 12 months, slab (30%) before. S&P 500 fund-of-fund: 12.5% after 24 months, slab before.",
+    "\"SIP to underweight\": each month's SIP fills the assets furthest below target first; once all are at target, the rest is split by target weight.",
+    "Index-fund costs deducted: Nifty 100 / Midcap 150 / Nifty 500 0.20%, Smallcap 250 0.25%, gold 0.40%, S&P 500 0.50% a year.",
+    "One historical period; mid caps, gold and the falling rupee helped. The goal-probability analysis (task 3) looks at a wider range of outcomes.",
+  ].map(x => `<li>${esc(x)}</li>`).join("");
+  takeaways(); renderFull(); renderRolling(); renderCharts();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderCharts);
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>

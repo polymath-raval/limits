@@ -81,6 +81,7 @@ class FlowResult:
     harvested: float = 0.0          # gains realised by harvesting
     final_value: float = 0.0        # before final sale
     final_after_tax: float = 0.0
+    weights: pd.DataFrame | None = None   # each asset's share after the row's trades
 
     @property
     def total_tax(self) -> float:
@@ -216,7 +217,7 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig) -> FlowResult:
         raise ValueError("price columns must match weights")
     target = np.asarray(cfg.weights, float)
     book = _Book(cfg.classes)
-    flows, values, navs = [], [], []
+    flows, values, navs, wts = [], [], [], []
     tax_by_fy = {}
     invested = trades = 0
     harvested = 0.0
@@ -277,6 +278,7 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig) -> FlowResult:
                 tax_by_fy[fy_of(d)] = tax_by_fy.get(fy_of(d), 0.0) + tax
                 flows.append((d, -tax))
         values.append(held.sum())
+        wts.append(held / held.sum() if held.sum() > 0 else target)
         navs.append(nav if units_total == 0 else held.sum() / units_total)
 
     # final sale of everything
@@ -291,6 +293,7 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig) -> FlowResult:
         tax_by_fy[fy_of(d)] = tax_by_fy.get(fy_of(d), 0.0) + final_tax
     flows.append((d, final_value - final_tax))
     return FlowResult(config=cfg, dates=idx, values=pd.Series(values, index=idx), nav=pd.Series(navs, index=idx),
+                      weights=pd.DataFrame(wts, index=idx, columns=prices.columns),
                       flows=flows, invested=invested, tax_by_fy=tax_by_fy, trades=trades, harvested=harvested,
                       final_value=final_value, final_after_tax=final_value - final_tax)
 

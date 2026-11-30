@@ -47,6 +47,9 @@ python3 analysis/rolling_windows.py
 echo "== Factor indices"
 python3 analysis/factors.py
 
+echo "== SIP rebalancing (real tax rules)"
+python3 analysis/sip.py
+
 echo "== Refined mix"
 python3 analysis/refined.py
 

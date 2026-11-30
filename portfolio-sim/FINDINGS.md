@@ -13,6 +13,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
+| [`reports/sip/report.html`](reports/sip/report.html) | Monthly SIPs: rebalancing by selling vs sending new money to the underweight asset, with real Indian tax rules |
 | [`reports/refined/report.html`](reports/refined/report.html) | A refined 5-asset mix (Low Volatility 30 + Midcap150 Momentum 50, no small caps) tested as published, with pessimistic history and on live data |
 | [`reports/factors/report.html`](reports/factors/report.html) | NSE factor indices (momentum, quality, low volatility, value, alpha, multi-factor) alone and inside the 5-asset mix |
 | [`reports/funds/report.html`](reports/funds/report.html) | The strategies against 431 actively managed mutual funds, 2013–2026 |
@@ -430,7 +431,38 @@ Nifty 100 shrank after launch (Low Volatility 30: −4.7%/yr; Midcap150 Momentum
   turns slightly negative (−1.2% a year); factor funds cost ≈0.4–0.5% a year (deducted). A modest, plausible
   improvement rather than a proven one. Table: `reports/analysis/refined.csv` (`analysis/refined.py`).
 
-## 8. What the published research says (and it matches)
+## 8. Monthly SIPs: rebalance with new money or by selling?
+
+₹25,000 every month-end, Apr 2005 – Nov 2026 (₹64.8 L invested), sold at the end. **Real Indian tax rules** from
+here on (`portfolio_sim/flows.py`): units sold first-in-first-out; equity 20% if held ≤ 12 months, 12.5% after with
+the ₹1.25 lakh yearly exemption; gold ETF and S&P 500 fund-of-fund at slab (30%) short-term, 12.5% long-term
+(after 12 and 24 months); tax settled each financial year and paid from your pocket; returns are XIRR on every
+cash flow. Main mix = Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20.
+
+| Main mix, method | XIRR after tax | Corpus after tax | Tax paid | Worst fall | 10y SIP windows: median / worst | Beat by ±5 band (10y / 15y windows) |
+|---|---|---|---|---|---|---|
+| SIP at target, never sell | 14.06% | ₹3.69 Cr | ₹43.3 L | −45.4% | 13.55% / 7.26% | 100% / 84% |
+| **SIP at target + ±5 band (December)** | **14.89%** | **₹4.30 Cr** | ₹50.1 L | **−39.6%** | **14.11% / 8.00%** | — |
+| SIP to underweight, never sell | 14.38% | ₹3.85 Cr | ₹45.7 L | −42.5% | 13.68% / 7.65% | 85% / 96% |
+| SIP to underweight + ±5 band | 14.69% | ₹4.14 Cr | ₹48.1 L | −42.7% | 13.73% / 7.65% | 85% / 81% |
+| SIP at target + rebalance every December | 14.83% | ₹4.30 Cr | ₹48.9 L | −39.6% | 14.15% / 7.87% | 73% / 100%* |
+| Nifty 500 SIP | 11.95% | ₹2.78 Cr | ₹30.4 L | −60.5% | 12.32% / 3.93% | — |
+
+\*every-December rebalancing tied or beat the band in most 10-year windows but never beat it in 15-year windows.
+
+- **My earlier suggestion was wrong:** sending each SIP to the underweight asset does *not* replace selling. The ±5
+  band beat it by about 0.5% a year and in 85–96% of SIP windows.
+- **Why:** after a few years one month's SIP is small next to the corpus, so new money can't pull the mix back after
+  a big move. It lowers average drift (4.0% vs 6.8%) but not the big swings, and misses the rebalancing gain.
+- **Selling costs little tax:** about ₹4–7 L more over 21 years on a ₹4.3 Cr corpus, because most sales are
+  long-term (12.5%) and partly inside the yearly exemption. Most of the ₹43–50 L tax is the final sale.
+- **Same for the Balanced mix** (band 14.64% vs direct 14.11%). The main mix beat Balanced under every method.
+- **Rule:** invest the SIP at target weights; once a year in December, rebalance if any asset is more than 5 points
+  off. Directing new money is fine early on, when the SIP is large relative to the corpus.
+
+Tables: `reports/analysis/sip_full.csv`, `sip_rolling.csv`, `sip_rolling_windows.csv` (`analysis/sip.py`).
+
+## 9. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -445,7 +477,7 @@ Nifty 100 shrank after launch (Low Volatility 30: −4.7%/yr; Midcap150 Momentum
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 9. Conclusions
+## 10. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule.
@@ -459,7 +491,7 @@ Nifty 100 shrank after launch (Low Volatility 30: −4.7%/yr; Midcap150 Momentum
 5. **Rebalance with new money:** with SIPs, direct new money to the underweight asset. That rebalances
    without selling or tax (not yet modelled).
 
-## 10. Caveats
+## 11. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.
