@@ -526,26 +526,27 @@ real Indian tax, index-fund costs, sold at the end. "Conservative" cuts every as
 
 | Mix | Chance of ₹1.5 Cr | Median | Bottom 10% | Ending below invested | SIP for an 80% chance |
 |---|---|---|---|---|---|
-| **Main: Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 20** | **60%** (33% conservative) | ₹1.65 Cr | ₹0.97 Cr | 0.1% | **₹32,000** (₹42,000 conservative) |
+| **Chosen B: LargeMidcap 250 45 / Gold 25 / S&P 30** | **58%** (24% conservative) | ₹1.60 Cr | **₹1.03 Cr** | 0.0% | **₹31,500** (₹41,000 conservative) |
+| Growth A: Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 20 | 60% (33% conservative) | ₹1.65 Cr | ₹0.97 Cr | 0.1% | ₹32,000 (₹42,000 conservative) |
 | Balanced: 25 / 20 / small 15 / 20 / 20 | 58% | ₹1.64 Cr | ₹0.95 Cr | 0.1% | ₹32,500 |
 | Capital preserver: 35 / 10 / gold 35 / 20 | 54% | ₹1.56 Cr | ₹1.05 Cr | 0.0% | ₹31,000 |
 | Aggressive: 15 / 35 / small 25 / 10 / 15 | 58% | ₹1.69 Cr | ₹0.82 Cr | 0.9% | ₹35,500 |
 | Nifty 500 index fund only | 45% (28% conservative) | ₹1.39 Cr | ₹0.65 Cr | 2.7% | ₹43,500 (₹56,000 conservative) |
 
-| Main mix | 10 years | 15 years | 20 years |
+| Chosen mix B | 10 years | 15 years | 20 years |
 |---|---|---|---|
-| Chance of ₹1.5 Cr, history | 1% | 60% | 96% |
-| Chance of ₹1.5 Cr, conservative | 0% | 33% | 84% |
+| Chance of ₹1.5 Cr, history | 0% | 58% | 98% |
+| Chance of ₹1.5 Cr, conservative | 0% | 24% | 86% |
 
-- **₹25,000 a month for 15 years is a coin flip-plus for ₹1.5 crore** (60%, or 33% if returns are 3% a year lower).
-  For an 80% chance, invest about ₹32,000–42,000 a month, or give it 20 years.
-- **Amount and time matter far more than the mix.** The four diversified mixes are within 6 points of each other;
-  Nifty 500 alone is 15 points behind and needs ~₹11,000 a month more for the same confidence.
-- **Preserver vs aggressive is a trade:** the preserver has the best bad case (bottom 10% ₹1.05 Cr), aggressive the
-  best median and the worst bad case. The main mix sits in between.
-- **Losing money over 15 years was rare** (0.1% of futures for the main mix), but the bootstrap cannot invent a
-  crisis worse than the worst 12 months of 2005–2026, and values are not inflation-adjusted (₹1.5 Cr in 15 years ≈
-  ₹62–72 L today).
+- **₹25,000 a month for 15 years is a coin flip-plus for ₹1.5 crore** (58% for B, or 24% if returns are 3% a year
+  lower). For an 80% chance, invest about ₹31,500–41,000 a month, or give it 20 years (98% / 86%).
+- **Amount and time matter far more than the mix.** The diversified mixes are within 6 points of each other;
+  Nifty 500 alone is 13–15 points behind and needs ~₹12,000 a month more for the same confidence.
+- **B vs A:** A has a slightly higher median (₹1.65 vs ₹1.60 Cr) and more chance of the target, especially with lower
+  returns (33% vs 24%: B's median sits just below ₹1.5 Cr there, so small differences swing the odds); B has the
+  better bad case (bottom 10% ₹1.03 vs ₹0.97 Cr) and needs a slightly smaller SIP for an 80% chance.
+- **Losing money over 15 years was rare** (0.0% of futures for B), but the bootstrap cannot invent a crisis worse
+  than the worst 12 months of 2005–2026, and values are not inflation-adjusted (₹1.5 Cr in 15 years ≈ ₹62–72 L today).
 
 Tables: `reports/analysis/goal_mixes.csv`, `goal_horizons.csv` (`analysis/goal.py`).
 
