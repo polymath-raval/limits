@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real Tax Rules</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --good: #0a7d24; --bad: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1; --good: #3ecf5c; --bad: #ff6b6b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1; --good: #3ecf5c; --bad: #ff6b6b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 12px 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
+th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
+tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+tr.head td { font-weight: 600; background: var(--bg); }
+td.lead, th.lead { border-left: 1px solid var(--grid); }
+td.sub2 { padding-left: 18px; }
+.pos { color: var(--good); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+ol.steps li { margin: 4px 0; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>Real tax rules</h1>
+  <p class="sub" id="subtitle"></p>
+
+  <section class="card">
+    <h2>Verdict</h2>
+    <ul class="takeaways" id="takeaways"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Full period: rules × tax treatment</h2>
+    <div class="tabs" id="planTabs" role="group" aria-label="Plan"></div>
+    <p class="note" id="fullNote"></p>
+    <div class="table-wrap"><table id="full"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Does the rebalancing rule still matter after real tax?</h2>
+    <p class="note" id="rankNote"></p>
+    <div class="table-wrap"><table id="rank"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Harvesting the ₹1.25 lakh exemption</h2>
+    <p class="note" id="harvNote"></p>
+    <div class="table-wrap"><table id="harvest"></table></div>
+    <h3>How to do it</h3>
+    <ol class="steps">
+      <li>In March, before the financial year ends, check the long-term gain on your Indian equity index funds or ETFs (units held over 12 months). Your fund house's or broker's capital-gains statement shows it.</li>
+      <li>Sell enough of the oldest units to realise up to ₹1.25 lakh of long-term gain across all your Indian equity funds for the year (less any long-term gains you've already booked).</li>
+      <li>Buy the same fund back the same or next day. India has no wash-sale rule; check for exit loads (index funds usually have none after a short period) and allow for trading costs on ETFs.</li>
+      <li>Report the gain in your return under section 112A. It's within the exemption, so no tax is due, and the new units carry a higher cost.</li>
+    </ol>
+    <p class="note">The exemption is per person, so each family member investing in their own name has one. It applies only to listed equity and equity-oriented funds, not to gold ETFs or international fund-of-funds.</p>
+  </section>
+
+  <section class="card">
+    <details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details>
+  </section>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const pct = (x, d = 2) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const pp = (x, d = 2) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : "+") + Math.abs(x * 100).toFixed(d) + " pts";
+const inr = x => Math.abs(x) >= 1e7 ? "₹" + (x / 1e7).toFixed(2) + " Cr" : Math.abs(x) >= 1e5 ? "₹" + (x / 1e5).toFixed(2) + " L" : "₹" + Math.round(x).toLocaleString("en-IN");
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const K = t => `<span class="kind">${t}</span>`;
+const F = (p, r, t) => DATA.full.find(x => x.plan === p && x.rule === r && x.tax === t);
+const H = (p, r) => DATA.harvest.find(x => x.plan === p && x.rule === r);
+const RK = (p, r) => DATA.ranking.find(x => x.plan === p && x.rule === r);
+let plan = "sip";
+
+function renderTabs() {
+  $("planTabs").innerHTML = Object.entries(DATA.plans).map(([k, v]) => `<button type="button" aria-pressed="${k === plan}" data-k="${k}">${esc(v)}</button>`).join("");
+  $("planTabs").querySelectorAll("button").forEach(b => b.onclick = () => { plan = b.dataset.k; renderTabs(); renderFull(); });
+}
+
+function renderFull() {
+  const inv = F(plan, "hold", "real").invested;
+  $("fullNote").textContent = `${DATA.plans[plan]}, ${DATA.start} – ${DATA.end} (${inr(inv)} invested), main mix, sold at the end. XIRR counts tax paid each year from your pocket and the final after-tax value.`;
+  let h = `<thead><tr><th>Rule / tax treatment</th><th>XIRR${K("after tax")}</th><th>Corpus${K("after tax if sold")}</th><th class="lead">Tax while holding${K("rebalancing")}</th><th>Tax on final sale</th><th>Total tax</th>
+    <th class="lead">Short-term gains${K("realised")}</th><th>Long-term gains${K("realised")}</th><th>Harvested${K("tax-free")}</th><th class="lead">Rebalances</th></tr></thead><tbody>`;
+  for (const [rk, rn] of Object.entries(DATA.rules)) {
+    h += `<tr class="head"><td colspan="10">${esc(rn)}</td></tr>`;
+    for (const [tk, tn] of Object.entries(DATA.taxmodes)) { const r = F(plan, rk, tk);
+      h += `<tr><td class="sub2">${esc(tn)}</td><td>${pct(r.xirr)}</td><td>${inr(r.final_after_tax)}</td><td class="lead">${inr(r.tax_during)}</td><td>${inr(r.tax_final)}</td><td>${inr(r.tax_total)}</td>
+        <td class="lead">${inr(r.st_gains)}</td><td>${inr(r.lt_gains)}</td><td>${r.harvested ? inr(r.harvested) : "—"}</td><td class="lead">${r.trades}</td></tr>`; }
+  }
+  $("full").innerHTML = h + "</tbody>";
+}
+
+function renderRank() {
+  $("rankNote").textContent = `Every ${DATA.window_years}-year window starting each month-end (${DATA.windows} windows), real tax rules, no harvesting. "Beats" = share of windows with a higher after-tax XIRR.`;
+  let h = `<thead><tr class="grp"><th></th>${Object.values(DATA.plans).map(p => `<th colspan="4" class="lead">${esc(p)}</th>`).join("")}</tr>
+    <tr><th>Rule</th>${Object.keys(DATA.plans).map(() => `<th class="lead">Median</th><th>Worst</th><th>Beats${K("never sell")}</th><th>Beats${K("±5 Dec")}</th>`).join("")}</tr></thead><tbody>`;
+  for (const [rk, rn] of Object.entries(DATA.rules))
+    h += `<tr><td>${esc(rn)}</td>${Object.keys(DATA.plans).map(p => { const r = RK(p, rk);
+      return `<td class="lead">${pct(r.median)}</td><td>${pct(r.worst)}</td><td>${rk === "hold" ? "—" : pct(r.beats_hold, 0)}</td><td>${rk === "band5" ? "—" : pct(r.beats_band5, 0)}</td>`; }).join("")}</tr>`;
+  $("rank").innerHTML = h + "</tbody>";
+}
+
+function renderHarvest() {
+  $("harvNote").textContent = `Same ${DATA.window_years}-year windows, with vs without harvesting. Extra corpus = median difference in after-tax value at the end of the window.`;
+  let h = `<thead><tr class="grp"><th></th>${Object.values(DATA.plans).map(p => `<th colspan="4" class="lead">${esc(p)}</th>`).join("")}</tr>
+    <tr><th>Rule</th>${Object.keys(DATA.plans).map(() => `<th class="lead">Median XIRR${K("with harvesting")}</th><th>Gain${K("median")}</th><th>Harvesting won</th><th>Extra corpus${K("median")}</th>`).join("")}</tr></thead><tbody>`;
+  for (const [rk, rn] of Object.entries(DATA.rules))
+    h += `<tr><td>${esc(rn)}</td>${Object.keys(DATA.plans).map(p => { const r = H(p, rk);
+      return `<td class="lead">${pct(r.median_harvest)}</td><td class="pos">${pp(r.gain_median_pp)}</td><td>${pct(r.harvest_wins, 0)}</td><td>${inr(r.extra_corpus_median)}</td>`; }).join("")}</tr>`;
+  $("harvest").innerHTML = h + "</tbody>";
+}
+
+function takeaways() {
+  const s5r = F("sip", "band5", "real"), s5f = F("sip", "band5", "flat"), s5h = F("sip", "band5", "harvest");
+  const l5r = F("lump", "band5", "real"), l5f = F("lump", "band5", "flat");
+  const sy = F("sip", "yearly", "real");
+  const items = [
+    `<b>The flat 12.5% assumption was close enough.</b> With real rules the ±5 December rule made ${pct(s5r.xirr)} on the SIP (flat model ${pct(s5f.xirr)}) and ${pct(l5r.xirr)} on the lump sum (flat ${pct(l5f.xirr)}). Real rules come out slightly <i>better</i>: the ₹1.25 lakh exemption outweighs the 20% short-term rate.`,
+    `<b>Short-term tax hardly arises.</b> Checking once a year in December mostly sells units held over 12 months: only ${inr(s5r.st_gains)} of short-term gains over 21 years on the SIP (vs ${inr(s5r.lt_gains)} long-term). Even rebalancing every December booked just ${inr(sy.st_gains)}.`,
+    `<b>The rule ranking doesn't change.</b> ±5 checked in December still beat never selling in ${pct(RK("sip", "band5").beats_hold, 0)} (SIP) and ${pct(RK("lump", "band5").beats_hold, 0)} (lump sum) of ${DATA.window_years}-year windows, and was at least as good as every-December rebalancing in most windows.`,
+    `<b>Harvesting always helps, but modestly:</b> about ${pp(H("sip", "band5").gain_median_pp)} a year (median ${inr(H("sip", "band5").extra_corpus_median)} more after ${DATA.window_years} years on the SIP), and it won in ${pct(H("sip", "band5").harvest_wins, 0)} of windows. The benefit is capped: at most 12.5% × ₹1.25 lakh = ₹15,625 of tax a year per person, plus growth on it.`,
+    `<b>Most tax is paid at the end:</b> of ${inr(s5r.tax_total)} total tax on the SIP, ${inr(s5r.tax_final)} is the final sale. Rebalancing itself cost ${inr(s5r.tax_during)} over 21 years. Selling gradually across several financial years (each with its own exemption) would cut the final bill further.`,
+  ];
+  $("takeaways").innerHTML = items.map(x => `<li>${x}</li>`).join("");
+}
+
+function init() {
+  $("subtitle").textContent = `Main mix (Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20) under current Indian capital-gains rules, compared with the flat 12.5% assumption used in the earlier reports, and with yearly harvesting of the ₹1.25 lakh long-term exemption. ${DATA.start} – ${DATA.end}, monthly data, after index-fund costs.`;
+  $("method").innerHTML = [
+    "Current rules applied to the whole period (2024 Budget): Indian equity funds 20% if held ≤ 12 months, else 12.5% above ₹1.25 lakh a year; gold ETF 12.5% after 12 months, slab (30%) before; S&P 500 fund-of-fund 12.5% after 24 months, slab before. FIFO units; loss set-off within each financial year, no carry-forward. Tax paid from your pocket each financial year.",
+    "Harvesting: on the last month-end of each March, sell and immediately rebuy Indian-equity units held over 12 months until the year's long-term gain reaches ₹1.25 lakh. Trading costs and exit loads of the round trip are ignored.",
+    "Flat model: every realised gain taxed at 12.5% with no exemption and no holding-period distinction, as in the earlier reports.",
+    "Not modelled: surcharge and 4% cess, slab differences between investors, carry-forward of losses, changes to tax law over 2005–2026.",
+  ].map(x => `<li>${esc(x)}</li>`).join("");
+  takeaways(); renderTabs(); renderFull(); renderRank(); renderHarvest();
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>

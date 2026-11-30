@@ -50,6 +50,9 @@ python3 analysis/factors.py
 echo "== SIP rebalancing (real tax rules)"
 python3 analysis/sip.py
 
+echo "== Real tax rules and harvesting"
+python3 analysis/tax.py
+
 echo "== Refined mix"
 python3 analysis/refined.py
 

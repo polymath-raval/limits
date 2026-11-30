@@ -5,8 +5,6 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## In progress
 
-- [ ] **Analysis 2: Real Indian tax rules**: rerun the rebalancing rules (every year, ±5 year-end, ±10) with real
-  tax lots; test yearly harvesting of the ₹1.25 lakh LTCG exemption.
 - [ ] **Analysis 3: Goal probability**: block bootstrap of joint monthly returns; chance of reaching the target and
   the range of outcomes per mix; a conservative lower-return scenario.
 
@@ -17,7 +15,8 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Backlog
 
-- [ ] Spending phase: monthly withdrawals (SWP), safe withdrawal rate, sequence-of-returns risk.
+- [ ] Spending phase: monthly withdrawals (SWP), safe withdrawal rate, sequence-of-returns risk; selling down over
+  several financial years to use each year's exemption.
 - [ ] Real fund NAVs instead of index values for the main candidate (tracking error, gold ETF domestic price).
 - [ ] Rupee stress test: S&P 500 results if the rupee stays flat against the dollar.
 
@@ -31,7 +30,8 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 - [x] Cash-flow + tax-lot engine (`portfolio_sim/flows.py`): SIPs, FIFO lots, current Indian tax rules, harvesting.
 - [x] Analysis 1, SIP rebalancing: selling at ±5 each December beat sending new money to the underweight asset
   (14.89% vs 14.38% after tax; won in 85–96% of SIP windows). Report: `reports/sip/report.html`.
-
+- [x] Analysis 2, real tax rules: flat 12.5% was within 0.2%/yr; rule ranking holds; harvesting the ₹1.25 lakh
+  exemption always helps but modestly (+0.1–0.2%/yr). Report: `reports/tax/report.html`.
 - [x] Band-rebalancing backtest of Nifty 100 / Midcap 150 / Smallcap 250 (2005–2026), interactive reports.
 - [x] Research on rebalancing; India-only result: rebalancing barely matters (correlations 0.86–0.97).
 - [x] Gold + S&P 500 (in ₹): rebalancing pays; 5-asset mix.

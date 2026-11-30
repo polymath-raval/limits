@@ -66,3 +66,13 @@ def test_gold_short_term_uses_slab_rate():
     r = simulate_flows(px, cfg)
     st_gain = 12_500 * (1 - 100 / 150)
     assert r.tax_by_fy[2021] == pytest.approx(0.30 * st_gain, rel=1e-6)
+
+
+def test_flat_mode_taxes_everything_at_one_rate():
+    rows = [[100, 100]] + [[100 + 50 * k / 6, 100] for k in range(1, 7)] + [[150, 100]] * 6
+    px = monthly(rows, start="2020-06-30")
+    cfg = FlowConfig(weights=(.5, .5), classes=("eq", "eq"), initial=100_000, sip=0, band=0.05, flat=True)
+    r = simulate_flows(px, cfg)
+    st_gain = 12_500 * (1 - 100 / 150)
+    assert r.tax_by_fy[2021] == pytest.approx(0.125 * st_gain, rel=1e-6)
+    assert r.gains["eq_st"] > 0   # final-sale gains are added to the same bucket

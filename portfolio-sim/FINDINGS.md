@@ -13,6 +13,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
+| [`reports/tax/report.html`](reports/tax/report.html) | Real Indian tax rules vs the flat 12.5% assumption, and harvesting the ₹1.25 lakh exemption |
 | [`reports/sip/report.html`](reports/sip/report.html) | Monthly SIPs: rebalancing by selling vs sending new money to the underweight asset, with real Indian tax rules |
 | [`reports/refined/report.html`](reports/refined/report.html) | A refined 5-asset mix (Low Volatility 30 + Midcap150 Momentum 50, no small caps) tested as published, with pessimistic history and on live data |
 | [`reports/factors/report.html`](reports/factors/report.html) | NSE factor indices (momentum, quality, low volatility, value, alpha, multi-factor) alone and inside the 5-asset mix |
@@ -462,7 +463,36 @@ cash flow. Main mix = Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20.
 
 Tables: `reports/analysis/sip_full.csv`, `sip_rolling.csv`, `sip_rolling_windows.csv` (`analysis/sip.py`).
 
-## 9. What the published research says (and it matches)
+## 9. Real tax rules and harvesting the ₹1.25 lakh exemption
+
+Main mix, ₹10 lakh lump sum and ₹25,000 SIP, Apr 2005 – Nov 2026, current rules (see section 8), compared with the
+flat 12.5% assumption used in sections 1–7 and with yearly harvesting (each March, sell and rebuy Indian-equity units
+held over a year until the year's long-term gain reaches ₹1.25 lakh).
+
+| ₹25k SIP | Real rules | + harvesting | Flat 12.5% | Short-term gains realised | Tax while holding / at final sale |
+|---|---|---|---|---|---|
+| Never sell | 14.06% | 14.11% | 14.06% | ₹0.15 L | ₹0 / ₹43.3 L |
+| **±5, checked in December** | **14.89%** | **14.93%** | 14.80% | ₹1.17 L | ₹7.7 L / ₹42.4 L |
+| ±10, checked in December | 14.40% | 14.46% | 14.39% | ₹0.15 L | ₹1.5 L / ₹44.7 L |
+| Every December | 14.83% | 14.86% | 14.71% | ₹0.71 L | ₹9.6 L / ₹39.3 L |
+
+(₹10 lakh lump sum, ±5 December: 16.02% real, 16.03% with harvesting, 15.85% flat.)
+
+- **The flat 12.5% assumption was close enough** (within 0.2% a year), and real rules come out slightly better: the
+  ₹1.25 lakh exemption outweighs the 20% short-term rate. Earlier conclusions stand.
+- **Short-term tax hardly arises** with a once-a-year December check: ₹1.2 lakh of short-term gains in 21 years vs
+  ₹4.1 Cr long-term.
+- **The rule ranking holds:** ±5 checked in December beat never selling in 84% (SIP) / 93% (lump sum) of 15-year
+  windows and was at least as good as every-December rebalancing in most.
+- **Harvesting always helps, modestly:** +0.1–0.2% a year, a median ₹0.9–1.7 L more after 15 years, positive in
+  100% of windows. It's capped at ₹15,625 of tax saved a year per person (12.5% × ₹1.25 lakh). Each family member
+  investing in their own name has their own exemption. It applies only to Indian equity funds.
+- **Most tax is the final sale** (₹42 L of ₹50 L on the SIP). Selling down over several financial years, each with
+  its own exemption, would reduce it. That belongs with the spending-phase analysis (backlog).
+
+Tables: `reports/analysis/tax_full.csv`, `tax_harvest_windows.csv`, `tax_rules_windows.csv` (`analysis/tax.py`).
+
+## 10. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -477,7 +507,7 @@ Tables: `reports/analysis/sip_full.csv`, `sip_rolling.csv`, `sip_rolling_windows
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 10. Conclusions
+## 11. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule.
@@ -491,7 +521,7 @@ Tables: `reports/analysis/sip_full.csv`, `sip_rolling.csv`, `sip_rolling_windows
 5. **Rebalance with new money:** with SIPs, direct new money to the underweight asset. That rebalances
    without selling or tax (not yet modelled).
 
-## 11. Caveats
+## 12. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.
@@ -499,8 +529,8 @@ Tables: `reports/analysis/sip_full.csv`, `sip_rolling.csv`, `sip_rolling_windows
   the domestic price.
 - S&P 500 access from India is restricted (the Motilal Oswal fund caps lump sums and has paused SIPs; LRS routes
   have their own rules).
-- Flat tax per asset only: no separate STCG/LTCG rates, ₹1.25 L exemption, or holding-period rules. Bonds use a
-  single 30% rate (change it in the report).
+- Sections 1–7 use a flat tax per asset; sections 8–9 use real Indian rules (FIFO lots, short/long-term rates,
+  ₹1.25 L exemption) and show the flat assumption was within 0.2% a year.
 - Bond data before 2011 is rebuilt from yields and corrected to the real index (see section 4).
 - One historical period (2005–2026). Midcaps did unusually well. Gold's 2025–26 figures (+72%, −14%) come
   from Yahoo Finance and weren't cross-checked against a second source.

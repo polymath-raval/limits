@@ -56,6 +56,9 @@ class FlowConfig:
     harvest: bool = False
     slab: float = 0.30
     exemption: float = LT_EXEMPT
+    st_eq: float = ST_EQ                     # short-term rate on Indian equity
+    lt: float = LT                           # long-term rate (all classes)
+    flat: bool = False                       # True: ignore holding periods, every gain taxed at `lt`, no exemption
     label: str = ""
 
     def __post_init__(self):
@@ -81,6 +84,8 @@ class FlowResult:
     harvested: float = 0.0          # gains realised by harvesting
     final_value: float = 0.0        # before final sale
     final_after_tax: float = 0.0
+    final_tax: float = 0.0
+    gains: dict = field(default_factory=dict)       # lifetime realised gains by bucket (eq_st, eq_lt, slab_st, oth_lt)
     weights: pd.DataFrame | None = None   # each asset's share after the row's trades
 
     @property
@@ -132,6 +137,7 @@ class _Book:
         self.classes = classes
         self.lots = [[] for _ in classes]          # each lot: [buy_date, units, cost_per_unit]
         self.realised = self._empty()
+        self.lifetime = self._empty()             # gains booked per bucket over the whole run (before set-off)
 
     @staticmethod
     def _empty():
@@ -170,7 +176,13 @@ class _Book:
     def settle(self, cfg: FlowConfig) -> float:
         """Tax for the financial year just ended, with loss set-off; resets the year."""
         r = self.realised
-        st = {"eq_st": (r["eq_st"], ST_EQ), "slab_st": (r["slab_st"], cfg.slab)}
+        for k, v in r.items():
+            self.lifetime[k] += v
+        if cfg.flat:
+            tax = cfg.lt * max(0.0, sum(r.values()))
+            self.realised = self._empty()
+            return tax
+        st = {"eq_st": (r["eq_st"], cfg.st_eq), "slab_st": (r["slab_st"], cfg.slab)}
         lt = {"eq_lt": r["eq_lt"], "oth_lt": r["oth_lt"]}
         # short-term losses offset short-term gains (higher rate first), then long-term gains
         st_loss = -sum(min(0.0, g) for g, _ in st.values())
@@ -184,8 +196,8 @@ class _Book:
             use = min(lt_pos[k], lt_loss); lt_pos[k] -= use; lt_loss -= use
         for k in ("oth_lt", "eq_lt"):                      # leftover short-term losses against long-term gains
             use = min(lt_pos[k], st_loss); lt_pos[k] -= use; st_loss -= use
-        tax = (st_pos["eq_st"] * ST_EQ + st_pos["slab_st"] * cfg.slab
-               + max(0.0, lt_pos["eq_lt"] - cfg.exemption) * LT + lt_pos["oth_lt"] * LT)
+        tax = (st_pos["eq_st"] * cfg.st_eq + st_pos["slab_st"] * cfg.slab
+               + max(0.0, lt_pos["eq_lt"] - cfg.exemption) * cfg.lt + lt_pos["oth_lt"] * cfg.lt)
         self.realised = self._empty()
         return tax
 
@@ -295,7 +307,8 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig) -> FlowResult:
     return FlowResult(config=cfg, dates=idx, values=pd.Series(values, index=idx), nav=pd.Series(navs, index=idx),
                       weights=pd.DataFrame(wts, index=idx, columns=prices.columns),
                       flows=flows, invested=invested, tax_by_fy=tax_by_fy, trades=trades, harvested=harvested,
-                      final_value=final_value, final_after_tax=final_value - final_tax)
+                      final_value=final_value, final_after_tax=final_value - final_tax, final_tax=final_tax,
+                      gains=dict(book.lifetime))
 
 
 def month_end_prices(daily: pd.DataFrame) -> pd.DataFrame:
