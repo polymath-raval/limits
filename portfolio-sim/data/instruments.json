@@ -1,456 +1,497 @@
 {
-  "as_of": "November 2026",
-  "disclaimer": "Expense ratios (TER) are approximate figures for direct plans and ETFs, collected from fund-house pages and aggregators in November 2026. Sources often disagree, and TERs change. Check the fund's latest factsheet (or AMFI) before investing. This list is not a recommendation; any fund tracking the same index gives the same exposure, and the main differences are cost, tracking error and, for ETFs, trading liquidity.",
-  "general_notes": [
-    "The simulation uses index values. A fund returns roughly the index minus its expense ratio and tracking error.",
-    "ETFs need a demat/trading account and trade on NSE/BSE at market prices, so check volume and bid-ask spread. Index funds are bought at NAV from the fund house or an MF platform (use the Direct plan).",
-    "Rebalancing between funds means redeeming one and buying another, which is a taxable sale."
-  ],
-  "assets": {
-    "Nifty 100": {
-      "options": [
-        {
-          "name": "Zerodha Nifty 100 ETF",
-          "type": "ETF",
-          "symbol": "TOP100CASE",
-          "ter": "≈0.22%"
-        },
-        {
-          "name": "HDFC Nifty 100 ETF",
-          "type": "ETF",
-          "symbol": "HDFCNIF100",
-          "ter": "≈0.30%"
-        },
-        {
-          "name": "Nippon India ETF Nifty 100",
-          "type": "ETF",
-          "symbol": "NIF100BEES",
-          "ter": "≈0.50%"
-        },
-        {
-          "name": "Axis Nifty 100 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.21–0.26%"
-        },
-        {
-          "name": "Bandhan Nifty 100 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.12% (one source)"
-        }
-      ],
-      "notes": "Nifty 50 funds are cheaper and more liquid and overlap heavily, but they leave out the next 50 large caps."
+ "as_of": "November 2026",
+ "disclaimer": "Expense ratios (TER) are approximate figures for direct plans and ETFs, collected from fund-house pages and aggregators in November 2026. Sources often disagree, and TERs change. Check the fund's latest factsheet (or AMFI) before investing. This list is not a recommendation; any fund tracking the same index gives the same exposure, and the main differences are cost, tracking error and, for ETFs, trading liquidity.",
+ "general_notes": [
+  "The simulation uses index values. A fund returns roughly the index minus its expense ratio and tracking error.",
+  "ETFs need a demat/trading account and trade on NSE/BSE at market prices, so check volume and bid-ask spread. Index funds are bought at NAV from the fund house or an MF platform (use the Direct plan).",
+  "Rebalancing between funds means redeeming one and buying another, which is a taxable sale."
+ ],
+ "assets": {
+  "Nifty 100": {
+   "options": [
+    {
+     "name": "Zerodha Nifty 100 ETF",
+     "type": "ETF",
+     "symbol": "TOP100CASE",
+     "ter": "≈0.22%"
     },
-    "Nifty Midcap 150": {
-      "options": [
-        {
-          "name": "Mirae Asset Nifty Midcap 150 ETF",
-          "type": "ETF",
-          "symbol": "MIDCAPETF",
-          "ter": "≈0.12%"
-        },
-        {
-          "name": "Kotak Nifty Midcap 150 ETF",
-          "type": "ETF",
-          "symbol": "MID150",
-          "ter": "≈0.12%"
-        },
-        {
-          "name": "ICICI Prudential Nifty Midcap 150 ETF",
-          "type": "ETF",
-          "symbol": "MIDCAPIETF",
-          "ter": "≈0.15–0.18%"
-        },
-        {
-          "name": "Nippon India ETF Nifty Midcap 150",
-          "type": "ETF",
-          "symbol": "MID150BEES",
-          "ter": "≈0.23–0.24%"
-        },
-        {
-          "name": "Tata Nifty Midcap 150 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.11–0.23%"
-        },
-        {
-          "name": "Motilal Oswal Nifty Midcap 150 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.38%"
-        }
-      ],
-      "notes": ""
+    {
+     "name": "HDFC Nifty 100 ETF",
+     "type": "ETF",
+     "symbol": "HDFCNIF100",
+     "ter": "≈0.30%"
     },
-    "Nifty Smallcap 250": {
-      "options": [
-        {
-          "name": "HDFC Nifty Smallcap 250 ETF",
-          "type": "ETF",
-          "symbol": "HDFCSML250",
-          "ter": "≈0.20%"
-        },
-        {
-          "name": "Groww Nifty Smallcap 250 ETF",
-          "type": "ETF",
-          "symbol": "GROWWSC250",
-          "ter": "≈0.30%"
-        },
-        {
-          "name": "Motilal Oswal Nifty Smallcap 250 ETF",
-          "type": "ETF",
-          "symbol": "MOSMALL250",
-          "ter": "≈0.40%"
-        },
-        {
-          "name": "HDFC Nifty Smallcap 250 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.24%"
-        },
-        {
-          "name": "ICICI Prudential Nifty Smallcap 250 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.26%"
-        },
-        {
-          "name": "SBI Nifty Smallcap 250 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.34–0.44%"
-        }
-      ],
-      "notes": "Small-cap ETFs can trade thinly. Check daily volume and the bid-ask spread, or use an index fund."
+    {
+     "name": "Nippon India ETF Nifty 100",
+     "type": "ETF",
+     "symbol": "NIF100BEES",
+     "ter": "≈0.50%"
     },
-    "Gold": {
-      "options": [
-        {
-          "name": "Mirae Asset Gold ETF",
-          "type": "ETF",
-          "symbol": "",
-          "ter": "≈0.35%"
-        },
-        {
-          "name": "Zerodha Gold ETF",
-          "type": "ETF",
-          "symbol": "GOLDCASE",
-          "ter": "≈0.35%"
-        },
-        {
-          "name": "ICICI Prudential Gold ETF",
-          "type": "ETF",
-          "symbol": "GOLDIETF",
-          "ter": "≈0.50%"
-        },
-        {
-          "name": "HDFC Gold ETF",
-          "type": "ETF",
-          "symbol": "HDFCGOLD",
-          "ter": "≈0.59%"
-        },
-        {
-          "name": "Nippon India ETF Gold BeES",
-          "type": "ETF",
-          "symbol": "GOLDBEES",
-          "ter": "≈0.69–0.81%"
-        }
-      ],
-      "notes": "Indian gold ETFs track the domestic gold price, which includes import duty. The backtest uses international gold × USD/INR, so actual ETF returns differ somewhat. Most AMCs also offer a gold fund-of-fund that invests in their ETF, if you prefer not to use a demat account (slightly higher total cost)."
+    {
+     "name": "Axis Nifty 100 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.21–0.26%"
     },
-    "S&P 500": {
-      "options": [
-        {
-          "name": "Motilal Oswal S&P 500 Index Fund (Direct)",
-          "type": "Fund of funds (INR)",
-          "symbol": "",
-          "ter": "check factsheet",
-          "warning": "Restricted by the industry overseas-investment cap: lump sums limited to ₹2 lakh per PAN per month since Dec 2022, and new SIPs paused since Jan 2025. Check current status with the AMC."
-        },
-        {
-          "name": "Parag Parikh IFSC S&P 500 Fund of Fund (GIFT City)",
-          "type": "GIFT City fund (USD)",
-          "symbol": "",
-          "ter": "check factsheet",
-          "warning": "USD fund in GIFT City. Remittance usually counts toward LRS; confirm the rules and tax treatment."
-        },
-        {
-          "name": "Vanguard S&P 500 ETF (US-listed, via LRS)",
-          "type": "Foreign ETF",
-          "symbol": "VOO",
-          "ter": "0.03%",
-          "warning": "Needs a global broker. LRS limit US$250,000/yr; TCS on remittances above ₹10 lakh/yr; US dividend withholding; foreign assets must be reported in your ITR."
-        },
-        {
-          "name": "iShares Core S&P 500 UCITS ETF (Irish, via LRS)",
-          "type": "Foreign ETF",
-          "symbol": "CSPX",
-          "ter": "0.07%",
-          "warning": "Same LRS rules. Irish domicile means lower US withholding on dividends, which are accumulated inside the fund."
-        }
-      ],
-      "notes": "Mirae Asset S&P 500 Top 50 ETF (NSE) tracks only the 50 largest US companies. It is a different index and not a substitute for the S&P 500 used here."
-    },
-    "Nifty 500": {
-      "options": [
-        {
-          "name": "UTI Nifty 500 ETF",
-          "type": "ETF",
-          "symbol": "",
-          "ter": "≈0.13%"
-        },
-        {
-          "name": "Motilal Oswal Nifty 500 ETF",
-          "type": "ETF",
-          "symbol": "",
-          "ter": "≈0.18–0.39% (sources differ)"
-        },
-        {
-          "name": "Axis Nifty 500 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.10% (Sep 2025 figure)"
-        },
-        {
-          "name": "SBI Nifty 500 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.33%"
-        }
-      ],
-      "notes": ""
-    },
-    "10y G-Sec": {
-      "options": [
-        {
-          "name": "SBI Nifty 10 yr Benchmark G-Sec ETF",
-          "type": "ETF",
-          "symbol": "SBI10YGILT",
-          "ter": "≈0.14–0.15%"
-        },
-        {
-          "name": "ICICI Prudential Nifty 10 yr Benchmark G-Sec ETF",
-          "type": "ETF",
-          "symbol": "GSEC10IETF",
-          "ter": "≈0.14%"
-        },
-        {
-          "name": "DSP Nifty 10 yr Benchmark G-Sec ETF",
-          "type": "ETF",
-          "symbol": "GSEC10ADD",
-          "ter": "≈0.15–0.17% (new, small)"
-        },
-        {
-          "name": "Government bonds directly via RBI Retail Direct",
-          "type": "Direct G-Sec",
-          "symbol": "",
-          "ter": "none",
-          "warning": "No fund costs, but interest is paid out and taxed each year at your slab rate, and selling before maturity depends on secondary-market liquidity."
-        },
-        {
-          "name": "Gilt mutual funds (e.g. SBI Magnum Gilt, ICICI Prudential Gilt)",
-          "type": "Active gilt fund",
-          "symbol": "",
-          "ter": "≈0.4–0.6% (direct)",
-          "warning": "Actively managed: the fund changes duration with its rate view, so returns differ from the 10-year index."
-        }
-      ],
-      "notes": "Debt fund and debt ETF units bought on or after 1 April 2023 are taxed at your income-tax slab rate regardless of holding period; the report defaults bond tax to 30%. ETFs need a demat account and can trade thinly, so check volume."
-    },
-    "Nifty100 Low Volatility 30": {
-      "options": [
-        {
-          "name": "HDFC NIFTY100 Low Volatility 30 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.40%"
-        },
-        {
-          "name": "ICICI Prudential Nifty 100 Low Volatility 30 ETF",
-          "type": "ETF",
-          "symbol": "LOWVOLIETF",
-          "ter": "≈0.42%"
-        },
-        {
-          "name": "SBI Nifty100 Low Volatility 30 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.51–0.88% (sources differ)"
-        },
-        {
-          "name": "Kotak Nifty 100 Low Volatility 30 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "check factsheet"
-        }
-      ],
-      "notes": "Factor index funds cost more than plain index funds (≈0.4% vs ≈0.2%). The index launched in July 2016; earlier history is back-calculated."
-    },
-    "Nifty Midcap150 Momentum 50": {
-      "options": [
-        {
-          "name": "Tata Nifty Midcap 150 Momentum 50 Index Fund (Direct)",
-          "type": "Index fund",
-          "symbol": "",
-          "ter": "≈0.38%"
-        },
-        {
-          "name": "Motilal Oswal Nifty Midcap150 Momentum 50 ETF",
-          "type": "ETF",
-          "symbol": "",
-          "ter": "≈0.48% (launched Jun 2025)"
-        },
-        {
-          "name": "SBI Nifty Midcap 150 Momentum 50 ETF",
-          "type": "ETF",
-          "symbol": "",
-          "ter": "≈0.85% (new, small)"
-        }
-      ],
-      "notes": "Momentum funds rebalance twice a year and can fall sharply when trends reverse (−26% in the 2024–25 fall). The index launched in August 2022; earlier history is back-calculated."
+    {
+     "name": "Bandhan Nifty 100 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.12% (one source)"
     }
+   ],
+   "notes": "Nifty 50 funds are cheaper and more liquid and overlap heavily, but they leave out the next 50 large caps."
   },
-  "sources": [
+  "Nifty Midcap 150": {
+   "options": [
     {
-      "title": "Tickertape: Mid cap ETFs",
-      "url": "https://www.tickertape.in/stocks/collections/mid-cap-etfs"
+     "name": "Mirae Asset Nifty Midcap 150 ETF",
+     "type": "ETF",
+     "symbol": "MIDCAPETF",
+     "ter": "≈0.12%"
     },
     {
-      "title": "Index Screener: Nifty Midcap 150 ETFs",
-      "url": "https://indexscreener.in/indices/midcap150/etf"
+     "name": "Kotak Nifty Midcap 150 ETF",
+     "type": "ETF",
+     "symbol": "MID150",
+     "ter": "≈0.12%"
     },
     {
-      "title": "Wright Research: Mid cap index funds",
-      "url": "https://www.wrightresearch.in/mutual-fund/best-mid-cap-index-mutual-funds-in-india-equity-mutual-funds-list/"
+     "name": "ICICI Prudential Nifty Midcap 150 ETF",
+     "type": "ETF",
+     "symbol": "MIDCAPIETF",
+     "ter": "≈0.15–0.18%"
     },
     {
-      "title": "Zerodha Fund House: Nifty 100 ETF",
-      "url": "https://www.zerodhafundhouse.com/etfs/zerodha-nifty-100-etf-ZE100"
+     "name": "Nippon India ETF Nifty Midcap 150",
+     "type": "ETF",
+     "symbol": "MID150BEES",
+     "ter": "≈0.23–0.24%"
     },
     {
-      "title": "Axis MF: Nifty 100 Index Fund",
-      "url": "https://www.axismf.com/mutual-funds/index-funds/axis-nifty-100-index-fund/ni-dg/direct"
+     "name": "Tata Nifty Midcap 150 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.11–0.23%"
     },
     {
-      "title": "Tickertape: Nifty 100 index",
-      "url": "https://www.tickertape.in/indices/nifty-100-index-.NIFTY100?type=marketcap"
-    },
-    {
-      "title": "Index Fund Insights",
-      "url": "https://indexfundinsights.com/"
-    },
-    {
-      "title": "Value Research: HDFC Nifty Smallcap 250 Index Fund",
-      "url": "https://www.valueresearchonline.com/funds/43484/hdfc-nifty-smallcap-250-index-fund-direct-plan/"
-    },
-    {
-      "title": "Value Research: ICICI Pru Nifty Smallcap 250 Index Fund",
-      "url": "https://www.valueresearchonline.com/funds/41789/icici-prudential-nifty-smallcap-250-index-fund-direct-plan/"
-    },
-    {
-      "title": "Value Research: SBI Nifty Smallcap 250 Index Fund",
-      "url": "https://www.valueresearchonline.com/funds/42581/sbi-nifty-smallcap-250-index-fund-direct-plan/"
-    },
-    {
-      "title": "TradingView: HDFCSML250",
-      "url": "https://www.tradingview.com/symbols/NSE-HDFCSML250/analysis"
-    },
-    {
-      "title": "TradingView: GROWWSC250",
-      "url": "https://in.tradingview.com/symbols/NSE-GROWWSC250/analysis"
-    },
-    {
-      "title": "TradingView: MOSMALL250",
-      "url": "https://in.tradingview.com/symbols/NSE-MOSMALL250/analysis"
-    },
-    {
-      "title": "GoldenPi: Gold ETF expense ratios",
-      "url": "https://goldenpi.com/blog/bond-news/gold-etf-expense-ratio-sbi-vs-nippon-vs-hdfc/"
-    },
-    {
-      "title": "Gold ETFs compared on cost and tracking",
-      "url": "https://stablecoininsider.org/best-gold-etf-india/"
-    },
-    {
-      "title": "Motilal Oswal S&P 500 Index Fund SID (May 2026)",
-      "url": "https://www.motilaloswalmf.com/content/dam/motilal-mf/downloads/mf/sid/2026/may/SID%20-%20Motilal%20Oswal%20S%20and%20P%20500%20Index%20Fund.pdf"
-    },
-    {
-      "title": "PrimeInvestor: Curbs on international funds",
-      "url": "https://primeinvestor.in/reports/curbs-on-international-funds/"
-    },
-    {
-      "title": "Motilal Oswal pauses new SIPs in international funds",
-      "url": "https://lakshmishree.com/news/motilal-oswal-amc-halts-new-sip-investments-in-two-international-funds/"
-    },
-    {
-      "title": "Vested: How to buy S&P 500 from India",
-      "url": "https://vested.blog/posts/how-to-buy-sp500-from-india"
-    },
-    {
-      "title": "Paasa: How to invest in the S&P 500 from India",
-      "url": "https://paasa.com/blog/how-to-invest-in-sp-500-from-india"
-    },
-    {
-      "title": "Tickertape: Nifty 500 ETFs",
-      "url": "https://www.tickertape.in/stocks/collections/nifty-500-etfs"
-    },
-    {
-      "title": "Axis MF: Nifty 500 Index Fund",
-      "url": "https://www.axismf.com/mutual-funds/index-funds/axis-nifty-500-index-fund/nf-dg/direct"
-    },
-    {
-      "title": "Value Research: DSP Nifty 10 yr Benchmark G-Sec ETF",
-      "url": "https://www.valueresearchonline.com/funds/46181/dsp-nifty-10-yr-benchmark-g-sec-etf/"
-    },
-    {
-      "title": "Tickertape: SBI Nifty 10 yr Benchmark G-Sec ETF",
-      "url": "https://www.tickertape.in/etfs/sbi-10-year-gilt-etf-SBGT"
-    },
-    {
-      "title": "Anand Rathi: ICICI Pru Nifty 10 yr Benchmark G-Sec ETF",
-      "url": "https://anandrathi.com/mutual-funds/schemes/icici-prudential-nifty-10-yr-benchmark-g-sec-etf"
-    },
-    {
-      "title": "TradingView: GSEC10IETF",
-      "url": "https://www.tradingview.com/symbols/NSE-GSEC10IETF/analysis"
-    },
-    {
-      "title": "Grip Invest: Debt mutual fund tax 2026",
-      "url": "https://www.gripinvest.in/blog/tax-on-debt-mutual-funds"
-    },
-    {
-      "title": "Mutual fund taxation India 2026",
-      "url": "https://www.onepercentclub.io/blog/mutual-fund-taxation-india/"
-    },
-    {
-      "title": "Tata Nifty Midcap 150 Momentum 50 Index Fund",
-      "url": "https://www.tatamutualfund.com/mutual-funds/tata-nifty-midcap-150-momentum-50-index-fund-direct-growth"
-    },
-    {
-      "title": "SBI Nifty Midcap 150 Momentum 50 ETF",
-      "url": "https://anandrathi.com/mutual-funds/schemes/sbi-nifty-midcap-150-momentum-50-etf"
-    },
-    {
-      "title": "TradingView: MOMIDMTM",
-      "url": "https://in.tradingview.com/symbols/NSE-MOMIDMTM/analysis"
-    },
-    {
-      "title": "HDFC NIFTY100 Low Volatility 30 Index Fund",
-      "url": "https://www.indmoney.com/mutual-funds/hdfc-nifty100-low-volatility-30-index-fund-direct-growth-1046166"
-    },
-    {
-      "title": "TradingView: LOWVOLIETF",
-      "url": "https://in.tradingview.com/symbols/NSE-LOWVOLIETF/analysis"
-    },
-    {
-      "title": "SBI Nifty100 Low Volatility 30 Index Fund",
-      "url": "https://rupeezy.in/mutual-funds/sbi-nifty100-low-volatility-30-index-fund-regg"
-    },
-    {
-      "title": "Business Standard: Kotak Nifty 100 Low Volatility 30 Index Fund launch",
-      "url": "https://www.business-standard.com/companies/news/kotak-mutual-fund-launches-nifty-100-low-volatility-30-index-fund-124052101565_1.html"
+     "name": "Motilal Oswal Nifty Midcap 150 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.38%"
     }
-  ]
+   ],
+   "notes": ""
+  },
+  "Nifty Smallcap 250": {
+   "options": [
+    {
+     "name": "HDFC Nifty Smallcap 250 ETF",
+     "type": "ETF",
+     "symbol": "HDFCSML250",
+     "ter": "≈0.20%"
+    },
+    {
+     "name": "Groww Nifty Smallcap 250 ETF",
+     "type": "ETF",
+     "symbol": "GROWWSC250",
+     "ter": "≈0.30%"
+    },
+    {
+     "name": "Motilal Oswal Nifty Smallcap 250 ETF",
+     "type": "ETF",
+     "symbol": "MOSMALL250",
+     "ter": "≈0.40%"
+    },
+    {
+     "name": "HDFC Nifty Smallcap 250 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.24%"
+    },
+    {
+     "name": "ICICI Prudential Nifty Smallcap 250 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.26%"
+    },
+    {
+     "name": "SBI Nifty Smallcap 250 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.34–0.44%"
+    }
+   ],
+   "notes": "Small-cap ETFs can trade thinly. Check daily volume and the bid-ask spread, or use an index fund."
+  },
+  "Gold": {
+   "options": [
+    {
+     "name": "Mirae Asset Gold ETF",
+     "type": "ETF",
+     "symbol": "",
+     "ter": "≈0.35%"
+    },
+    {
+     "name": "Zerodha Gold ETF",
+     "type": "ETF",
+     "symbol": "GOLDCASE",
+     "ter": "≈0.35%"
+    },
+    {
+     "name": "ICICI Prudential Gold ETF",
+     "type": "ETF",
+     "symbol": "GOLDIETF",
+     "ter": "≈0.50%"
+    },
+    {
+     "name": "HDFC Gold ETF",
+     "type": "ETF",
+     "symbol": "HDFCGOLD",
+     "ter": "≈0.59%"
+    },
+    {
+     "name": "Nippon India ETF Gold BeES",
+     "type": "ETF",
+     "symbol": "GOLDBEES",
+     "ter": "≈0.69–0.81%"
+    }
+   ],
+   "notes": "Indian gold ETFs track the domestic gold price, which includes import duty. The backtest uses international gold × USD/INR, so actual ETF returns differ somewhat. Most AMCs also offer a gold fund-of-fund that invests in their ETF, if you prefer not to use a demat account (slightly higher total cost)."
+  },
+  "S&P 500": {
+   "options": [
+    {
+     "name": "Motilal Oswal S&P 500 Index Fund (Direct)",
+     "type": "Fund of funds (INR)",
+     "symbol": "",
+     "ter": "check factsheet",
+     "warning": "Restricted by the industry overseas-investment cap: lump sums limited to ₹2 lakh per PAN per month since Dec 2022, and new SIPs paused since Jan 2025. Check current status with the AMC."
+    },
+    {
+     "name": "Parag Parikh IFSC S&P 500 Fund of Fund (GIFT City)",
+     "type": "GIFT City fund (USD)",
+     "symbol": "",
+     "ter": "check factsheet",
+     "warning": "USD fund in GIFT City. Remittance usually counts toward LRS; confirm the rules and tax treatment."
+    },
+    {
+     "name": "Vanguard S&P 500 ETF (US-listed, via LRS)",
+     "type": "Foreign ETF",
+     "symbol": "VOO",
+     "ter": "0.03%",
+     "warning": "Needs a global broker. LRS limit US$250,000/yr; TCS on remittances above ₹10 lakh/yr; US dividend withholding; foreign assets must be reported in your ITR."
+    },
+    {
+     "name": "iShares Core S&P 500 UCITS ETF (Irish, via LRS)",
+     "type": "Foreign ETF",
+     "symbol": "CSPX",
+     "ter": "0.07%",
+     "warning": "Same LRS rules. Irish domicile means lower US withholding on dividends, which are accumulated inside the fund."
+    }
+   ],
+   "notes": "Mirae Asset S&P 500 Top 50 ETF (NSE) tracks only the 50 largest US companies. It is a different index and not a substitute for the S&P 500 used here."
+  },
+  "Nifty 500": {
+   "options": [
+    {
+     "name": "UTI Nifty 500 ETF",
+     "type": "ETF",
+     "symbol": "",
+     "ter": "≈0.13%"
+    },
+    {
+     "name": "Motilal Oswal Nifty 500 ETF",
+     "type": "ETF",
+     "symbol": "",
+     "ter": "≈0.18–0.39% (sources differ)"
+    },
+    {
+     "name": "Axis Nifty 500 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.10% (Sep 2025 figure)"
+    },
+    {
+     "name": "SBI Nifty 500 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.33%"
+    }
+   ],
+   "notes": ""
+  },
+  "10y G-Sec": {
+   "options": [
+    {
+     "name": "SBI Nifty 10 yr Benchmark G-Sec ETF",
+     "type": "ETF",
+     "symbol": "SBI10YGILT",
+     "ter": "≈0.14–0.15%"
+    },
+    {
+     "name": "ICICI Prudential Nifty 10 yr Benchmark G-Sec ETF",
+     "type": "ETF",
+     "symbol": "GSEC10IETF",
+     "ter": "≈0.14%"
+    },
+    {
+     "name": "DSP Nifty 10 yr Benchmark G-Sec ETF",
+     "type": "ETF",
+     "symbol": "GSEC10ADD",
+     "ter": "≈0.15–0.17% (new, small)"
+    },
+    {
+     "name": "Government bonds directly via RBI Retail Direct",
+     "type": "Direct G-Sec",
+     "symbol": "",
+     "ter": "none",
+     "warning": "No fund costs, but interest is paid out and taxed each year at your slab rate, and selling before maturity depends on secondary-market liquidity."
+    },
+    {
+     "name": "Gilt mutual funds (e.g. SBI Magnum Gilt, ICICI Prudential Gilt)",
+     "type": "Active gilt fund",
+     "symbol": "",
+     "ter": "≈0.4–0.6% (direct)",
+     "warning": "Actively managed: the fund changes duration with its rate view, so returns differ from the 10-year index."
+    }
+   ],
+   "notes": "Debt fund and debt ETF units bought on or after 1 April 2023 are taxed at your income-tax slab rate regardless of holding period; the report defaults bond tax to 30%. ETFs need a demat account and can trade thinly, so check volume."
+  },
+  "Nifty100 Low Volatility 30": {
+   "options": [
+    {
+     "name": "HDFC NIFTY100 Low Volatility 30 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.40%"
+    },
+    {
+     "name": "ICICI Prudential Nifty 100 Low Volatility 30 ETF",
+     "type": "ETF",
+     "symbol": "LOWVOLIETF",
+     "ter": "≈0.42%"
+    },
+    {
+     "name": "SBI Nifty100 Low Volatility 30 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.51–0.88% (sources differ)"
+    },
+    {
+     "name": "Kotak Nifty 100 Low Volatility 30 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    }
+   ],
+   "notes": "Factor index funds cost more than plain index funds (≈0.4% vs ≈0.2%). The index launched in July 2016; earlier history is back-calculated."
+  },
+  "Nifty Midcap150 Momentum 50": {
+   "options": [
+    {
+     "name": "Tata Nifty Midcap 150 Momentum 50 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "≈0.38%"
+    },
+    {
+     "name": "Motilal Oswal Nifty Midcap150 Momentum 50 ETF",
+     "type": "ETF",
+     "symbol": "",
+     "ter": "≈0.48% (launched Jun 2025)"
+    },
+    {
+     "name": "SBI Nifty Midcap 150 Momentum 50 ETF",
+     "type": "ETF",
+     "symbol": "",
+     "ter": "≈0.85% (new, small)"
+    }
+   ],
+   "notes": "Momentum funds rebalance twice a year and can fall sharply when trends reverse (−26% in the 2024–25 fall). The index launched in August 2022; earlier history is back-calculated."
+  },
+  "Nifty LargeMidcap 250": {
+   "options": [
+    {
+     "name": "Zerodha CASE Nifty LargeMidcap 250 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet; tracked the index almost exactly since Dec 2023"
+    },
+    {
+     "name": "Edelweiss Nifty Large Midcap 250 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet; trailed the index by ~0.4%/yr since 2022"
+    },
+    {
+     "name": "ICICI Prudential Nifty LargeMidcap 250 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "HDFC Nifty LargeMidcap 250 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Mirae Asset Nifty LargeMidcap 250 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Edelweiss Nifty LargeMidcap 250 ETF",
+     "type": "ETF",
+     "symbol": "",
+     "ter": "check factsheet; check trading volume"
+    }
+   ],
+   "notes": "Holds Nifty 100 and Nifty Midcap 150 at 50/50, reset every six months. One fund can replace the Nifty 100 + Midcap 150 pair when you want about half the India part in mid caps."
+  }
+ },
+ "sources": [
+  {
+   "title": "Tickertape: Mid cap ETFs",
+   "url": "https://www.tickertape.in/stocks/collections/mid-cap-etfs"
+  },
+  {
+   "title": "Index Screener: Nifty Midcap 150 ETFs",
+   "url": "https://indexscreener.in/indices/midcap150/etf"
+  },
+  {
+   "title": "Wright Research: Mid cap index funds",
+   "url": "https://www.wrightresearch.in/mutual-fund/best-mid-cap-index-mutual-funds-in-india-equity-mutual-funds-list/"
+  },
+  {
+   "title": "Zerodha Fund House: Nifty 100 ETF",
+   "url": "https://www.zerodhafundhouse.com/etfs/zerodha-nifty-100-etf-ZE100"
+  },
+  {
+   "title": "Axis MF: Nifty 100 Index Fund",
+   "url": "https://www.axismf.com/mutual-funds/index-funds/axis-nifty-100-index-fund/ni-dg/direct"
+  },
+  {
+   "title": "Tickertape: Nifty 100 index",
+   "url": "https://www.tickertape.in/indices/nifty-100-index-.NIFTY100?type=marketcap"
+  },
+  {
+   "title": "Index Fund Insights",
+   "url": "https://indexfundinsights.com/"
+  },
+  {
+   "title": "Value Research: HDFC Nifty Smallcap 250 Index Fund",
+   "url": "https://www.valueresearchonline.com/funds/43484/hdfc-nifty-smallcap-250-index-fund-direct-plan/"
+  },
+  {
+   "title": "Value Research: ICICI Pru Nifty Smallcap 250 Index Fund",
+   "url": "https://www.valueresearchonline.com/funds/41789/icici-prudential-nifty-smallcap-250-index-fund-direct-plan/"
+  },
+  {
+   "title": "Value Research: SBI Nifty Smallcap 250 Index Fund",
+   "url": "https://www.valueresearchonline.com/funds/42581/sbi-nifty-smallcap-250-index-fund-direct-plan/"
+  },
+  {
+   "title": "TradingView: HDFCSML250",
+   "url": "https://www.tradingview.com/symbols/NSE-HDFCSML250/analysis"
+  },
+  {
+   "title": "TradingView: GROWWSC250",
+   "url": "https://in.tradingview.com/symbols/NSE-GROWWSC250/analysis"
+  },
+  {
+   "title": "TradingView: MOSMALL250",
+   "url": "https://in.tradingview.com/symbols/NSE-MOSMALL250/analysis"
+  },
+  {
+   "title": "GoldenPi: Gold ETF expense ratios",
+   "url": "https://goldenpi.com/blog/bond-news/gold-etf-expense-ratio-sbi-vs-nippon-vs-hdfc/"
+  },
+  {
+   "title": "Gold ETFs compared on cost and tracking",
+   "url": "https://stablecoininsider.org/best-gold-etf-india/"
+  },
+  {
+   "title": "Motilal Oswal S&P 500 Index Fund SID (May 2026)",
+   "url": "https://www.motilaloswalmf.com/content/dam/motilal-mf/downloads/mf/sid/2026/may/SID%20-%20Motilal%20Oswal%20S%20and%20P%20500%20Index%20Fund.pdf"
+  },
+  {
+   "title": "PrimeInvestor: Curbs on international funds",
+   "url": "https://primeinvestor.in/reports/curbs-on-international-funds/"
+  },
+  {
+   "title": "Motilal Oswal pauses new SIPs in international funds",
+   "url": "https://lakshmishree.com/news/motilal-oswal-amc-halts-new-sip-investments-in-two-international-funds/"
+  },
+  {
+   "title": "Vested: How to buy S&P 500 from India",
+   "url": "https://vested.blog/posts/how-to-buy-sp500-from-india"
+  },
+  {
+   "title": "Paasa: How to invest in the S&P 500 from India",
+   "url": "https://paasa.com/blog/how-to-invest-in-sp-500-from-india"
+  },
+  {
+   "title": "Tickertape: Nifty 500 ETFs",
+   "url": "https://www.tickertape.in/stocks/collections/nifty-500-etfs"
+  },
+  {
+   "title": "Axis MF: Nifty 500 Index Fund",
+   "url": "https://www.axismf.com/mutual-funds/index-funds/axis-nifty-500-index-fund/nf-dg/direct"
+  },
+  {
+   "title": "Value Research: DSP Nifty 10 yr Benchmark G-Sec ETF",
+   "url": "https://www.valueresearchonline.com/funds/46181/dsp-nifty-10-yr-benchmark-g-sec-etf/"
+  },
+  {
+   "title": "Tickertape: SBI Nifty 10 yr Benchmark G-Sec ETF",
+   "url": "https://www.tickertape.in/etfs/sbi-10-year-gilt-etf-SBGT"
+  },
+  {
+   "title": "Anand Rathi: ICICI Pru Nifty 10 yr Benchmark G-Sec ETF",
+   "url": "https://anandrathi.com/mutual-funds/schemes/icici-prudential-nifty-10-yr-benchmark-g-sec-etf"
+  },
+  {
+   "title": "TradingView: GSEC10IETF",
+   "url": "https://www.tradingview.com/symbols/NSE-GSEC10IETF/analysis"
+  },
+  {
+   "title": "Grip Invest: Debt mutual fund tax 2026",
+   "url": "https://www.gripinvest.in/blog/tax-on-debt-mutual-funds"
+  },
+  {
+   "title": "Mutual fund taxation India 2026",
+   "url": "https://www.onepercentclub.io/blog/mutual-fund-taxation-india/"
+  },
+  {
+   "title": "Tata Nifty Midcap 150 Momentum 50 Index Fund",
+   "url": "https://www.tatamutualfund.com/mutual-funds/tata-nifty-midcap-150-momentum-50-index-fund-direct-growth"
+  },
+  {
+   "title": "SBI Nifty Midcap 150 Momentum 50 ETF",
+   "url": "https://anandrathi.com/mutual-funds/schemes/sbi-nifty-midcap-150-momentum-50-etf"
+  },
+  {
+   "title": "TradingView: MOMIDMTM",
+   "url": "https://in.tradingview.com/symbols/NSE-MOMIDMTM/analysis"
+  },
+  {
+   "title": "HDFC NIFTY100 Low Volatility 30 Index Fund",
+   "url": "https://www.indmoney.com/mutual-funds/hdfc-nifty100-low-volatility-30-index-fund-direct-growth-1046166"
+  },
+  {
+   "title": "TradingView: LOWVOLIETF",
+   "url": "https://in.tradingview.com/symbols/NSE-LOWVOLIETF/analysis"
+  },
+  {
+   "title": "SBI Nifty100 Low Volatility 30 Index Fund",
+   "url": "https://rupeezy.in/mutual-funds/sbi-nifty100-low-volatility-30-index-fund-regg"
+  },
+  {
+   "title": "Business Standard: Kotak Nifty 100 Low Volatility 30 Index Fund launch",
+   "url": "https://www.business-standard.com/companies/news/kotak-mutual-fund-launches-nifty-100-low-volatility-30-index-fund-124052101565_1.html"
+  }
+ ]
 }

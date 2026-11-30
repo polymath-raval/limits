@@ -87,6 +87,11 @@ li { margin: 3px 0; }
       <a class="open" href="scenarios/report.html">Open report →</a>
     </div>
     <div class="card">
+      <h3>One India fund or two</h3>
+      <p>Nifty LargeMidcap 250 (one fund, 50% large / 50% mid) vs Nifty 100 + Midcap 150, inside the 45 / 25 / 30 mix, plus how the real index funds track.</p>
+      <a class="open" href="largemid/report.html">Open report →</a>
+    </div>
+    <div class="card">
       <h3>Choosing the weights</h3>
       <p>Six textbook allocation methods (risk parity, minimum variance, max Sharpe…) tested walk-forward on Nifty 100, Midcap 150, gold and the S&amp;P 500, against our main mix.</p>
       <a class="open" href="walkforward/report.html">Open report →</a>
@@ -174,6 +179,7 @@ li { margin: 3px 0; }
       <li><b>Goal probability:</b> ₹25,000 a month for 15 years reached ₹1.5 crore in about 60% of 3,000 simulated futures for the main mix (33% if returns are 3% a year lower), vs 45% for Nifty 500 alone. For an 80% chance, invest about ₹32,000–42,000 a month or stay 20 years. Saving more and staying longer matter far more than fine-tuning the mix.</li>
       <li><b>Lump sum odds:</b> ₹10 lakh in the main mix for 10 years earned a median 15.8% a year after tax in simulation; 12%+ in 76% of futures, 15%+ in 55%, 20%+ in 19%, and lost money in 0.2%. Nifty 500 alone: median 13.6%, 12%+ in 59%, lost money in 4%.</li>
       <li><b>Choosing the weights:</b> tested walk-forward from 2010, risk-based methods (inverse volatility, risk parity, max diversification) matched or beat our 25/35/20/20 mix (14.8–15.4% vs 14.2% a year) with worst falls of −13% to −17% vs −20%. The main mix earned more in most 5-year windows because it leans on mid caps. Forecasting returns didn't help. The weights are a risk dial, not a right answer.</li>
+      <li><b>One India fund or two:</b> Nifty LargeMidcap 250 (50% large, 50% mid) in place of Nifty 100 + Midcap 150 gave the same result for the 45 / 25 / 30 mix (16.08% vs 16.09% a year after tax, worst fall −31% vs −30%). It's simpler, but fixes mid caps at half the India part.</li>
     </ul>
   </section>
 
@@ -187,7 +193,7 @@ li { margin: 3px 0; }
         <li><a href="analysis/summary_global.csv">analysis/summary_global.csv</a>, <a href="analysis/rolling_7y_global.csv">analysis/rolling_7y_global.csv</a></li>
         <li><a href="analysis/bonds_vs_gold.csv">analysis/bonds_vs_gold.csv</a>, <a href="analysis/bonds_mix.csv">analysis/bonds_mix.csv</a>, <a href="analysis/bonds_rolling.csv">analysis/bonds_rolling.csv</a>, <a href="bonds/comparison.csv">bonds/comparison.csv</a> (bonds: tested, not recommended)</li>
         <li><a href="analysis/funds_trailing.csv">analysis/funds_trailing.csv</a>, <a href="analysis/funds_rolling_strategies.csv">funds_rolling_strategies.csv</a>, <a href="analysis/funds_rolling_funds.csv">funds_rolling_funds.csv</a></li>
-        <li><a href="analysis/scenarios.csv">analysis/scenarios.csv</a> (allocation scenarios), <a href="analysis/factors_single.csv">factors_single.csv</a>, <a href="analysis/factors_variants.csv">factors_variants.csv</a> (factor indices), <a href="analysis/refined.csv">refined.csv</a> (refined mix), <a href="analysis/sip_full.csv">sip_full.csv</a>, <a href="analysis/sip_rolling.csv">sip_rolling.csv</a> (SIPs), <a href="analysis/tax_full.csv">tax_full.csv</a>, <a href="analysis/tax_harvest_windows.csv">tax_harvest_windows.csv</a> (tax), <a href="analysis/goal_mixes.csv">goal_mixes.csv</a>, <a href="analysis/goal_horizons.csv">goal_horizons.csv</a> (goal probability), <a href="analysis/lumpsum_odds.csv">lumpsum_odds.csv</a> (lump-sum return odds), <a href="analysis/walkforward.csv">walkforward.csv</a>, <a href="analysis/walkforward_lookback.csv">walkforward_lookback.csv</a>, <a href="analysis/walkforward_weights.csv">walkforward_weights.csv</a> (allocation methods)</li>
+        <li><a href="analysis/scenarios.csv">analysis/scenarios.csv</a> (allocation scenarios), <a href="analysis/factors_single.csv">factors_single.csv</a>, <a href="analysis/factors_variants.csv">factors_variants.csv</a> (factor indices), <a href="analysis/refined.csv">refined.csv</a> (refined mix), <a href="analysis/sip_full.csv">sip_full.csv</a>, <a href="analysis/sip_rolling.csv">sip_rolling.csv</a> (SIPs), <a href="analysis/tax_full.csv">tax_full.csv</a>, <a href="analysis/tax_harvest_windows.csv">tax_harvest_windows.csv</a> (tax), <a href="analysis/goal_mixes.csv">goal_mixes.csv</a>, <a href="analysis/goal_horizons.csv">goal_horizons.csv</a> (goal probability), <a href="analysis/lumpsum_odds.csv">lumpsum_odds.csv</a> (lump-sum return odds), <a href="analysis/walkforward.csv">walkforward.csv</a>, <a href="analysis/walkforward_lookback.csv">walkforward_lookback.csv</a>, <a href="analysis/walkforward_weights.csv">walkforward_weights.csv</a> (allocation methods), <a href="analysis/largemid.csv">largemid.csv</a>, <a href="analysis/largemid_funds.csv">largemid_funds.csv</a> (one India fund or two)</li>
         <li><a href="analysis/summary_windows.csv">analysis/summary_windows.csv</a> (3/5/7-year summary), <a href="analysis/rolling_3y_all.csv">rolling_3y_all.csv</a>, <a href="analysis/rolling_5y_all.csv">rolling_5y_all.csv</a>, <a href="analysis/rolling_7y_all.csv">rolling_7y_all.csv</a></li>
         <li><a href="../data/">data/</a>: index history (niftyindices.com; Yahoo Finance for gold, S&amp;P 500 TR and USD/INR) and <a href="../data/instruments.json">instruments.json</a> (Indian funds per asset)</li>
       </ul>

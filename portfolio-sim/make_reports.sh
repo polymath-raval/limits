@@ -8,6 +8,7 @@ export PYTHONPATH=.
 if [[ "${1:-}" == "--fetch" ]]; then
   python3 -m portfolio_sim.fetch
   python3 -m portfolio_sim.fetch "NIFTY 500"
+  python3 -m portfolio_sim.fetch "NIFTY LargeMidcap 250"
   python3 -m portfolio_sim.fetch --global
   python3 -m portfolio_sim.fetch --gsec
   python3 -m portfolio_sim.fetch --out data/factors "NIFTY200 MOMENTUM 30" "NIFTY MIDCAP150 MOMENTUM 50" \
@@ -58,6 +59,9 @@ python3 analysis/goal.py
 
 echo "== Lump sum return odds (~2 min)"
 python3 analysis/lumpsum_odds.py
+
+echo "== One India fund (LargeMidcap 250) or two"
+python3 analysis/largemid.py
 
 echo "== Allocation methods, walk-forward"
 python3 analysis/walkforward.py

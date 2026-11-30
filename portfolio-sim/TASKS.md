@@ -5,7 +5,8 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Next
 
-- [ ] Decide the final weights (risk dial): 25/35/20/20 (more return, bigger falls) vs ~25/20/25/30 or 20/15/35/30.
+- [ ] Decide the final weights (risk dial): A 25/35/20/20 (more return, bigger falls), B 25/20/25/30 (can be held as
+  LargeMidcap 250 45 / Gold 25 / S&P 30), or C 20/15/35/30.
 - [ ] Make the plain no-small-caps mix (Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 500 20, ±5 year-end) the main
   candidate in the hub and FINDINGS; mark the Refined (factor) mix as tested, not recommended.
 
@@ -24,6 +25,8 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Done
 
+- [x] One India fund or two: Nifty LargeMidcap 250 45 / Gold 25 / S&P 30 = same result as Nifty 100 25 / Midcap 150 20
+  (16.08% vs 16.09%; worst fall −31% vs −30%). Suits choice B. Report: `reports/largemid/report.html`.
 - [x] Allocation methods walk-forward (no small caps): inverse volatility / risk parity / max diversification matched
   or beat 25/35/20/20 out of sample (14.8–15.4% vs 14.2%) with smaller falls (−13 to −17% vs −20%); main mix wins
   most 5-year windows; return forecasts didn't help. Report: `reports/walkforward/report.html`.

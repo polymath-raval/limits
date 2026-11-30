@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Fund or Two</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --x-main: #257de0; --x-one: #f47230; --x-balanced: #f47230; --x-preserve: #00b894; --x-aggressive: #f2a600; --x-n500: #8a8a8a;
+  --band-outer: rgba(37, 125, 224, 0.12); --band-inner: rgba(37, 125, 224, 0.25); --ink: #191919; --target: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --x-main: #338ced; --x-one: #e76624; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+    --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+  --x-main: #338ced; --x-one: #e76624; --x-balanced: #e76624; --x-preserve: #00a888; --x-aggressive: #d28e05; --x-n500: #9c9c9c;
+  --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30); --ink: #efefef; --target: #ff6b6b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12px; color: var(--text-secondary); } .tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .tile .d { font-size: 12px; color: var(--text-secondary); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
+th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
+tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+td.lead, th.lead { border-left: 1px solid var(--grid); }
+tr.bench td { color: var(--text-secondary); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.line-key.dash { border-top-style: dashed; }
+.band-key { display: inline-block; width: 18px; height: 10px; background: var(--band-inner); vertical-align: middle; margin-right: 4px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
+.chart-box { position: relative; height: 330px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+<style>tr.hl td { font-weight: 600; } tr.ref td { color: var(--text-secondary); }</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>India part: one fund (LargeMidcap 250) or two (Nifty 100 + Midcap 150)?</h1>
+  <p class="sub" id="subtitle"></p>
+  <section class="card"><h2>Verdict</h2><ul class="takeaways" id="takeaways"></ul></section>
+  <section class="card">
+    <h2>Results, ₹10 lakh lump sum and ₹25,000 SIP</h2>
+    <p class="note">After tax if sold, ±5 rebalancing each December, real Indian tax, index-fund costs (0.2% a year for Nifty 100 and Midcap 150 funds, 0.3% for LargeMidcap 250). Worst falls on month-end values.</p>
+    <div class="table-wrap"><table id="res"></table></div>
+  </section>
+  <section class="card">
+    <div class="charts">
+      <div><h3>5-year return after tax, by start month</h3><div class="legend" id="rollLegend"></div>
+        <div class="chart-box"><canvas id="roll" aria-label="Rolling 5-year returns of choice B with one fund and with two funds"></canvas></div></div>
+      <div><h3>Does the index really equal 50% Nifty 100 + 50% Midcap 150?</h3><p class="note" id="yearsNote"></p>
+        <div class="table-wrap" style="max-height:330px;overflow-y:auto"><table id="years"></table></div></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Index funds you can buy</h2>
+    <p class="note">Direct plans, return since launch vs the index (from mfapi.in). A gap of −0.3% to −0.4% a year is the fund's cost; tracking error under 0.2% means the fund follows the index closely.</p>
+    <div class="table-wrap"><table id="funds"></table></div>
+  </section>
+  <section class="card"><details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details></section>
+</main>
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => x == null || isNaN(x) ? "—" : (x < 0 ? "−" : x > 0 && d === 2 ? "+" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const R = k => DATA.rows.find(r => r.mix === k);
+const inr = x => x >= 1e7 ? "₹" + (x / 1e7).toFixed(2) + " Cr" : "₹" + (x / 1e5).toFixed(1) + " L";
+function init() {
+  $("subtitle").textContent = `Choice B (India 45 / Gold 25 / S&P 500 30) held with one India fund or two, ${DATA.start.slice(0, 7)} – ${DATA.end.slice(0, 7)}. Nifty LargeMidcap 250 holds Nifty 100 and Midcap 150 at 50/50 by design.`;
+  const two = R("b_two"), one = R("b_one"), a = R("a_two"), n = R("n500");
+  $("takeaways").innerHTML = [
+    `<b>One fund gives the same result as two.</b> Choice B earned ${pct(one.cagr, 2).replace("+", "")} a year after tax with LargeMidcap 250 vs ${pct(two.cagr, 2).replace("+", "")} with Nifty 100 + Midcap 150 (SIP: ${pct(one.sip_xirr, 2).replace("+", "")} vs ${pct(two.sip_xirr, 2).replace("+", "")}). Worst fall ${pct(one.max_dd, 0)} vs ${pct(two.max_dd, 0)}. Across every 5-year window the two never differed by more than ${pct(one.r5_diff_vs_two_maxabs, 1)} a year.`,
+    `<b>The index is exactly what it says:</b> its monthly returns match a 50/50 blend of Nifty 100 and Midcap 150 with correlation ${DATA.corr.toFixed(4)}, and yearly returns within about 3 points (usually under 0.5).`,
+    `<b>Why use one fund:</b> fewer holdings, and the large/mid balance is reset automatically inside the fund, with no tax to you. The ±5 rule then only has to balance India, gold and the S&amp;P 500.`,
+    `<b>What you give up:</b> the mid-cap share is fixed at 50% of the India part. Choice A (25/35, 58% mid) can't be built from it; choice B (25/20, 44% mid) is close enough. Most of its funds trailed the index by 0.3–0.4% a year (Zerodha CASE by about 0), vs about 0.2% for a Nifty 100 fund. The funds are young (launched 2022–2024).`,
+    `For scale: choice A with two funds earned ${pct(a.cagr, 2).replace("+", "")} with a worst fall of ${pct(a.max_dd, 0)}; Nifty 500 alone ${pct(n.cagr, 2).replace("+", "")} and ${pct(n.max_dd, 0)}.`,
+  ].map(x => `<li>${x}</li>`).join("");
+  let h = `<thead><tr class="grp"><th></th><th colspan="3" class="lead">Return after tax</th><th colspan="2" class="lead">Risk</th><th colspan="2" class="lead">5-year windows</th><th colspan="2" class="lead">10-year windows</th></tr><tr><th>Mix</th><th class="lead">Lump sum CAGR</th><th>₹10 L becomes</th><th>SIP XIRR</th><th class="lead">Worst fall</th><th>Worst 12 months</th><th class="lead">Median</th><th>Worst</th><th class="lead">Median</th><th>Worst</th></tr></thead><tbody>`;
+  for (const [k, nm] of Object.entries(DATA.mixes)) { const r = R(k);
+    h += `<tr class="${k === "b_one" ? "hl" : ""} ${k === "n500" || k === "a_two" ? "ref" : ""}"><td>${esc(nm)}</td><td class="lead">${pct(r.cagr, 2).replace("+", "")}</td><td>${inr(r.final)}</td><td>${pct(r.sip_xirr, 2).replace("+", "")}</td><td class="lead">${pct(r.max_dd, 0)}</td><td>${pct(r.worst_12m, 0)}</td><td class="lead">${pct(r.r5_median)}</td><td>${pct(r.r5_worst)}</td><td class="lead">${pct(r.r10_median)}</td><td>${pct(r.r10_worst)}</td></tr>`; }
+  $("res").innerHTML = h + "</tbody>";
+  $("yearsNote").textContent = `Index level, before fund costs. Long-run CAGR: Nifty 100 ${pct(DATA.idx_cagr.L)}, Midcap 150 ${pct(DATA.idx_cagr.M)}, LargeMidcap 250 ${pct(DATA.idx_cagr.LM)}.`;
+  let y = `<thead><tr><th>Year</th><th>Nifty 100</th><th>Midcap 150</th><th>50/50 blend</th><th>LargeMidcap 250</th><th>Gap</th></tr></thead><tbody>`;
+  for (const r of DATA.years) y += `<tr><td>${r.year}</td><td>${pct(r.nifty100)}</td><td>${pct(r.midcap150)}</td><td>${pct(r.blend_5050)}</td><td><b>${pct(r.largemid250)}</b></td><td>${pct(r.gap, 2)}</td></tr>`;
+  $("years").innerHTML = y + "</tbody>";
+  let f = `<thead><tr><th>Fund (Direct, Growth)</th><th>Since</th><th>Fund CAGR</th><th>Index CAGR</th><th>Gap a year</th><th>Tracking error</th></tr></thead><tbody>`;
+  for (const r of DATA.funds) f += `<tr><td>${esc(r.fund)}</td><td>${r.since.slice(0, 7)}</td><td>${pct(r.fund_cagr)}</td><td>${pct(r.index_cagr)}</td><td>${pct(r.gap, 2)}</td><td>${pct(r.tracking_error, 2).replace("+", "")}</td></tr>`;
+  $("funds").innerHTML = f + "</tbody>";
+  $("method").innerHTML = ["Nifty LargeMidcap 250 total return index from niftyindices.com, daily from April 2005. It launched later; earlier values are calculated by NSE from the same rule (Nifty 100 and Midcap 150 at 50% each), which is mechanical, so there's no stock-picking backfill to worry about.",
+    "Same engine as the other reports: month-end prices, ±5 band checked each December, FIFO lots, real Indian capital-gains tax, all sold and taxed at the end.",
+    "Fund costs assumed: 0.3% a year for LargeMidcap 250 funds (most real Direct plans trailed the index by 0.3–0.4%), 0.2% for Nifty 100 and Midcap 150 funds, 0.4% gold, 0.5% S&P 500."].map(x => `<li>${esc(x)}</li>`).join("");
+  draw();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+}
+let chart;
+function draw() {
+  if (!window.Chart) return; chart && chart.destroy();
+  const a = DATA.rolling.b_two["5"], b = DATA.rolling.b_one["5"], s = new Date(DATA.start), txt = css("--text-secondary");
+  const labels = a.map((_, i) => new Date(s.getFullYear(), s.getMonth() + i, 1).toLocaleString("en-GB", { month: "short", year: "numeric" }));
+  $("rollLegend").innerHTML = `<span><span class="line-key" style="border-color:${css("--x-main")}"></span>Two funds</span><span><span class="line-key dash" style="border-color:${css("--x-one")}"></span>One fund (LargeMidcap 250)</span>`;
+  chart = new Chart($("roll"), { type: "line", data: { labels, datasets: [
+    { label: "Two funds", data: a, borderColor: css("--x-main"), borderWidth: 2.2, pointRadius: 0 },
+    { label: "One fund", data: b, borderColor: css("--x-one"), borderDash: [5, 4], borderWidth: 2, pointRadius: 0 } ] },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => `Start ${i[0].label}`, label: c => `${c.dataset.label}: ${pct(c.parsed.y)}` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 7, maxRotation: 0 } }, y: { grid: { color: css("--grid") }, ticks: { color: txt, callback: v => pct(v, 0) } } } } });
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>

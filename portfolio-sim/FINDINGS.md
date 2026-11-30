@@ -13,6 +13,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
+| [`reports/largemid/report.html`](reports/largemid/report.html) | India part as one fund (Nifty LargeMidcap 250) vs two (Nifty 100 + Midcap 150), with the real index funds' tracking |
 | [`reports/walkforward/report.html`](reports/walkforward/report.html) | Allocation methods (equal weight, inverse volatility, risk parity, max diversification, min variance, max Sharpe) tested walk-forward for the 4-asset mix |
 | [`reports/lumpsum/report.html`](reports/lumpsum/report.html) | Lump sum: chance of each yearly return (≥0, 6, 8, 10, 12, 15, 20%) over 3–15 years, per mix, simulated and actual |
 | [`reports/goal/report.html`](reports/goal/report.html) | Goal probability: chance of ₹1.5 crore from a ₹25,000 SIP over 15 years, per mix, from resampled history |
@@ -588,6 +589,25 @@ hindsight, so for scale only):
   commodity and the rupee; S&P 500 funds in India have had inflow caps.
 
 Tables: `reports/analysis/walkforward*.csv` (`analysis/walkforward.py`), report: `reports/walkforward/report.html`.
+
+### One fund for the India part: Nifty LargeMidcap 250
+
+Nifty 100 and Midcap 150 are 0.92 correlated, so together they are one Indian-equity holding; the split only sets the
+mid-cap share. Nifty LargeMidcap 250 holds them at 50/50 by design. Choice B, Apr 2005 – Nov 2026, same rules:
+
+| Mix | CAGR after tax | SIP XIRR | Worst fall | 5-yr worst | 10-yr worst |
+|---|---|---|---|---|---|
+| B two funds: Nifty 100 25 / Midcap 150 20 / Gold 25 / S&P 30 | 16.09% | 14.79% | −30% | 6.3% | 10.7% |
+| **B one fund: LargeMidcap 250 45 / Gold 25 / S&P 30** | **16.08%** | **14.78%** | −31% | 5.9% | 10.7% |
+| A two funds: 25 / 35 / 20 / 20 | 16.42% | 14.89% | −39% | 5.3% | 10.0% |
+
+- **One fund gives the same result as two** (5-year windows never more than 0.9% a year apart). The index tracks a
+  50/50 blend of its parents with 0.9996 correlation.
+- It's simpler and resets large vs mid inside the fund with no tax to you, but fixes mid caps at 50% of India, so it
+  suits choice B, not choice A. Real Direct-plan funds (Edelweiss, Zerodha CASE, ICICI, HDFC, Mirae) trailed the
+  index by 0–0.4% a year.
+
+Tables: `reports/analysis/largemid*.csv` (`analysis/largemid.py`), report: `reports/largemid/report.html`.
 
 ## 12. What the published research says (and it matches)
 
