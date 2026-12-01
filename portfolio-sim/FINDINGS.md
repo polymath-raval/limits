@@ -14,6 +14,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
 | [`reports/mixlab/report.html`](reports/mixlab/report.html) | **Mix Lab:** the four parts, how they move together, and a live four-goal scorecard for any mix and period |
+| [`reports/mixlab-stress/report.html`](reports/mixlab-stress/report.html) | Mix Lab with stress scenarios: no gold rally after 2024, rupee falling half as fast, both |
 | [`reports/rupee/report.html`](reports/rupee/report.html) | Rupee stress test: the mixes if the rupee falls slower, stays flat or strengthens |
 | [`reports/microcap/report.html`](reports/microcap/report.html) | Nifty Microcap 250 alone and as a 5–10% slice of the chosen mix, with the real fund's tracking |
 | [`reports/largemid/report.html`](reports/largemid/report.html) | India part as one fund (Nifty LargeMidcap 250) vs two (Nifty 100 + Midcap 150), with the real index funds' tracking |
@@ -735,6 +736,26 @@ for Nifty 100, 15.7% a year vs 16.1% for Midcap 150. Rebalancing beat the same w
   over 5–12 years), and it roughly doubles the tax bill over 21 years (₹32 L vs ₹23 L on ₹10 lakh), still +1.6 points a
   year ahead after tax.
 - **Not robust across sub-periods** (2/4 in each of 2005–2012, 2013–2019, 2020–2026), as above.
+
+**Stress scenarios** (`reports/mixlab-stress/report.html`): no gold rally after 2024 (gold at its 2006–2024 median,
+12.3% a year, from Jan 2025, keeping its real monthly moves), the rupee falling half as fast (1.8% instead of 3.6% a
+year, whole period), and both. Full period, ±5 each December, return a year after all tax:
+
+| Mix | Actual | No gold rally | Rupee halved | Both |
+|---|---|---|---|---|
+| Equal 25 each | 15.8%, 4/4 | 15.5%, 4/4 | 14.8%, 4/4 | 14.6%, 3/4 (gives up 1.5 pts to Midcap 150) |
+| B two-fund 25/20/25/30 | 15.7%, 4/4 | 15.4%, 4/4 | 14.5%, 3/4 | 14.2%, 3/4 |
+| C 20/15/35/30 | 15.4%, 4/4 | 15.0%, 4/4 | 14.1%, 3/4 | 13.8%, 3/4 |
+| A 25/35/20/20 | 16.0%, 0/4 | 15.8%, 1/4 | 15.3%, 2/4 | 15.1%, 2/4 |
+| Nifty 100 / Midcap 150 alone | 13.6% / 16.1% | same | same | same |
+
+- **The gold rally added only about 0.3 points a year** to these mixes over 21 years; the rupee mattered three times
+  as much (about 1 point a year when its fall is halved).
+- **Worst falls barely change** (−30% to −33% for B and equal weight in every scenario), so the cushion doesn't depend
+  on either.
+- **Under both, B, C and equal weight still beat Nifty 100 by 0.2–1.0 points a year**, but the return goal fails: they give up
+  1.5–2.3 points a year to Midcap 150. The more gold and S&P 500 a mix holds, the more it loses in these scenarios
+  (C most, A least).
 
 ## 14. What the published research says (and it matches)
 

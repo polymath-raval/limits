@@ -60,8 +60,9 @@ tr.pick { cursor: pointer; } tr.pick:hover td { background: color-mix(in srgb, v
 tr.sel td { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)) !important; font-weight: 600; }
 @media (max-width: 700px) {
   .verdict { font-size: 17px; }
-  #periodBtns { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
-  #periodBtns button { flex: 0 0 auto; }
+  #periodBtns, #scenBtns { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+  #periodBtns button, #scenBtns button { flex: 0 0 auto; }
+  #scenDesc { font-size: 11px; }
   .bar .row { gap: 6px 12px; }
 }
 </style>
@@ -73,6 +74,11 @@ tr.sel td { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)) 
   <p class="sub">Does a rebalanced mix of these four do better than holding any one of them? Four tests, below. Pick any stretch of history and any weights; everything is recalculated in your browser with real Indian tax and index-fund costs (₹10 lakh lump sum).</p>
 
   <div class="bar" role="region" aria-label="Period">
+    <div class="row" id="scenRow" hidden>
+      <span class="periodlabel">Scenario</span>
+      <div class="tabs" id="scenBtns" role="group" aria-label="Scenario" style="margin:0"></div>
+    </div>
+    <p class="note" id="scenDesc" hidden style="margin:2px 0 6px"></p>
     <div class="row">
       <div class="periodlabel" id="periodLabel"></div>
       <div class="tabs" id="periodBtns" role="group" aria-label="Quick periods" style="margin:0"></div>
@@ -84,6 +90,12 @@ tr.sel td { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)) 
       </div>
     </div>
   </div>
+
+  <section class="card" id="scenCard" hidden>
+    <h2>The four scenarios side by side</h2>
+    <p class="note" id="scenCmpNote"></p>
+    <div class="table-wrap"><table id="scenCmp"></table></div>
+  </section>
 
   <section class="card">
     <h2>The four goals and how each is judged</h2>
@@ -191,13 +203,15 @@ const MIN_SPAN = 60;                                   // months
 
 // ---------------------------------------------------------------- engine helpers
 const cache = new Map();
+let SCEN = DATA.scenarios ? DATA.scenario : "actual";
+function useScenario(k) { SCEN = k; DATA.prices = DATA.scenarios[k].prices; DATA.fx = DATA.scenarios[k].fx; computeMret(); }
 function runRange(assets, w, i0, i1, rule) {
   const px = []; for (let i = i0; i <= i1; i++) px.push(assets.map(a => DATA.prices[a][i]));
   const opts = { initial: DATA.lump, ...(assets.length > 1 ? DATA.rules[rule][1] : {}) };
   return E.simulate(DATES.slice(i0, i1 + 1), px, w, assets.map(a => DATA.classes[a]), opts);
 }
 function part(a, i0, i1) {
-  const k = `${a}:${i0}:${i1}`;
+  const k = `${SCEN}:${a}:${i0}:${i1}`;
   if (!cache.has(k)) { const r = runRange([a], [1], i0, i1, "never"); cache.set(k, { r, s: E.stats(r.navs, r.xirr) }); }
   return cache.get(k);
 }
@@ -401,7 +415,9 @@ function renderRolling() {
 }
 
 // ---------------------------------------------------------------- section 2: correlation
-const MRET = Object.fromEntries(ALL.map(a => [a, DATA.prices[a].map((p, i) => i ? p / DATA.prices[a][i - 1] - 1 : NaN)]));
+let MRET = {};
+function computeMret() { MRET = Object.fromEntries(ALL.map(a => [a, DATA.prices[a].map((p, i) => i ? p / DATA.prices[a][i - 1] - 1 : NaN)])); }
+computeMret();
 function renderCorr() {
   const { i0, i1 } = state, r = a => MRET[a].slice(i0 + 1, i1 + 1);
   let h = `<thead><tr><th></th>${ALL.map(a => `<th>${esc(DATA.names[a])}</th>`).join("")}</tr></thead><tbody>`;
@@ -467,7 +483,7 @@ function evaluate(i0 = state.i0, i1 = state.i1, w = weights(), rule = state.rule
 const HORIZONS = [3, 5, 7, 10, 12], FD = 0.06;
 let rollKey = "", rollData = {};
 function rollingAll() {
-  const key = [state.i0, state.i1, state.w.join(","), state.rule].join("|");
+  const key = [SCEN, state.i0, state.i1, state.w.join(","), state.rule].join("|");
   if (key === rollKey) return rollData;
   const w = weights(); rollData = {};
   for (const y of HORIZONS) {
@@ -510,7 +526,7 @@ function renderRollCmp() {
 // ---------------------------------------------------------------- robustness across sub-periods
 let robKey = "", robRows = [];
 function robustness() {
-  const key = [state.w.join(","), state.rule].join("|");
+  const key = [SCEN, state.w.join(","), state.rule].join("|");
   if (key === robKey) return robRows;
   robRows = Object.entries(DATA.periods).map(([k, [n, s, e]]) => { const [i0, i1] = periodIdx(s, e); const R = evaluate(i0, i1);
     return { k, n, i0, i1, R, passes: [R.pass1, R.pass2, R.pass3, R.pass4] }; });
@@ -708,16 +724,48 @@ function makeBar(canvas, spec, big = false) {
       meta.data.forEach((bar, i) => { const v = spec.values[i], x = v >= 0 ? bar.x + 6 : bar.x - 6; ctx.textAlign = v >= 0 ? "left" : "right"; ctx.fillText(spec.fmt(v), x, bar.y); }); ctx.restore(); } }] });
 }
 
+// ---------------------------------------------------------------- scenarios (stress version only)
+let scenKey = "", scenRows = [];
+function renderScenCmp() {
+  if (!DATA.scenarios) return;
+  const key = [state.i0, state.i1, state.w.join(","), state.rule].join("|"), cur = SCEN;
+  if (key !== scenKey) {
+    scenRows = Object.keys(DATA.scenarios).map(k => { useScenario(k); const R = evaluate(); return { k, R }; });
+    useScenario(cur); scenKey = key;
+  }
+  const ok = b => b ? '<td class="win">✓</td>' : '<td class="lose">✗</td>';
+  $("scenCmpNote").textContent = `The selected mix (${weights().map((x, i) => `${DATA.names[A[i]]} ${Math.round(x * 100)}%`).join(" · ")}, ${DATA.rules[state.rule][0].toLowerCase()}), ${MON(state.i0)} – ${MON(state.i1)}, under each scenario. Return a year after all tax. Click a scenario name to switch the whole page to it.`;
+  let h = `<thead><tr class="grp"><th></th><th colspan="4" class="lead">The mix</th><th colspan="4" class="lead">Return a year of each part</th><th colspan="5" class="lead">Goals</th></tr>
+    <tr><th>Scenario</th><th class="lead">Return</th><th>Worst fall</th><th>Return ÷ volatility</th><th>vs Nifty 100</th>${A.map((a, i) => `<th class="${i ? "" : "lead"}">${esc(DATA.names[a])}</th>`).join("")}<th class="lead">1</th><th>2</th><th>3</th><th>4</th><th>Verdict</th></tr></thead><tbody>`;
+  for (const { k, R } of scenRows) {
+    const n = [R.pass1, R.pass2, R.pass3, R.pass4].filter(Boolean).length;
+    h += `<tr class="${k === SCEN ? "hl" : ""}"><td><button type="button" class="lg" data-scen="${k}" style="padding:0">${esc(DATA.scenarios[k].name)}</button></td><td class="lead">${pct(R.mix.ret)}</td><td>${pct(R.mix.maxDd, 0)}</td><td>${num(R.mix.perVol)}</td>
+      <td class="${R.mix.ret >= R.P.L.ret ? "win" : "lose"}">${pts(R.mix.ret - R.P.L.ret)}</td>${A.map((a, i) => `<td class="${i ? "" : "lead"}">${pct(R.P[a].ret)}</td>`).join("")}
+      ${[R.pass1, R.pass2, R.pass3, R.pass4].map((b, i) => i ? ok(b) : ok(b).replace("<td", '<td style="border-left:1px solid var(--grid)"')).join("")}
+      <td class="${n === 4 ? "win" : n === 3 ? "" : "lose"}">${n === 4 ? "Approved" : n === 3 ? "With caveats" : "Rejected"} (${n}/4)</td></tr>`;
+  }
+  $("scenCmp").innerHTML = h + "</tbody>";
+  $("scenCmp").querySelectorAll("[data-scen]").forEach(b => b.onclick = () => setScenario(b.dataset.scen));
+}
+function renderScenBtns() {
+  if (!DATA.scenarios) return;
+  $("scenRow").hidden = $("scenDesc").hidden = $("scenCard").hidden = false;
+  $("scenBtns").innerHTML = Object.entries(DATA.scenarios).map(([k, v]) => `<button type="button" aria-pressed="${k === SCEN}" data-k="${k}">${esc(v.name)}</button>`).join("");
+  $("scenBtns").querySelectorAll("button").forEach(b => b.onclick = () => setScenario(b.dataset.k));
+  $("scenDesc").textContent = DATA.scenarios[SCEN].desc;
+}
+function setScenario(k) { useScenario(k); renderScenBtns(); renderData(); }
+
 // ---------------------------------------------------------------- controls
 function renderControls() {
   $("presetBtns").innerHTML = Object.entries(DATA.presets).map(([k, [n, w]]) => `<button type="button" aria-pressed="${state.preset === k}" data-k="${k}">${esc(n)} · ${w.join("/")}</button>`).join("")
     + `<button type="button" aria-pressed="${state.preset === "custom"}" disabled>Custom</button>`;
-  $("presetBtns").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { state.preset = b.dataset.k; state.w = [...DATA.presets[b.dataset.k][1]]; renderControls(); renderScore(); drawTools(); });
+  $("presetBtns").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { state.preset = b.dataset.k; state.w = [...DATA.presets[b.dataset.k][1]]; renderControls(); renderScore(); renderScenCmp(); drawTools(); });
   $("weights").innerHTML = A.map((a, i) => `<label><span><span class="sw" style="background:${COL(a)}"></span>${esc(DATA.names[a])}</span><b id="wv${i}">${state.w[i]}%</b><input type="range" min="0" max="70" step="5" value="${state.w[i]}" data-i="${i}" aria-label="${esc(DATA.names[a])} weight"></label>`).join("");
-  $("weights").querySelectorAll("input").forEach(inp => inp.oninput = () => { state.w[+inp.dataset.i] = +inp.value; state.preset = "custom"; $("wv" + inp.dataset.i).textContent = inp.value + "%"; updateTotal(); schedule(renderScore);
+  $("weights").querySelectorAll("input").forEach(inp => inp.oninput = () => { state.w[+inp.dataset.i] = +inp.value; state.preset = "custom"; $("wv" + inp.dataset.i).textContent = inp.value + "%"; updateTotal(); schedule(() => { renderScore(); renderScenCmp(); });
     $("presetBtns").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.textContent === "Custom")); });
   $("ruleSel").innerHTML = Object.entries(DATA.rules).map(([k, [n]]) => `<option value="${k}" ${k === state.rule ? "selected" : ""}>${esc(n)}</option>`).join("");
-  $("ruleSel").onchange = e => { state.rule = e.target.value; renderScore(); };
+  $("ruleSel").onchange = e => { state.rule = e.target.value; renderScore(); renderScenCmp(); };
   updateTotal();
 }
 function updateTotal() {
@@ -744,7 +792,7 @@ function onRange(which) {
   if (e - s < MIN_SPAN) { if (which === "s") s = Math.max(0, e - MIN_SPAN); else e = Math.min(DATES.length - 1, s + MIN_SPAN); if (e - s < MIN_SPAN) { s = 0; e = Math.max(e, MIN_SPAN); } }
   state.i0 = s; state.i1 = e; renderPeriod(); schedule(renderData);
 }
-function renderData() { renderParts(); renderCorr(); renderScore(); drawTools(); }
+function renderData() { renderParts(); renderCorr(); renderScore(); renderScenCmp(); drawTools(); }
 function renderAll() { renderPeriod(); renderData(); }
 
 function init() {
@@ -766,6 +814,11 @@ function init() {
   $("mixMetric").innerHTML = Object.entries(MIX_METRICS).map(([k, [n]]) => `<option value="${k}">${esc(n)}</option>`).join("");
   $("mixMetric").onchange = e => { state.mixMetric = e.target.value; renderMixMetric(state.lastSeries); drawTools(); };
   setupChartChrome();
+  if (DATA.scenarios) {
+    useScenario(SCEN); renderScenBtns();
+    document.title = DATA.title; document.querySelector("h1").textContent = DATA.title;
+    document.querySelector(".sub").textContent = "The same page as Mix Lab, but you can switch the history: actual, without the gold rally after 2024, with the rupee falling half as fast, or both. Everything is recalculated in your browser with real Indian tax and index-fund costs (₹10 lakh lump sum).";
+  }
   renderControls(); renderAll();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderData);
 }

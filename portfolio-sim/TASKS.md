@@ -21,6 +21,8 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Done
 
+- [x] Mix Lab stress version (`reports/mixlab-stress/report.html`): no gold rally after 2024, rupee depreciation
+  halved, both. Equal weight 15.8% → 15.5% / 14.8% / 14.6% (4/4, 4/4, 4/4, 3/4); worst fall ~−32% throughout.
 - [x] Mix Lab (`mixlab/`, `reports/mixlab/report.html`): four-goal scorecard for Nifty 100 / Midcap 150 / Gold / S&P 500,
   period slider, events on charts, browser engine checked against Python. Full history: B two-fund approved 4/4,
   A rejected 0/4; no fixed mix beats every part in 7-year sub-periods. Added rolling 3/5/7/10/12-year comparison,

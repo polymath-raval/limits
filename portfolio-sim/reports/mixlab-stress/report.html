@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mix Lab</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>/* Shared stylesheet for the analysis reports (inlined into each report by portfolio_sim.study.render). */
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c-ref: #8a8a8a;
+  --ink: #191919; --good: #0a7d24; --bad: #c62828;
+  --band-outer: rgba(37, 125, 224, 0.12); --band-inner: rgba(37, 125, 224, 0.25);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c-ref: #9c9c9c;
+    --ink: #efefef; --good: #3ecf5c; --bad: #ff6b6b;
+    --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c-ref: #9c9c9c;
+  --ink: #efefef; --good: #3ecf5c; --bad: #ff6b6b;
+  --band-outer: rgba(51, 140, 237, 0.14); --band-inner: rgba(51, 140, 237, 0.30);
+}
+/* Fixed colour per mix and per asset, the same in every report. */
+:root {
+  --mix-b: var(--c1); --mix-a: var(--c7); --mix-c: var(--c5); --mix-balanced: var(--c2); --mix-preserve: var(--c3);
+  --mix-aggressive: var(--c4); --mix-lm: var(--c6); --mix-n500: var(--c-ref);
+  --a-L: var(--c1); --a-M: var(--c2); --a-LM: var(--c6); --a-G: var(--c4); --a-U: var(--c3); --a-S: var(--c5); --a-MC: var(--c7);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 0 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; } .back a { color: inherit; }
+.sub { color: var(--text-secondary); margin: 0 0 14px; max-width: 85ch; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 4px 0 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+.takeaways { margin: 0; padding-left: 18px; } .takeaways li { margin: 5px 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12px; color: var(--text-secondary); } .tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .tile .d { font-size: 12px; color: var(--text-secondary); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+th, td { text-align: right; padding: 5px 7px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); }
+th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; white-space: normal; min-width: 54px; }
+th .kind { display: block; font-size: 10.5px; font-weight: 400; white-space: nowrap; }
+tr.grp th { text-align: center; color: var(--text-primary); font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+td.lead, th.lead { border-left: 1px solid var(--grid); }
+tr.bench td { color: var(--text-secondary); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.line-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.line-key.dash { border-top-style: dashed; }
+.band-key { display: inline-block; width: 18px; height: 10px; background: var(--band-inner); vertical-align: middle; margin-right: 4px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; } .charts > div { min-width: 0; }
+.chart-box { position: relative; height: 330px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+.ctrl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 4px 0 10px; font-size: 13px; color: var(--text-secondary); }
+.ctrl select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); max-width: 100%; }
+.ctrl label { display: flex; gap: 6px; align-items: center; min-width: 0; }
+tr.hl td { font-weight: 600; } tr.ref td { color: var(--text-secondary); }
+.mixbar { display: inline-flex; width: 120px; height: 10px; border-radius: 3px; overflow: hidden; vertical-align: middle; }
+.mixbar span { display: block; height: 100%; flex: 0 0 auto; }
+th button.sort { all: unset; cursor: pointer; display: inline; } th button.sort:focus-visible { outline: 2px solid var(--accent); }
+th .arrow::after { content: ""; } th[aria-sort="descending"] .arrow::after { content: " ↓"; } th[aria-sort="ascending"] .arrow::after { content: " ↑"; }
+</style>
+<style>
+:root { --mix: var(--text-primary); --bh: var(--c7); --pass: var(--good); --fail: var(--bad); --warn: var(--c4); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 8px; margin: 0 0 12px; border-bottom: 1px solid var(--border); }
+.bar .row { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.range { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; font-size: 13px; color: var(--text-secondary); flex: 1 1 360px; min-width: 0; }
+.range input[type=range] { width: 100%; accent-color: var(--accent); }
+.range b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.periodlabel { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+details.sec { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; margin: 0 0 16px; }
+details.sec > summary { list-style: none; cursor: pointer; padding: 14px 16px; font-size: 17px; font-weight: 600; color: var(--text-primary); display: flex; justify-content: space-between; gap: 12px; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::after { content: "Show"; font-size: 12px; font-weight: 400; color: var(--accent); align-self: center; }
+details.sec[open] > summary::after { content: "Hide"; }
+details.sec > summary .hint { font-size: 12px; font-weight: 400; color: var(--text-secondary); margin-left: 8px; }
+details.sec > .body { padding: 0 16px 16px; }
+.sub-h { font-size: 15px; margin: 18px 0 4px; }
+.chip { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; color: #fff; vertical-align: 2px; }
+.chip.pass { background: var(--pass); } .chip.fail { background: var(--fail); } .chip.part { background: var(--warn); color: #191919; }
+.verdict { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
+.goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.goal { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.goal h3 { margin: 0 0 6px; font-size: 15px; } .goal ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; } .goal li { margin: 2px 0; }
+.ok { color: var(--pass); } .no { color: var(--fail); }
+.weights { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 18px; margin: 8px 0; }
+.weights label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 13px; align-items: center; }
+.weights input[type=range] { grid-column: 1 / -1; width: 100%; }
+.weights b { font-variant-numeric: tabular-nums; }
+.total { font-size: 13px; color: var(--text-secondary); }
+.total.off { color: var(--fail); }
+ol.events { columns: 2 280px; font-size: 12px; color: var(--text-secondary); margin: 6px 0 0; padding-left: 20px; }
+td .kind { display: block; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+td.win { color: var(--pass); font-weight: 600; } td.lose { color: var(--fail); }
+.flaws { border: 1px solid var(--border); border-left: 4px solid var(--warn); border-radius: 8px; padding: 10px 14px; margin: 8px 0 14px; }
+.flaws h3 { margin: 0 0 6px; font-size: 15px; } .flaws ul { margin: 0; padding-left: 0; list-style: none; } .flaws li { margin: 6px 0; font-size: 13px; padding-left: 0; }
+.sev { display: inline-block; min-width: 64px; text-align: center; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-right: 6px; color: #fff; }
+.sev.major { background: var(--fail); } .sev.minor { background: var(--warn); color: #191919; } .sev.note { background: var(--c-ref); }
+th.mixcol, td.mixcol { background: color-mix(in srgb, var(--accent) 8%, var(--surface-1)); }
+.tools { display: flex; justify-content: flex-end; gap: 6px; margin: 2px 0 4px; }
+.tools button, .zhead button { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.tools button:hover, .zhead button:hover { border-color: var(--accent); }
+.legend .lg { font: inherit; font-size: 12px; color: var(--text-secondary); background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; cursor: pointer; display: inline-flex; align-items: center; }
+.legend .lg:hover { border-color: var(--border); color: var(--text-primary); }
+.legend .lg[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+.legend .lg.all { color: var(--accent); }
+.lg-hint { font-size: 11px; color: var(--text-secondary); opacity: .8; align-self: center; }
+.chart-box canvas { cursor: crosshair; }
+dialog#zoomDlg { width: min(1500px, 96vw); height: 92vh; max-width: none; max-height: none; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-1); color: var(--text-primary); padding: 14px 16px; }
+dialog#zoomDlg::backdrop { background: rgba(0, 0, 0, .6); }
+.zhead { display: flex; gap: 10px; align-items: center; } .zhead h2 { flex: 1; margin: 0; font-size: 17px; }
+.zbox { position: relative; height: calc(92vh - 130px); }
+tr.pick { cursor: pointer; } tr.pick:hover td { background: color-mix(in srgb, var(--accent) 7%, var(--surface-1)); }
+tr.sel td { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)) !important; font-weight: 600; }
+@media (max-width: 700px) {
+  .verdict { font-size: 17px; }
+  #periodBtns, #scenBtns { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+  #periodBtns button, #scenBtns button { flex: 0 0 auto; }
+  #scenDesc { font-size: 11px; }
+  .bar .row { gap: 6px 12px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← All reports</a></p>
+  <h1>Mix Lab: Nifty 100 · Midcap 150 · Gold · S&amp;P 500</h1>
+  <p class="sub">Does a rebalanced mix of these four do better than holding any one of them? Four tests, below. Pick any stretch of history and any weights; everything is recalculated in your browser with real Indian tax and index-fund costs (₹10 lakh lump sum).</p>
+
+  <div class="bar" role="region" aria-label="Period">
+    <div class="row" id="scenRow" hidden>
+      <span class="periodlabel">Scenario</span>
+      <div class="tabs" id="scenBtns" role="group" aria-label="Scenario" style="margin:0"></div>
+    </div>
+    <p class="note" id="scenDesc" hidden style="margin:2px 0 6px"></p>
+    <div class="row">
+      <div class="periodlabel" id="periodLabel"></div>
+      <div class="tabs" id="periodBtns" role="group" aria-label="Quick periods" style="margin:0"></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div class="range">
+        <span>From</span><input type="range" id="startR" aria-label="Start month">
+        <span>To</span><input type="range" id="endR" aria-label="End month">
+      </div>
+    </div>
+  </div>
+
+  <section class="card" id="scenCard" hidden>
+    <h2>The four scenarios side by side</h2>
+    <p class="note" id="scenCmpNote"></p>
+    <div class="table-wrap"><table id="scenCmp"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>The four goals and how each is judged</h2>
+    <ol class="takeaways" id="goalRules"></ol>
+  </section>
+
+  <details class="sec" open id="sec1"><summary><span>1 · The four parts on their own<span class="hint">returns, risk, rolling returns, history</span></span></summary><div class="body">
+    <p class="note">₹10 lakh in one index fund, held for the selected period, sold at the end. Return = XIRR after tax and fund costs.</p>
+    <div class="table-wrap"><table id="partsTable"></table></div>
+    <h3 class="sub-h">Growth of ₹10 lakh (log scale), with market events</h3>
+    <div class="legend" id="growthLegend"></div>
+    <div class="chart-box" style="height:360px"><canvas id="growth" aria-label="Growth of 10 lakh in each part"></canvas></div>
+    <ol class="events" id="eventList"></ol>
+    <div class="charts" style="margin-top:12px">
+      <div><h3 class="sub-h">Falls from the previous peak</h3><div class="chart-box"><canvas id="dd" aria-label="Drawdowns of each part"></canvas></div></div>
+      <div><h3 class="sub-h">Rolling returns <span class="note" id="rollNote"></span></h3>
+        <div class="tabs" id="rollBtns" role="group" aria-label="Rolling window"></div>
+        <div class="chart-box"><canvas id="roll" aria-label="Rolling returns of each part"></canvas></div></div>
+    </div>
+    <details style="margin-top:12px"><summary>Calendar-year returns</summary><div class="table-wrap" style="margin-top:8px"><table id="years"></table></div></details>
+  </div></details>
+
+  <details class="sec" open id="sec2"><summary><span>2 · How they move together<span class="hint">correlation, and what happened in the worst months</span></span></summary><div class="body">
+    <div class="charts">
+      <div><h3 class="sub-h">Correlation of monthly returns</h3><p class="note">1 = move together, 0 = unrelated, below 0 = tend to move opposite. Low numbers are what make a mix smoother.</p><div class="table-wrap"><table id="corr"></table></div>
+        <p class="note" id="corrNote"></p></div>
+      <div><h3 class="sub-h">Correlation with Nifty 100 over time (3-year rolling)</h3><div class="legend" id="rcLegend"></div><div class="chart-box" style="height:280px"><canvas id="rcorr" aria-label="Rolling correlation with Nifty 100"></canvas></div></div>
+    </div>
+    <h3 class="sub-h">Nifty 100's worst months: what the others did</h3>
+    <p class="note" id="crashNote"></p>
+    <div class="table-wrap"><table id="crash"></table></div>
+  </div></details>
+
+  <section class="card" id="mixCard">
+    <h2>3 · The mix</h2>
+    <div class="tabs" id="presetBtns" role="group" aria-label="Preset mixes"></div>
+    <div class="weights" id="weights"></div>
+    <div class="ctrl"><span class="total" id="total"></span><label>Rebalancing <select id="ruleSel"></select></label></div>
+  </section>
+
+  <section class="card" id="scoreCard">
+    <h2>4 · Scorecard</h2>
+    <p class="verdict" id="verdict"></p>
+    <p class="note" id="verdictNote"></p>
+    <div class="flaws" id="flaws" aria-live="polite"></div>
+    <div class="goals" id="goals"></div>
+    <h3 class="sub-h">Everything side by side</h3>
+    <p class="note">Click any row to chart that measure for every holding.</p>
+    <div class="table-wrap"><table id="cmp"></table></div>
+    <div style="margin-top:10px"><h3 class="sub-h" id="barTitle"></h3><div class="chart-box" style="height:300px"><canvas id="metricBar" aria-label="Selected measure for every holding"></canvas></div></div>
+    <div class="charts" style="margin-top:12px">
+      <div><h3 class="sub-h" id="mixMetricTitle">The mix vs its parts</h3>
+        <div class="ctrl" style="margin:2px 0 4px"><label>Show <select id="mixMetric" aria-label="Metric to chart"></select></label></div>
+        <div class="legend" id="mixLegend"></div><div class="chart-box" style="height:340px"><canvas id="mixGrowth" aria-label="The mix against its parts, selected metric"></canvas></div><p class="note" id="mixMetricNote"></p></div>
+      <div><h3 class="sub-h">Falls from the previous peak: the mix vs its parts</h3><div class="legend" id="mixDdLegend"></div><div class="chart-box" style="height:340px"><canvas id="mixDd" aria-label="Mix drawdown against its parts"></canvas></div></div>
+    </div>
+    <h3 class="sub-h">Rolling windows: how often the mix wins</h3>
+    <p class="note" id="winNote"></p>
+    <div class="table-wrap"><table id="wins"></table></div>
+
+    <h3 class="sub-h">Rolling returns: the mix vs its parts, 3 to 12 years</h3>
+    <p class="note">Every month-end start in the selected period with a fresh ₹10 lakh, held for the chosen number of years and sold; return a year after all tax. A good mix should not just win on average: look at the worst windows and how often it trails each part.</p>
+    <div class="tabs" id="rcBtns" role="group" aria-label="Holding period"></div>
+    <div class="legend" id="rcmpLegend"></div>
+    <div class="chart-box" style="height:340px"><canvas id="rcmp" aria-label="Rolling returns of the mix and its parts"></canvas></div>
+    <div class="table-wrap" style="margin-top:10px"><table id="rcmpTable"></table></div>
+    <h3 class="sub-h">All holding periods at a glance</h3>
+    <div class="table-wrap"><table id="rcmpAll"></table></div>
+
+    <h3 class="sub-h">Robustness: the same mix judged in other periods</h3>
+    <p class="note">A mix chosen by looking at the full history can look better than it is. Here the same weights and rule are judged on each stretch of history separately.</p>
+    <div class="table-wrap"><table id="robust"></table></div>
+  </section>
+
+  <dialog id="zoomDlg" aria-labelledby="zoomTitle">
+    <div class="zhead"><h2 id="zoomTitle"></h2><button type="button" id="zoomScale" hidden></button><button type="button" id="zoomClose">✕ Close</button></div>
+    <div class="legend" id="zoomLegend"></div>
+    <div class="zbox"><canvas id="zoomCanvas" aria-label="Chart, full screen"></canvas></div>
+    <p class="note" style="margin:6px 0 0">Hover for values; click names to hide or show lines; Esc closes.</p>
+  </dialog>
+
+  <section class="card"><details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details></section>
+</main>
+
+<script>
+/* Mix Lab engine: a line-by-line port of portfolio_sim/flows.py (simulate_flows) for lump sums, plus the metrics
+ * the scorecard needs. Runs in the browser (inlined into the report) and in Node (parity check against Python).
+ *
+ * Monthly rows (month-end). Lump sum on the first row at target weights. Rebalancing: on December rows, if any
+ * asset is more than `band` from target (or always, with calendar "annual"), sell/buy back to target. Tax: FIFO lots,
+ * current Indian rules (equity 20% short / 12.5% long above a ₹1.25 lakh yearly exemption; gold and international
+ * at the slab rate short-term, 12.5% long-term), settled each March and paid from the investor's pocket; the last
+ * row sells everything. Returns are XIRR on every cash flow (investment, yearly tax bills, final after-tax value).
+ */
+const MixEngine = (() => {
+  const HOLD_DAYS = { eq: 365, gold: 365, intl: 730 };
+  const TAX = { stEq: 0.20, lt: 0.125, slab: 0.30, exemption: 125000 };
+  const DAY = 86400000;
+  const days = (a, b) => Math.round((b - a) / DAY);
+  const fyOf = d => (d.getUTCMonth() >= 3 ? d.getUTCFullYear() + 1 : d.getUTCFullYear());
+
+  function emptyGains() { return { eq_st: 0, eq_lt: 0, slab_st: 0, oth_lt: 0 }; }
+
+  function settle(r) {
+    const st = { eq_st: [r.eq_st, TAX.stEq], slab_st: [r.slab_st, TAX.slab] };
+    let stLoss = -Object.values(st).reduce((s, [g]) => s + Math.min(0, g), 0);
+    const stPos = { eq_st: Math.max(0, r.eq_st), slab_st: Math.max(0, r.slab_st) };
+    for (const k of Object.keys(stPos).sort((a, b) => st[b][1] - st[a][1])) {          // higher rate first
+      const use = Math.min(stPos[k], stLoss); stPos[k] -= use; stLoss -= use;
+    }
+    let ltLoss = -(Math.min(0, r.eq_lt) + Math.min(0, r.oth_lt));
+    const ltPos = { eq_lt: Math.max(0, r.eq_lt), oth_lt: Math.max(0, r.oth_lt) };
+    for (const k of ["oth_lt", "eq_lt"]) { const use = Math.min(ltPos[k], ltLoss); ltPos[k] -= use; ltLoss -= use; }
+    for (const k of ["oth_lt", "eq_lt"]) { const use = Math.min(ltPos[k], stLoss); ltPos[k] -= use; stLoss -= use; }
+    return stPos.eq_st * TAX.stEq + stPos.slab_st * TAX.slab + Math.max(0, ltPos.eq_lt - TAX.exemption) * TAX.lt + ltPos.oth_lt * TAX.lt;
+  }
+
+  /** dates: array of Date (month-ends); px: array of rows, each an array of prices in asset order;
+   *  weights: fractions summing to 1; classes: "eq" | "gold" | "intl" per asset;
+   *  opts: { initial, band (fraction or null), calendar ("annual" or null) } */
+  function simulate(dates, px, weights, classes, opts) {
+    const n = weights.length, T = dates.length, initial = opts.initial ?? 1e6;
+    const band = opts.band ?? null, calendar = opts.calendar ?? null;
+    const lots = Array.from({ length: n }, () => []);          // [buyDate, units, cost]
+    let realised = emptyGains();
+    const lifetime = emptyGains();
+    const book = r => { for (const k in r) lifetime[k] += r[k]; return settle(r); };
+    const flows = [], values = [], navs = [], taxByFy = {};
+    let invested = 0, trades = 0, nav = 1, unitsTotal = 0;
+    const units = i => lots[i].reduce((s, l) => s + l[1], 0);
+    const buy = (i, d, amount, price) => { if (amount > 1e-9) lots[i].push([d, amount / price, price]); };
+    const sell = (i, d, amount, price) => {
+      let need = amount / price; const cls = classes[i];
+      while (need > 1e-12 && lots[i].length) {
+        const lot = lots[i][0], take = Math.min(need, lot[1]), gain = take * (price - lot[2]);
+        const long = days(lot[0], d) > HOLD_DAYS[cls];
+        if (cls === "eq") realised[long ? "eq_lt" : "eq_st"] += gain; else realised[long ? "oth_lt" : "slab_st"] += gain;
+        lot[1] -= take; need -= take;
+        if (lot[1] <= 1e-12) lots[i].shift();
+      }
+    };
+    for (let t = 0; t < T; t++) {
+      const d = dates[t], p = px[t];
+      let held = p.map((pi, i) => units(i) * pi);
+      const total = held.reduce((a, b) => a + b, 0);
+      if (unitsTotal > 0) nav = total / unitsTotal;
+      const last = t === T - 1;
+      const amount = last ? 0 : (t === 0 ? initial : 0);
+      if (amount > 0) {
+        const alloc = weights.map(w => w * amount);
+        alloc.forEach((a, i) => buy(i, d, a, p[i]));
+        flows.push([d, -amount]); invested += amount; unitsTotal += amount / nav;
+        held = held.map((h, i) => h + alloc[i]);
+      }
+      const sum = held.reduce((a, b) => a + b, 0);
+      if (t > 0 && t < T - 1 && sum > 0) {
+        const w = held.map(h => h / sum);
+        const dec = d.getUTCMonth() === 11;
+        const trigger = (calendar === "annual" && dec) ||
+          (band !== null && dec && Math.max(...w.map((x, i) => Math.abs(x - weights[i]))) > band + 1e-12);
+        if (trigger) {
+          const want = weights.map(x => x * sum);
+          for (let i = 0; i < n; i++) if (held[i] > want[i]) sell(i, d, held[i] - want[i], p[i]);
+          for (let i = 0; i < n; i++) if (held[i] < want[i]) buy(i, d, want[i] - held[i], p[i]);
+          held = want; trades++;
+        }
+      }
+      if (d.getUTCMonth() === 2 && t < T - 1) {
+        const tax = book(realised); realised = emptyGains();
+        if (tax > 0) { taxByFy[fyOf(d)] = (taxByFy[fyOf(d)] || 0) + tax; flows.push([d, -tax]); }
+      }
+      const hs = held.reduce((a, b) => a + b, 0);
+      values.push(hs);
+      navs.push(unitsTotal === 0 ? nav : hs / unitsTotal);
+    }
+    const d = dates[T - 1], p = px[T - 1], finalValue = values[T - 1];
+    for (let i = 0; i < n; i++) { const u = units(i); if (u > 0) sell(i, d, u * p[i], p[i]); }
+    const finalTax = book(realised);
+    if (finalTax > 0) taxByFy[fyOf(d)] = (taxByFy[fyOf(d)] || 0) + finalTax;
+    flows.push([d, finalValue - finalTax]);
+    const totalTax = Object.values(taxByFy).reduce((a, b) => a + b, 0);
+    return { values, navs, flows, invested, trades, finalValue, finalTax, totalTax, finalAfterTax: finalValue - finalTax, xirr: xirr(flows), gains: lifetime };
+  }
+
+  function xirr(flows) {
+    const t0 = flows[0][0], t = flows.map(([d]) => days(t0, d) / 365.25), a = flows.map(([, x]) => x);
+    const npv = r => a.reduce((s, x, i) => s + x / Math.pow(1 + r, t[i]), 0);
+    let lo = -0.99, hi = 10;
+    if (npv(lo) * npv(hi) > 0) return NaN;
+    for (let k = 0; k < 200; k++) { const mid = (lo + hi) / 2; if (npv(lo) * npv(mid) <= 0) hi = mid; else lo = mid; }
+    return (lo + hi) / 2;
+  }
+
+  // ------------------------------------------------------------------ metrics on a value series
+  function rets(v) { const r = []; for (let i = 1; i < v.length; i++) r.push(v[i] / v[i - 1] - 1); return r; }
+  function std(x) { const m = x.reduce((a, b) => a + b, 0) / x.length; return Math.sqrt(x.reduce((s, y) => s + (y - m) ** 2, 0) / (x.length - 1)); }
+  function drawdowns(v) { let peak = -Infinity; return v.map(x => { peak = Math.max(peak, x); return x / peak - 1; }); }
+  function longestUnderwater(v) {                           // months from a peak until it is regained (or the end)
+    let peak = v[0], start = 0, best = 0;
+    for (let i = 1; i < v.length; i++) {
+      if (v[i] >= peak) { best = Math.max(best, i - start); peak = v[i]; start = i; }
+    }
+    return Math.max(best, v.length - 1 - start);
+  }
+  function stats(v, ret) {
+    const r = rets(v), dd = drawdowns(v);
+    const vol = std(r) * Math.sqrt(12), maxDd = Math.min(...dd);
+    let worst12 = Infinity; for (let i = 12; i < v.length; i++) worst12 = Math.min(worst12, v[i] / v[i - 12] - 1);
+    const ulcer = Math.sqrt(dd.reduce((s, x) => s + (100 * x) ** 2, 0) / dd.length);
+    return { ret, vol, maxDd, worst12: isFinite(worst12) ? worst12 : NaN, ulcer, underwater: longestUnderwater(v),
+             negMonths: r.filter(x => x < 0).length / r.length, perVol: ret / vol, perDd: ret / Math.abs(maxDd), dd };
+  }
+  function downsideCapture(v, bench) {                      // mix return in the benchmark's falling months, as a share
+    const a = rets(v), b = rets(bench); let sa = 0, sb = 0;
+    b.forEach((x, i) => { if (x < 0) { sa += a[i]; sb += x; } });
+    return sa / sb;
+  }
+  function correlation(x, y) {
+    const mx = x.reduce((a, b) => a + b, 0) / x.length, my = y.reduce((a, b) => a + b, 0) / y.length;
+    let sxy = 0, sxx = 0, syy = 0;
+    x.forEach((xi, i) => { sxy += (xi - mx) * (y[i] - my); sxx += (xi - mx) ** 2; syy += (y[i] - my) ** 2; });
+    return sxy / Math.sqrt(sxx * syy);
+  }
+  return { simulate, xirr, rets, std, stats, drawdowns, downsideCapture, correlation, TAX };
+})();
+if (typeof module !== "undefined") module.exports = MixEngine;
+
+const DATA = {"dates":["2005-04-29","2005-05-31","2005-06-30","2005-07-29","2005-08-31","2005-09-30","2005-10-31","2005-11-30","2005-12-30","2006-01-31","2006-02-28","2006-03-31","2006-04-29","2006-05-31","2006-06-30","2006-07-31","2006-08-31","2006-09-29","2006-10-31","2006-11-30","2006-12-29","2007-01-31","2007-02-28","2007-03-30","2007-04-30","2007-05-31","2007-06-29","2007-07-31","2007-08-31","2007-09-28","2007-10-31","2007-11-30","2007-12-31","2008-01-31","2008-02-29","2008-03-31","2008-04-30","2008-05-30","2008-06-30","2008-07-31","2008-08-29","2008-09-30","2008-10-31","2008-11-28","2008-12-31","2009-01-30","2009-02-27","2009-03-31","2009-04-29","2009-05-29","2009-06-30","2009-07-31","2009-08-31","2009-09-30","2009-10-30","2009-11-30","2009-12-31","2010-01-29","2010-02-26","2010-03-31","2010-04-30","2010-05-31","2010-06-30","2010-07-30","2010-08-31","2010-09-30","2010-10-29","2010-11-30","2010-12-31","2011-01-31","2011-02-28","2011-03-31","2011-04-29","2011-05-31","2011-06-30","2011-07-29","2011-08-30","2011-09-30","2011-10-31","2011-11-30","2011-12-30","2012-01-31","2012-02-29","2012-03-30","2012-04-30","2012-05-31","2012-06-29","2012-07-31","2012-08-31","2012-09-28","2012-10-31","2012-11-30","2012-12-31","2013-01-31","2013-02-28","2013-03-28","2013-04-30","2013-05-31","2013-06-28","2013-07-31","2013-08-30","2013-09-30","2013-10-31","2013-11-29","2013-12-31","2014-01-31","2014-02-28","2014-03-31","2014-04-30","2014-05-30","2014-06-30","2014-07-31","2014-08-28","2014-09-30","2014-10-31","2014-11-28","2014-12-31","2015-01-30","2015-02-28","2015-03-31","2015-04-30","2015-05-29","2015-06-30","2015-07-31","2015-08-31","2015-09-30","2015-10-30","2015-11-30","2015-12-31","2016-01-29","2016-02-29","2016-03-31","2016-04-29","2016-05-31","2016-06-30","2016-07-29","2016-08-31","2016-09-30","2016-10-30","2016-11-30","2016-12-30","2017-01-31","2017-02-28","2017-03-31","2017-04-28","2017-05-31","2017-06-30","2017-07-31","2017-08-31","2017-09-29","2017-10-31","2017-11-30","2017-12-29","2018-01-31","2018-02-28","2018-03-28","2018-04-30","2018-05-31","2018-06-29","2018-07-31","2018-08-31","2018-09-28","2018-10-31","2018-11-30","2018-12-31","2019-01-31","2019-02-28","2019-03-29","2019-04-30","2019-05-31","2019-06-28","2019-07-31","2019-08-30","2019-09-30","2019-10-31","2019-11-29","2019-12-31","2020-01-31","2020-02-28","2020-03-31","2020-04-30","2020-05-29","2020-06-30","2020-07-31","2020-08-31","2020-09-30","2020-10-30","2020-11-27","2020-12-31","2021-01-29","2021-02-26","2021-03-31","2021-04-30","2021-05-31","2021-06-30","2021-07-30","2021-08-31","2021-09-30","2021-10-29","2021-11-30","2021-12-31","2022-01-31","2022-02-28","2022-03-31","2022-04-29","2022-05-31","2022-06-30","2022-07-29","2022-08-30","2022-09-30","2022-10-31","2022-11-30","2022-12-30","2023-01-31","2023-02-28","2023-03-31","2023-04-28","2023-05-31","2023-06-30","2023-07-31","2023-08-31","2023-09-29","2023-10-31","2023-11-30","2023-12-29","2024-01-31","2024-02-29","2024-03-28","2024-04-30","2024-05-31","2024-06-28","2024-07-31","2024-08-30","2024-09-30","2024-10-31","2024-11-29","2024-12-31","2025-01-31","2025-02-28","2025-03-28","2025-04-30","2025-05-30","2025-06-30","2025-07-31","2025-08-29","2025-09-30","2025-10-31","2025-11-28","2025-12-31","2026-01-30","2026-02-27","2026-03-30","2026-04-30","2026-05-29","2026-06-30","2026-07-31","2026-08-31","2026-09-30","2026-10-30","2026-11-27"],"assets":["L","M","G","U"],"bench":"N","names":{"L":"Nifty 100","M":"Midcap 150","G":"Gold","U":"S&P 500","N":"Nifty 500"},"classes":{"L":"eq","M":"eq","G":"gold","U":"intl","N":"eq"},"costs":{"L":0.002,"M":0.002,"G":0.004,"U":0.005,"N":0.002},"prices":{"L":[1988.265137,2181.443186,2312.130271,2437.451219,2518.013368,2739.358656,2488.87547,2781.52645,2976.806744,3152.101312,3226.60122,3555.86554,3731.152099,3218.172035,3235.558736,3260.661202,3558.083018,3767.539209,3934.248553,4135.50901,4166.49181,4285.628353,3938.209207,4029.445321,4324.081472,4553.121426,4638.292404,4846.981225,4776.197235,5387.139495,6263.623591,6195.901026,6631.253597,5523.368263,5566.921634,4980.955012,5475.674835,5133.739111,4211.182817,4550.643568,4599.213545,4107.266762,3009.481467,2849.859582,3105.495866,3004.151727,2881.857555,3149.242399,3649.28459,4741.031586,4635.930246,5027.450236,5061.665804,5526.555586,5167.87041,5533.31922,5729.993694,5399.007569,5447.978804,5810.414533,5865.260452,5670.991241,5945.890639,6027.192557,6085.411062,6746.837783,6778.805917,6573.167659,6821.121407,6116.935134,5915.817932,6460.08568,6390.47832,6228.098622,6313.696919,6139.607669,5611.227711,5545.295155,5928.000391,5375.624868,5110.224962,5790.920127,6024.525533,5944.154347,5878.536808,5527.313857,5934.146026,5892.239998,5915.980169,6446.410088,6355.644733,6685.606695,6757.79642,6877.43166,6480.157264,6454.254996,6763.13811,6862.48577,6670.929578,6555.749287,6239.343338,6564.984084,7205.431467,7099.911449,7276.095121,6988.2987,7191.9262,7725.770847,7727.202348,8419.125573,8900.417331,9021.330616,9302.403006,9335.377652,9754.492692,10089.316972,9794.385417,10390.28146,10497.707977,10082.318147,9750.024026,10065.058785,10024.586641,10292.046479,9670.250392,9616.733679,9752.458014,9612.543157,9652.10642,9138.915367,8456.860252,9368.772378,9524.894028,9886.844283,10111.971903,10639.385667,10845.527791,10663.274898,10737.483437,10218.245202,10115.401916,10649.796368,11082.003423,11462.701624,11692.114104,12008.117347,11956.710657,12694.215636,12545.281523,12377.39761,13112.148124,13007.91316,13414.302638,13914.772477,13286.079851,12838.128159,13654.052991,13577.632292,13515.846846,14333.131925,14807.746249,13731.968292,13097.811801,13703.616302,13730.758759,13594.203876,13564.576838,14600.982869,14704.145684,14910.062068,14758.168194,13971.544789,13916.959026,14487.026974,15037.233038,15219.859995,15324.71451,15098.535739,14140.956638,10938.082096,12535.711659,12233.958866,13149.112307,14097.314983,14455.549544,14318.204445,14796.450288,16479.519552,17752.552549,17316.470541,18502.162143,18686.526427,18669.948502,19969.322243,20212.163607,20346.165059,22043.876375,22650.619616,22715.756023,21950.710317,22402.525302,22313.056376,21670.328986,22495.839537,22242.678757,21435.166457,20389.439873,22305.06788,23257.778302,22390.102178,23442.065488,24314.86016,23461.755409,22616.41199,21965.469046,22095.344574,23022.60355,23759.933379,24645.060707,25411.936253,24846.571534,25325.366231,24642.409682,26167.195411,28387.856673,28565.260823,29212.21961,29722.947556,30386.439991,30577.264626,32561.995433,33907.931843,34292.900085,35091.316301,32727.206298,32731.931809,32000.343242,31451.695118,29420.636134,31486.31681,32514.849472,33224.066687,34342.246968,33395.007096,32952.337866,33337.235372,34778.52825,35276.120485,35205.786933,34180.421998,34189.078422,30206.05512,32877.345215,32536.013063,33025.862136,33841.56065,33537.807927,31547.36307,31871.094648,35192.061382],"M":[980.939591,1056.242923,1067.40384,1187.495965,1299.098302,1351.532422,1227.277761,1347.90529,1431.468545,1530.252207,1568.367616,1744.07033,1871.149044,1589.995496,1409.81315,1376.681508,1531.388592,1651.784217,1724.443567,1800.834622,1835.685908,1907.867712,1751.114365,1722.111428,1855.054245,1963.398327,2069.78699,2128.309314,2096.132101,2383.57328,2638.301668,2827.644508,3264.095875,2543.40471,2519.955518,2087.724623,2340.616914,2200.54867,1708.061442,1822.812345,1865.061691,1562.268983,1073.090783,994.849965,1141.951199,1052.689093,1003.929204,1072.561018,1255.243761,1825.919414,1826.997575,1998.780235,2115.076256,2297.70525,2167.74042,2341.074159,2437.413393,2413.356116,2370.505025,2523.723604,2662.418865,2549.920089,2679.668415,2786.924542,2865.534885,3037.230747,3118.788292,2925.349604,2920.809839,2583.497324,2409.68357,2638.183023,2693.947302,2640.749217,2643.228837,2665.875521,2413.430637,2345.276998,2423.171504,2198.759097,2010.963954,2323.614333,2523.960987,2511.604652,2481.688897,2326.550716,2442.986622,2412.384327,2397.76719,2656.516957,2638.564017,2837.027634,2943.918672,2887.964886,2664.765256,2618.780792,2691.396996,2725.757004,2560.793613,2425.575112,2333.86616,2478.287587,2684.332098,2763.367201,2900.513264,2738.087757,2816.421743,3084.173719,3187.288438,3709.479609,4116.246557,4030.421374,4109.735363,4256.994613,4390.367348,4617.991094,4708.723723,4916.047911,4988.92276,4916.403263,4745.645978,4937.205683,4875.999792,5162.396453,4881.739067,4912.12552,5036.051439,5116.631181,5155.372,4790.121773,4325.229151,4824.397397,4992.028937,5093.356461,5316.465285,5605.421363,5856.007545,5900.048681,6146.87312,5653.98053,5481.285471,5861.572761,6264.009378,6606.327264,6927.118991,6785.46506,6918.240659,7217.163233,7224.298055,7252.634842,7809.129115,8042.96465,8519.219123,8273.372435,7945.712377,7691.940704,8256.949901,7784.553076,7487.915552,7795.526585,8234.753069,7167.078719,7090.00062,7262.047033,7429.014906,7083.521424,7027.748335,7626.77288,7379.237133,7557.361012,7449.388117,6797.379809,6735.898565,6975.143464,7316.541526,7460.8802,7459.835153,7859.981713,7416.096538,5321.479346,6097.817338,5983.4014,6667.314009,6961.351117,7553.170349,7700.473036,7715.395791,8864.094061,9348.130458,9371.448324,10492.448502,10704.835962,10874.892449,11575.234976,12140.482725,12539.303049,12814.236236,13588.196735,13623.012743,13441.545343,13822.517279,13665.700734,12744.77521,13359.462834,13443.063448,12740.086058,12069.947261,13476.317999,14299.790171,14055.834994,14312.188832,14587.811807,14334.839204,13987.952745,13772.662019,13701.67034,14413.965514,15233.709507,16189.667045,17100.862419,17786.363572,18330.518706,17633.708639,19340.458684,20687.968096,21664.337975,21617.751384,21542.549961,22906.405485,23412.423473,25276.210814,26544.323427,26640.11801,27113.741285,25368.354605,25416.686394,25697.364616,24128.890808,21590.607789,23255.485764,24171.007278,25705.340318,26766.755267,26029.375253,25302.227375,25658.432079,26886.225474,27330.095005,27180.611839,26224.46626,26690.67489,23735.397467,26872.620672,27574.932386,27841.385388,28317.684691,28819.775713,26778.253837,25786.54024,27764.680598],"G":[18864.515012,18147.076924,18925.550584,18611.892953,19046.791355,20562.145678,20899.297075,22622.074764,23184.567112,24974.561347,24760.337626,25803.324442,29140.782561,29520.082967,27961.690008,29283.291039,28925.095811,27201.858152,26913.918859,28628.782654,27779.738897,28481.510748,29239.941809,28312.209077,27648.629323,26570.036088,26032.946252,26691.508278,27044.483431,29104.807968,30707.047689,30534.595259,32407.358788,35866.18231,38347.065217,36110.664009,34418.373084,37263.420446,39177.355327,38267.000893,35687.89697,40172.394747,34908.04531,40112.248244,41837.789045,44502.543072,46947.0197,46110.134755,44148.114649,45214.810854,43569.921349,44640.771053,45583.015371,47333.10126,47895.035025,53857.069639,49860.831665,48968.94139,50332.447752,48888.90272,51169.296693,54977.524061,56591.209242,53628.446213,57257.728571,57174.368134,58952.487368,62011.866401,62231.706205,59728.427305,62280.710338,62668.156022,67275.889731,67556.897956,65584.015197,69871.347414,81633.360912,77141.735169,81665.810349,88213.668447,80777.992875,84547.057785,81613.094302,83333.848753,84951.462991,85379.508736,88474.329408,86678.988549,90971.604889,91110.190001,89903.81061,90989.038265,88900.920205,85783.672664,82324.560508,84009.990192,77295.647613,75989.440033,71269.61509,77188.752841,90969.618262,80661.055117,78423.896153,75395.435415,71699.418759,74587.562643,79083.313866,74084.093852,75485.916211,70726.126438,76476.94006,74370.20681,75022.52642,71732.340219,69238.749793,69934.729129,72163.394761,75959.453191,71972.312228,71055.768926,72049.998399,72890.933966,71655.2247,67361.153185,71793.391513,70510.167101,71609.073039,68324.540834,67496.907287,72796.719884,81183.615358,78386.060877,81939.54268,77991.15687,84971.246104,86388.517733,83811.565325,83805.132426,81471.855565,76664.024779,74536.681818,78178.259524,79652.609838,77026.035665,77282.358466,78291.235255,76536.347058,77309.888434,80125.590748,79675.291822,78122.566342,77961.541511,79524.987333,81114.699874,81090.981726,81584.010832,83203.435018,83169.180066,81643.881829,79685.483816,81229.425811,82353.317106,84564.425359,80778.269888,84598.848539,88804.346091,88399.880002,84972.713072,84650.933348,86346.981169,92316.619116,93023.564102,102789.621712,97508.498969,101215.125638,98887.231153,102149.423369,106866.189849,105991.897178,112436.650721,119330.76306,125230.453994,128233.671738,138434.727855,136038.460234,131558.955383,131173.447333,123937.010056,130133.595958,126472.490681,118667.368633,118068.501954,122836.64792,129621.572853,123327.259482,126079.517022,124986.27179,122244.316868,124869.818011,124532.912116,127284.550173,125923.28114,133349.00328,138088.893823,136748.352564,133369.710827,133088.036965,130884.563116,129506.472384,127026.411977,125766.256106,132804.329862,140907.288659,146570.479675,141311.320664,150428.26982,152057.287284,151003.888251,147211.052561,150620.752578,151035.587047,144176.345101,154218.820794,157618.017475,158196.818564,157887.966572,157946.469355,171332.29104,178058.063615,179263.350894,180778.397273,188072.369298,196209.138787,205930.658219,213767.282809,207464.473437,209351.991961,225106.423061,229706.571426,244172.486697,260873.272603,258992.682519,260671.467121,266299.85803,283835.815442,316523.811386,326231.576192,350078.989042,358658.717042,400694.140624,439278.206318,394429.567549,403894.733472,405350.09941,351623.009934,360838.287467,392355.383619,369000.726393,340309.420595,308559.614738],"U":[74909.799237,77687.066709,77480.146386,80126.25276,80512.726094,81038.909852,81666.769327,86263.23183,84583.965748,84720.665202,85595.077204,87168.063907,89042.838101,88866.16262,88265.782197,89964.886601,92177.412135,92967.528241,94107.591916,95250.959388,95441.269686,96763.874331,94858.405612,93765.053079,93156.605949,95371.264185,93712.697974,90471.648388,92190.880995,93246.018231,93727.082121,90415.572975,89272.559605,84029.77523,82499.98932,82065.575053,87098.848898,92874.89607,85650.627021,84066.360148,87641.294805,85240.572253,75156.969022,70396.799862,68539.93458,63608.927708,59049.083367,64363.368389,69289.730683,68818.22973,70145.569877,75142.806477,79659.34843,81005.465009,77985.395883,81817.951095,83258.863245,79709.750669,81794.471322,84613.778124,84859.486548,81666.166406,77526.363481,82852.35752,79952.794707,82997.877689,85601.628116,88233.49887,92056.544638,96359.3864,98344.431838,96950.874874,99089.011273,99655.276832,97252.071332,93641.031206,91753.756961,91323.097904,100780.188095,107285.917096,110628.630986,108995.92702,111545.277528,120496.668678,122487.554019,123159.473148,129482.48658,128046.606978,131359.177663,128357.916629,128187.78837,130980.136971,131913.049166,135013.977297,138218.742567,144758.045282,147046.563024,156385.990119,164649.480482,174731.328986,187959.247019,180889.428224,184344.188585,193271.111678,196068.566166,190832.170229,198557.02033,193105.73231,196331.430007,195811.508995,203631.204084,201446.444178,209400.738342,210858.931832,215496.522265,222719.638451,227533.11144,215105.110504,227223.17215,226267.519894,231752.916417,236056.286551,231018.899779,237216.82207,229846.83522,223312.123544,240302.291613,246274.363475,240675.668237,234277.40136,236049.820531,243297.032377,244401.119,251282.347966,252891.876148,260521.241175,261234.844701,259969.057401,255483.033259,271550.084814,274080.327571,278696.037377,284834.870491,276911.407452,276497.368629,282705.625543,285086.100507,287854.832799,287950.795865,300128.234954,304565.959689,311708.802848,313323.82903,329603.45566,323007.412651,310320.087813,324011.961931,335757.176395,344533.922417,356619.196281,382659.529377,393013.760269,369497.786765,357785.928824,325355.043031,357294.251395,368987.93625,367082.355903,383490.763745,359833.215212,381441.469522,385368.482198,393392.015714,393979.863082,405146.164781,422981.258412,434118.028748,435764.909962,401358.205282,368594.140221,414894.870267,438532.63371,445528.145887,466037.248919,486927.803621,472822.542383,462670.342347,513913.796773,524495.954188,517609.162181,533224.275907,558564.712876,593422.315425,585845.169997,612505.863742,626497.698044,637957.354375,615580.372641,662657.30351,660043.938161,683603.830911,653245.637775,633688.009607,663587.155555,611559.030756,619863.823055,578565.086418,637050.212629,618556.676215,567612.093795,619016.368332,648508.984146,619906.208213,648589.745462,640834.203091,659649.023064,666952.802899,677073.214348,716204.9465,740496.105544,732361.193823,701319.381191,687125.878853,749874.490177,773960.625557,794330.599569,834421.825257,865643.858434,830768.782898,870232.760486,902518.706823,916244.319744,939832.506002,957453.486066,952590.865425,1012693.828409,1003502.554164,1041350.402122,1035432.105235,953084.914693,945713.370263,1007076.238448,1059004.430455,1110926.517414,1131409.596436,1187084.402954,1213404.713566,1225930.938107,1231678.623984,1277026.502956,1256145.466756,1207289.050617,1374318.858171,1463319.480592,1429778.49055,1441739.424332,1475663.092964,1480289.747546,1453092.826507,1360070.328773],"N":[2104.937247,2290.157463,2387.663038,2544.421493,2674.003483,2870.338059,2611.112819,2912.382218,3110.926103,3272.380268,3369.00133,3688.700515,3885.210217,3344.397944,3262.341924,3268.659887,3587.210443,3825.82469,3988.087884,4201.120211,4227.408959,4353.837652,3992.05302,4049.455395,4351.756215,4589.931847,4679.178634,4888.36792,4801.245968,5426.373508,6228.47555,6310.528677,6943.581811,5639.39881,5659.868531,4966.233545,5481.637988,5148.217255,4169.405013,4511.922464,4561.24349,4005.18364,2916.123036,2742.141084,3011.592948,2902.146701,2778.052421,3018.0653,3502.466538,4709.187557,4573.215142,4973.797029,5080.112158,5455.735598,5105.979984,5493.324145,5739.552449,5510.376628,5475.022136,5723.606369,5797.314129,5612.716176,5882.885138,5963.277262,6049.44275,6577.104335,6643.968315,6388.412692,6602.756868,5912.929561,5677.264852,6189.332046,6174.893776,6016.26579,6074.364939,5951.166377,5438.121931,5361.666762,5683.361998,5138.674053,4850.197066,5507.233982,5768.361887,5698.298151,5639.140809,5291.152393,5655.502597,5606.776851,5617.884976,6130.490432,6056.299715,6367.481758,6460.934147,6531.613818,6100.926246,6050.803165,6327.819474,6397.156294,6175.109335,6008.897574,5733.949468,6036.277096,6606.501645,6559.220601,6758.964733,6479.076667,6675.689779,7196.736007,7238.752352,7999.092229,8527.889984,8577.971897,8816.707633,8897.328027,9274.559298,9596.696074,9396.333193,9941.562058,10043.79522,9691.793986,9373.510062,9670.133677,9603.728999,9913.958947,9309.21938,9283.591543,9434.918138,9345.392111,9398.546367,8860.578877,8152.838813,9038.898633,9229.022128,9541.629607,9815.437783,10324.969416,10562.621888,10434.4191,10590.009135,9998.336431,9860.423878,10420.586819,10900.548457,11323.658252,11637.88945,11835.293463,11839.048126,12524.317847,12395.741438,12267.508464,13061.859757,13068.459886,13546.294989,13843.135217,13239.157331,12755.298006,13590.244089,13349.498179,13150.337069,13881.933215,14391.583434,13136.943198,12622.05291,13139.028817,13230.262865,12993.273024,12938.179199,13968.227908,13967.472267,14183.506584,13994.518901,13140.059773,13067.169859,13597.15544,14121.201176,14304.12896,14388.540715,14371.808804,13467.676661,10228.955223,11713.759497,11441.328609,12399.512825,13242.435014,13748.810345,13708.199467,14076.01414,15754.454613,16929.008544,16612.882868,17925.415644,18127.869401,18206.998395,19497.475607,19895.133976,20205.843208,21534.836711,22281.599146,22347.606754,21711.874991,22233.435809,22123.98095,21247.688628,22124.141921,21962.976137,21031.339371,19966.579389,21905.940147,22927.831284,22189.187696,23093.24014,23879.75679,23131.362795,22362.994218,21752.988505,21810.25244,22804.587896,23662.719669,24688.293985,25654.576063,25495.284309,26050.145849,25322.962071,27129.341816,29298.646206,29864.787507,30330.065897,30579.51973,31694.538097,31920.922565,34166.505218,35660.311115,36023.675458,36797.994526,34454.692117,34465.008098,33988.428747,32803.412624,30244.580576,32463.441855,33512.855129,34731.173637,36033.344354,35008.822774,34367.426771,34784.576268,36297.051687,36653.131046,36552.214077,35349.964104,35504.187202,31463.915995,34769.482307,34759.350808,35346.461577,36117.91733,36130.862192,34011.630666,33750.638503,36927.464643]},"fx":[43.38,43.62,43.46,43.35,43.98,43.93,45.04,45.86,44.97,43.9,44.25,44.528,44.901,46.16,45.805,46.42,46.476,45.715,44.835,44.551,44.04,44.005,44.016,43.045,40.969,40.546,40.53,40.398,40.575,39.575,39.174,39.455,39.245,39.314,39.91,39.889,40.386,42.531,42.852,42.434,43.625,46.601,49.403,49.87,48.065,48.733,50.65,50.784,49.871,46.969,47.801,47.626,48.75,47.81,46.918,46.458,46.4,46.098,45.9,44.8,44.25,46.358,46.4,46.36,46.873,44.69,44.42,45.8,44.81,45.838,45.25,44.61,44.3,45.083,44.76,44.01,45.85,48.86,48.628,51.903,53.0,50.0,49.068,51.338,52.538,56.228,56.798,55.423,55.628,53.008,53.958,54.838,54.753,53.303,53.858,54.388,54.228,56.378,60.188,60.808,67.39,62.91,61.32,62.413,61.78,62.31,62.02,59.84,60.418,58.9,60.038,60.25,60.448,61.553,61.433,61.853,63.378,61.796,61.754,62.509,63.442,63.825,63.724,64.118,66.143,65.92,65.444,66.9,66.455,68.093,68.73,66.368,66.438,67.133,67.416,67.007,67.1266,66.8163,66.903,68.608,67.933,67.821,66.6932,64.79,64.06,64.6186,64.7851,64.1235,63.9762,65.36,64.8424,64.4148,64.062,63.7699,64.91,64.8955,66.61,67.43,68.7967,68.685,71.405,72.95,73.65,69.92,69.9225,71.12,71.19,69.5,69.8118,69.98,69.325,69.0775,71.6802,70.4987,70.99,71.5474,71.311,71.64,71.93,75.4,75.2585,75.96,75.7,74.99,73.1283,73.845,74.264,74.0488,73.134,72.9388,73.1509,73.4453,74.1058,72.3935,74.2876,74.252,73.4112,74.322,74.7972,75.0549,74.4312,75.039,75.068,75.8278,76.589,77.5209,78.8983,79.5715,79.9679,81.4806,82.2392,81.6309,82.8351,81.5799,82.652,82.1005,81.7651,82.6839,82.0754,82.2528,82.7004,83.193,83.2965,83.3303,82.302,83.1097,82.9119,83.365,83.4511,83.3209,83.4509,83.739,83.8951,83.7164,84.0891,84.4716,85.7866,86.647,87.327,85.6949,85.1708,85.3613,85.4553,87.7146,87.5917,88.7045,88.6345,89.3648,89.7694,91.7819,91.0074,94.7818,94.9166,96.0482,94.7905,95.6848,95.3803,96.0507,95.1524,92.4499],"lump":1000000.0,"presets":{"equal":["Equal weight (default)",[25,25,25,25]],"b":["B (chosen, two-fund form)",[25,20,25,30]],"a":["A (growth)",[25,35,20,20]],"c":["C (steady)",[20,15,35,30]]},"rules":{"band5":["\u00b15 points, checked each December",{"band":0.05}],"band10":["\u00b110 points, checked each December",{"band":0.1}],"yearly":["Back to target every December",{"calendar":"annual"}],"never":["Never rebalance",{}]},"events":[["2008-01","Global financial crisis: Indian peak"],["2008-10","Lehman collapse fallout"],["2009-05","Election rally"],["2011-08","US downgrade, euro crisis"],["2013-08","Taper tantrum: rupee crash"],["2014-05","Modi elected"],["2016-11","Demonetisation"],["2018-09","IL&FS crisis, mid-cap slump"],["2020-03","COVID crash"],["2022-02","Ukraine war, rate hikes"],["2024-09","Nifty peak, foreign selling"],["2025-04","US tariff shock, gold rally"]],"periods":{"full":["Full history",null,null],"gfc":["2005\u20132012: boom, crash, recovery","2005-04","2012-12"],"mid":["2013\u20132019: taper tantrum to pre-COVID","2013-01","2019-12"],"recent":["2020\u20132026: COVID and after","2020-01",null],"pre_gold":["Before the gold rally (to Dec 2024)",null,"2024-12"]},"thresholds":{"beat_share":0.6,"giveup_vs_mid":0.015,"ulcer_ratio":0.55,"capture":0.6,"bh_tolerance":0.0025},"scenarios":{"actual":{"name":"Actual history","desc":"What really happened: the rupee fell 3.6% a year; gold rose 22.6% a year after Dec 2024.","prices":{"L":[1988.265137,2181.443186,2312.130271,2437.451219,2518.013368,2739.358656,2488.87547,2781.52645,2976.806744,3152.101312,3226.60122,3555.86554,3731.152099,3218.172035,3235.558736,3260.661202,3558.083018,3767.539209,3934.248553,4135.50901,4166.49181,4285.628353,3938.209207,4029.445321,4324.081472,4553.121426,4638.292404,4846.981225,4776.197235,5387.139495,6263.623591,6195.901026,6631.253597,5523.368263,5566.921634,4980.955012,5475.674835,5133.739111,4211.182817,4550.643568,4599.213545,4107.266762,3009.481467,2849.859582,3105.495866,3004.151727,2881.857555,3149.242399,3649.28459,4741.031586,4635.930246,5027.450236,5061.665804,5526.555586,5167.87041,5533.31922,5729.993694,5399.007569,5447.978804,5810.414533,5865.260452,5670.991241,5945.890639,6027.192557,6085.411062,6746.837783,6778.805917,6573.167659,6821.121407,6116.935134,5915.817932,6460.08568,6390.47832,6228.098622,6313.696919,6139.607669,5611.227711,5545.295155,5928.000391,5375.624868,5110.224962,5790.920127,6024.525533,5944.154347,5878.536808,5527.313857,5934.146026,5892.239998,5915.980169,6446.410088,6355.644733,6685.606695,6757.79642,6877.43166,6480.157264,6454.254996,6763.13811,6862.48577,6670.929578,6555.749287,6239.343338,6564.984084,7205.431467,7099.911449,7276.095121,6988.2987,7191.9262,7725.770847,7727.202348,8419.125573,8900.417331,9021.330616,9302.403006,9335.377652,9754.492692,10089.316972,9794.385417,10390.28146,10497.707977,10082.318147,9750.024026,10065.058785,10024.586641,10292.046479,9670.250392,9616.733679,9752.458014,9612.543157,9652.10642,9138.915367,8456.860252,9368.772378,9524.894028,9886.844283,10111.971903,10639.385667,10845.527791,10663.274898,10737.483437,10218.245202,10115.401916,10649.796368,11082.003423,11462.701624,11692.114104,12008.117347,11956.710657,12694.215636,12545.281523,12377.39761,13112.148124,13007.91316,13414.302638,13914.772477,13286.079851,12838.128159,13654.052991,13577.632292,13515.846846,14333.131925,14807.746249,13731.968292,13097.811801,13703.616302,13730.758759,13594.203876,13564.576838,14600.982869,14704.145684,14910.062068,14758.168194,13971.544789,13916.959026,14487.026974,15037.233038,15219.859995,15324.71451,15098.535739,14140.956638,10938.082096,12535.711659,12233.958866,13149.112307,14097.314983,14455.549544,14318.204445,14796.450288,16479.519552,17752.552549,17316.470541,18502.162143,18686.526427,18669.948502,19969.322243,20212.163607,20346.165059,22043.876375,22650.619616,22715.756023,21950.710317,22402.525302,22313.056376,21670.328986,22495.839537,22242.678757,21435.166457,20389.439873,22305.06788,23257.778302,22390.102178,23442.065488,24314.86016,23461.755409,22616.41199,21965.469046,22095.344574,23022.60355,23759.933379,24645.060707,25411.936253,24846.571534,25325.366231,24642.409682,26167.195411,28387.856673,28565.260823,29212.21961,29722.947556,30386.439991,30577.264626,32561.995433,33907.931843,34292.900085,35091.316301,32727.206298,32731.931809,32000.343242,31451.695118,29420.636134,31486.31681,32514.849472,33224.066687,34342.246968,33395.007096,32952.337866,33337.235372,34778.52825,35276.120485,35205.786933,34180.421998,34189.078422,30206.05512,32877.345215,32536.013063,33025.862136,33841.56065,33537.807927,31547.36307,31871.094648,35192.061382],"M":[980.939591,1056.242923,1067.40384,1187.495965,1299.098302,1351.532422,1227.277761,1347.90529,1431.468545,1530.252207,1568.367616,1744.07033,1871.149044,1589.995496,1409.81315,1376.681508,1531.388592,1651.784217,1724.443567,1800.834622,1835.685908,1907.867712,1751.114365,1722.111428,1855.054245,1963.398327,2069.78699,2128.309314,2096.132101,2383.57328,2638.301668,2827.644508,3264.095875,2543.40471,2519.955518,2087.724623,2340.616914,2200.54867,1708.061442,1822.812345,1865.061691,1562.268983,1073.090783,994.849965,1141.951199,1052.689093,1003.929204,1072.561018,1255.243761,1825.919414,1826.997575,1998.780235,2115.076256,2297.70525,2167.74042,2341.074159,2437.413393,2413.356116,2370.505025,2523.723604,2662.418865,2549.920089,2679.668415,2786.924542,2865.534885,3037.230747,3118.788292,2925.349604,2920.809839,2583.497324,2409.68357,2638.183023,2693.947302,2640.749217,2643.228837,2665.875521,2413.430637,2345.276998,2423.171504,2198.759097,2010.963954,2323.614333,2523.960987,2511.604652,2481.688897,2326.550716,2442.986622,2412.384327,2397.76719,2656.516957,2638.564017,2837.027634,2943.918672,2887.964886,2664.765256,2618.780792,2691.396996,2725.757004,2560.793613,2425.575112,2333.86616,2478.287587,2684.332098,2763.367201,2900.513264,2738.087757,2816.421743,3084.173719,3187.288438,3709.479609,4116.246557,4030.421374,4109.735363,4256.994613,4390.367348,4617.991094,4708.723723,4916.047911,4988.92276,4916.403263,4745.645978,4937.205683,4875.999792,5162.396453,4881.739067,4912.12552,5036.051439,5116.631181,5155.372,4790.121773,4325.229151,4824.397397,4992.028937,5093.356461,5316.465285,5605.421363,5856.007545,5900.048681,6146.87312,5653.98053,5481.285471,5861.572761,6264.009378,6606.327264,6927.118991,6785.46506,6918.240659,7217.163233,7224.298055,7252.634842,7809.129115,8042.96465,8519.219123,8273.372435,7945.712377,7691.940704,8256.949901,7784.553076,7487.915552,7795.526585,8234.753069,7167.078719,7090.00062,7262.047033,7429.014906,7083.521424,7027.748335,7626.77288,7379.237133,7557.361012,7449.388117,6797.379809,6735.898565,6975.143464,7316.541526,7460.8802,7459.835153,7859.981713,7416.096538,5321.479346,6097.817338,5983.4014,6667.314009,6961.351117,7553.170349,7700.473036,7715.395791,8864.094061,9348.130458,9371.448324,10492.448502,10704.835962,10874.892449,11575.234976,12140.482725,12539.303049,12814.236236,13588.196735,13623.012743,13441.545343,13822.517279,13665.700734,12744.77521,13359.462834,13443.063448,12740.086058,12069.947261,13476.317999,14299.790171,14055.834994,14312.188832,14587.811807,14334.839204,13987.952745,13772.662019,13701.67034,14413.965514,15233.709507,16189.667045,17100.862419,17786.363572,18330.518706,17633.708639,19340.458684,20687.968096,21664.337975,21617.751384,21542.549961,22906.405485,23412.423473,25276.210814,26544.323427,26640.11801,27113.741285,25368.354605,25416.686394,25697.364616,24128.890808,21590.607789,23255.485764,24171.007278,25705.340318,26766.755267,26029.375253,25302.227375,25658.432079,26886.225474,27330.095005,27180.611839,26224.46626,26690.67489,23735.397467,26872.620672,27574.932386,27841.385388,28317.684691,28819.775713,26778.253837,25786.54024,27764.680598],"G":[18864.515012,18147.076924,18925.550584,18611.892953,19046.791355,20562.145678,20899.297075,22622.074764,23184.567112,24974.561347,24760.337626,25803.324442,29140.782561,29520.082967,27961.690008,29283.291039,28925.095811,27201.858152,26913.918859,28628.782654,27779.738897,28481.510748,29239.941809,28312.209077,27648.629323,26570.036088,26032.946252,26691.508278,27044.483431,29104.807968,30707.047689,30534.595259,32407.358788,35866.18231,38347.065217,36110.664009,34418.373084,37263.420446,39177.355327,38267.000893,35687.89697,40172.394747,34908.04531,40112.248244,41837.789045,44502.543072,46947.0197,46110.134755,44148.114649,45214.810854,43569.921349,44640.771053,45583.015371,47333.10126,47895.035025,53857.069639,49860.831665,48968.94139,50332.447752,48888.90272,51169.296693,54977.524061,56591.209242,53628.446213,57257.728571,57174.368134,58952.487368,62011.866401,62231.706205,59728.427305,62280.710338,62668.156022,67275.889731,67556.897956,65584.015197,69871.347414,81633.360912,77141.735169,81665.810349,88213.668447,80777.992875,84547.057785,81613.094302,83333.848753,84951.462991,85379.508736,88474.329408,86678.988549,90971.604889,91110.190001,89903.81061,90989.038265,88900.920205,85783.672664,82324.560508,84009.990192,77295.647613,75989.440033,71269.61509,77188.752841,90969.618262,80661.055117,78423.896153,75395.435415,71699.418759,74587.562643,79083.313866,74084.093852,75485.916211,70726.126438,76476.94006,74370.20681,75022.52642,71732.340219,69238.749793,69934.729129,72163.394761,75959.453191,71972.312228,71055.768926,72049.998399,72890.933966,71655.2247,67361.153185,71793.391513,70510.167101,71609.073039,68324.540834,67496.907287,72796.719884,81183.615358,78386.060877,81939.54268,77991.15687,84971.246104,86388.517733,83811.565325,83805.132426,81471.855565,76664.024779,74536.681818,78178.259524,79652.609838,77026.035665,77282.358466,78291.235255,76536.347058,77309.888434,80125.590748,79675.291822,78122.566342,77961.541511,79524.987333,81114.699874,81090.981726,81584.010832,83203.435018,83169.180066,81643.881829,79685.483816,81229.425811,82353.317106,84564.425359,80778.269888,84598.848539,88804.346091,88399.880002,84972.713072,84650.933348,86346.981169,92316.619116,93023.564102,102789.621712,97508.498969,101215.125638,98887.231153,102149.423369,106866.189849,105991.897178,112436.650721,119330.76306,125230.453994,128233.671738,138434.727855,136038.460234,131558.955383,131173.447333,123937.010056,130133.595958,126472.490681,118667.368633,118068.501954,122836.64792,129621.572853,123327.259482,126079.517022,124986.27179,122244.316868,124869.818011,124532.912116,127284.550173,125923.28114,133349.00328,138088.893823,136748.352564,133369.710827,133088.036965,130884.563116,129506.472384,127026.411977,125766.256106,132804.329862,140907.288659,146570.479675,141311.320664,150428.26982,152057.287284,151003.888251,147211.052561,150620.752578,151035.587047,144176.345101,154218.820794,157618.017475,158196.818564,157887.966572,157946.469355,171332.29104,178058.063615,179263.350894,180778.397273,188072.369298,196209.138787,205930.658219,213767.282809,207464.473437,209351.991961,225106.423061,229706.571426,244172.486697,260873.272603,258992.682519,260671.467121,266299.85803,283835.815442,316523.811386,326231.576192,350078.989042,358658.717042,400694.140624,439278.206318,394429.567549,403894.733472,405350.09941,351623.009934,360838.287467,392355.383619,369000.726393,340309.420595,308559.614738],"U":[74909.799237,77687.066709,77480.146386,80126.25276,80512.726094,81038.909852,81666.769327,86263.23183,84583.965748,84720.665202,85595.077204,87168.063907,89042.838101,88866.16262,88265.782197,89964.886601,92177.412135,92967.528241,94107.591916,95250.959388,95441.269686,96763.874331,94858.405612,93765.053079,93156.605949,95371.264185,93712.697974,90471.648388,92190.880995,93246.018231,93727.082121,90415.572975,89272.559605,84029.77523,82499.98932,82065.575053,87098.848898,92874.89607,85650.627021,84066.360148,87641.294805,85240.572253,75156.969022,70396.799862,68539.93458,63608.927708,59049.083367,64363.368389,69289.730683,68818.22973,70145.569877,75142.806477,79659.34843,81005.465009,77985.395883,81817.951095,83258.863245,79709.750669,81794.471322,84613.778124,84859.486548,81666.166406,77526.363481,82852.35752,79952.794707,82997.877689,85601.628116,88233.49887,92056.544638,96359.3864,98344.431838,96950.874874,99089.011273,99655.276832,97252.071332,93641.031206,91753.756961,91323.097904,100780.188095,107285.917096,110628.630986,108995.92702,111545.277528,120496.668678,122487.554019,123159.473148,129482.48658,128046.606978,131359.177663,128357.916629,128187.78837,130980.136971,131913.049166,135013.977297,138218.742567,144758.045282,147046.563024,156385.990119,164649.480482,174731.328986,187959.247019,180889.428224,184344.188585,193271.111678,196068.566166,190832.170229,198557.02033,193105.73231,196331.430007,195811.508995,203631.204084,201446.444178,209400.738342,210858.931832,215496.522265,222719.638451,227533.11144,215105.110504,227223.17215,226267.519894,231752.916417,236056.286551,231018.899779,237216.82207,229846.83522,223312.123544,240302.291613,246274.363475,240675.668237,234277.40136,236049.820531,243297.032377,244401.119,251282.347966,252891.876148,260521.241175,261234.844701,259969.057401,255483.033259,271550.084814,274080.327571,278696.037377,284834.870491,276911.407452,276497.368629,282705.625543,285086.100507,287854.832799,287950.795865,300128.234954,304565.959689,311708.802848,313323.82903,329603.45566,323007.412651,310320.087813,324011.961931,335757.176395,344533.922417,356619.196281,382659.529377,393013.760269,369497.786765,357785.928824,325355.043031,357294.251395,368987.93625,367082.355903,383490.763745,359833.215212,381441.469522,385368.482198,393392.015714,393979.863082,405146.164781,422981.258412,434118.028748,435764.909962,401358.205282,368594.140221,414894.870267,438532.63371,445528.145887,466037.248919,486927.803621,472822.542383,462670.342347,513913.796773,524495.954188,517609.162181,533224.275907,558564.712876,593422.315425,585845.169997,612505.863742,626497.698044,637957.354375,615580.372641,662657.30351,660043.938161,683603.830911,653245.637775,633688.009607,663587.155555,611559.030756,619863.823055,578565.086418,637050.212629,618556.676215,567612.093795,619016.368332,648508.984146,619906.208213,648589.745462,640834.203091,659649.023064,666952.802899,677073.214348,716204.9465,740496.105544,732361.193823,701319.381191,687125.878853,749874.490177,773960.625557,794330.599569,834421.825257,865643.858434,830768.782898,870232.760486,902518.706823,916244.319744,939832.506002,957453.486066,952590.865425,1012693.828409,1003502.554164,1041350.402122,1035432.105235,953084.914693,945713.370263,1007076.238448,1059004.430455,1110926.517414,1131409.596436,1187084.402954,1213404.713566,1225930.938107,1231678.623984,1277026.502956,1256145.466756,1207289.050617,1374318.858171,1463319.480592,1429778.49055,1441739.424332,1475663.092964,1480289.747546,1453092.826507,1360070.328773],"N":[2104.937247,2290.157463,2387.663038,2544.421493,2674.003483,2870.338059,2611.112819,2912.382218,3110.926103,3272.380268,3369.00133,3688.700515,3885.210217,3344.397944,3262.341924,3268.659887,3587.210443,3825.82469,3988.087884,4201.120211,4227.408959,4353.837652,3992.05302,4049.455395,4351.756215,4589.931847,4679.178634,4888.36792,4801.245968,5426.373508,6228.47555,6310.528677,6943.581811,5639.39881,5659.868531,4966.233545,5481.637988,5148.217255,4169.405013,4511.922464,4561.24349,4005.18364,2916.123036,2742.141084,3011.592948,2902.146701,2778.052421,3018.0653,3502.466538,4709.187557,4573.215142,4973.797029,5080.112158,5455.735598,5105.979984,5493.324145,5739.552449,5510.376628,5475.022136,5723.606369,5797.314129,5612.716176,5882.885138,5963.277262,6049.44275,6577.104335,6643.968315,6388.412692,6602.756868,5912.929561,5677.264852,6189.332046,6174.893776,6016.26579,6074.364939,5951.166377,5438.121931,5361.666762,5683.361998,5138.674053,4850.197066,5507.233982,5768.361887,5698.298151,5639.140809,5291.152393,5655.502597,5606.776851,5617.884976,6130.490432,6056.299715,6367.481758,6460.934147,6531.613818,6100.926246,6050.803165,6327.819474,6397.156294,6175.109335,6008.897574,5733.949468,6036.277096,6606.501645,6559.220601,6758.964733,6479.076667,6675.689779,7196.736007,7238.752352,7999.092229,8527.889984,8577.971897,8816.707633,8897.328027,9274.559298,9596.696074,9396.333193,9941.562058,10043.79522,9691.793986,9373.510062,9670.133677,9603.728999,9913.958947,9309.21938,9283.591543,9434.918138,9345.392111,9398.546367,8860.578877,8152.838813,9038.898633,9229.022128,9541.629607,9815.437783,10324.969416,10562.621888,10434.4191,10590.009135,9998.336431,9860.423878,10420.586819,10900.548457,11323.658252,11637.88945,11835.293463,11839.048126,12524.317847,12395.741438,12267.508464,13061.859757,13068.459886,13546.294989,13843.135217,13239.157331,12755.298006,13590.244089,13349.498179,13150.337069,13881.933215,14391.583434,13136.943198,12622.05291,13139.028817,13230.262865,12993.273024,12938.179199,13968.227908,13967.472267,14183.506584,13994.518901,13140.059773,13067.169859,13597.15544,14121.201176,14304.12896,14388.540715,14371.808804,13467.676661,10228.955223,11713.759497,11441.328609,12399.512825,13242.435014,13748.810345,13708.199467,14076.01414,15754.454613,16929.008544,16612.882868,17925.415644,18127.869401,18206.998395,19497.475607,19895.133976,20205.843208,21534.836711,22281.599146,22347.606754,21711.874991,22233.435809,22123.98095,21247.688628,22124.141921,21962.976137,21031.339371,19966.579389,21905.940147,22927.831284,22189.187696,23093.24014,23879.75679,23131.362795,22362.994218,21752.988505,21810.25244,22804.587896,23662.719669,24688.293985,25654.576063,25495.284309,26050.145849,25322.962071,27129.341816,29298.646206,29864.787507,30330.065897,30579.51973,31694.538097,31920.922565,34166.505218,35660.311115,36023.675458,36797.994526,34454.692117,34465.008098,33988.428747,32803.412624,30244.580576,32463.441855,33512.855129,34731.173637,36033.344354,35008.822774,34367.426771,34784.576268,36297.051687,36653.131046,36552.214077,35349.964104,35504.187202,31463.915995,34769.482307,34759.350808,35346.461577,36117.91733,36130.862192,34011.630666,33750.638503,36927.464643]},"fx":[43.38,43.62,43.46,43.35,43.98,43.93,45.04,45.86,44.97,43.9,44.25,44.528,44.901,46.16,45.805,46.42,46.476,45.715,44.835,44.551,44.04,44.005,44.016,43.045,40.969,40.546,40.53,40.398,40.575,39.575,39.174,39.455,39.245,39.314,39.91,39.889,40.386,42.531,42.852,42.434,43.625,46.601,49.403,49.87,48.065,48.733,50.65,50.784,49.871,46.969,47.801,47.626,48.75,47.81,46.918,46.458,46.4,46.098,45.9,44.8,44.25,46.358,46.4,46.36,46.873,44.69,44.42,45.8,44.81,45.838,45.25,44.61,44.3,45.083,44.76,44.01,45.85,48.86,48.628,51.903,53.0,50.0,49.068,51.338,52.538,56.228,56.798,55.423,55.628,53.008,53.958,54.838,54.753,53.303,53.858,54.388,54.228,56.378,60.188,60.808,67.39,62.91,61.32,62.413,61.78,62.31,62.02,59.84,60.418,58.9,60.038,60.25,60.448,61.553,61.433,61.853,63.378,61.796,61.754,62.509,63.442,63.825,63.724,64.118,66.143,65.92,65.444,66.9,66.455,68.093,68.73,66.368,66.438,67.133,67.416,67.007,67.1266,66.8163,66.903,68.608,67.933,67.821,66.6932,64.79,64.06,64.6186,64.7851,64.1235,63.9762,65.36,64.8424,64.4148,64.062,63.7699,64.91,64.8955,66.61,67.43,68.7967,68.685,71.405,72.95,73.65,69.92,69.9225,71.12,71.19,69.5,69.8118,69.98,69.325,69.0775,71.6802,70.4987,70.99,71.5474,71.311,71.64,71.93,75.4,75.2585,75.96,75.7,74.99,73.1283,73.845,74.264,74.0488,73.134,72.9388,73.1509,73.4453,74.1058,72.3935,74.2876,74.252,73.4112,74.322,74.7972,75.0549,74.4312,75.039,75.068,75.8278,76.589,77.5209,78.8983,79.5715,79.9679,81.4806,82.2392,81.6309,82.8351,81.5799,82.652,82.1005,81.7651,82.6839,82.0754,82.2528,82.7004,83.193,83.2965,83.3303,82.302,83.1097,82.9119,83.365,83.4511,83.3209,83.4509,83.739,83.8951,83.7164,84.0891,84.4716,85.7866,86.647,87.327,85.6949,85.1708,85.3613,85.4553,87.7146,87.5917,88.7045,88.6345,89.3648,89.7694,91.7819,91.0074,94.7818,94.9166,96.0482,94.7905,95.6848,95.3803,96.0507,95.1524,92.4499]},"nogold":{"name":"No gold rally after 2024","desc":"From Jan 2025 gold keeps its real month-to-month moves but grows at its 2006\u20132024 median: gold grows 12.3% a year after Dec 2024 instead of 22.6%.","prices":{"L":[1988.265137,2181.443186,2312.130271,2437.451219,2518.013368,2739.358656,2488.87547,2781.52645,2976.806744,3152.101312,3226.60122,3555.86554,3731.152099,3218.172035,3235.558736,3260.661202,3558.083018,3767.539209,3934.248553,4135.50901,4166.49181,4285.628353,3938.209207,4029.445321,4324.081472,4553.121426,4638.292404,4846.981225,4776.197235,5387.139495,6263.623591,6195.901026,6631.253597,5523.368263,5566.921634,4980.955012,5475.674835,5133.739111,4211.182817,4550.643568,4599.213545,4107.266762,3009.481467,2849.859582,3105.495866,3004.151727,2881.857555,3149.242399,3649.28459,4741.031586,4635.930246,5027.450236,5061.665804,5526.555586,5167.87041,5533.31922,5729.993694,5399.007569,5447.978804,5810.414533,5865.260452,5670.991241,5945.890639,6027.192557,6085.411062,6746.837783,6778.805917,6573.167659,6821.121407,6116.935134,5915.817932,6460.08568,6390.47832,6228.098622,6313.696919,6139.607669,5611.227711,5545.295155,5928.000391,5375.624868,5110.224962,5790.920127,6024.525533,5944.154347,5878.536808,5527.313857,5934.146026,5892.239998,5915.980169,6446.410088,6355.644733,6685.606695,6757.79642,6877.43166,6480.157264,6454.254996,6763.13811,6862.48577,6670.929578,6555.749287,6239.343338,6564.984084,7205.431467,7099.911449,7276.095121,6988.2987,7191.9262,7725.770847,7727.202348,8419.125573,8900.417331,9021.330616,9302.403006,9335.377652,9754.492692,10089.316972,9794.385417,10390.28146,10497.707977,10082.318147,9750.024026,10065.058785,10024.586641,10292.046479,9670.250392,9616.733679,9752.458014,9612.543157,9652.10642,9138.915367,8456.860252,9368.772378,9524.894028,9886.844283,10111.971903,10639.385667,10845.527791,10663.274898,10737.483437,10218.245202,10115.401916,10649.796368,11082.003423,11462.701624,11692.114104,12008.117347,11956.710657,12694.215636,12545.281523,12377.39761,13112.148124,13007.91316,13414.302638,13914.772477,13286.079851,12838.128159,13654.052991,13577.632292,13515.846846,14333.131925,14807.746249,13731.968292,13097.811801,13703.616302,13730.758759,13594.203876,13564.576838,14600.982869,14704.145684,14910.062068,14758.168194,13971.544789,13916.959026,14487.026974,15037.233038,15219.859995,15324.71451,15098.535739,14140.956638,10938.082096,12535.711659,12233.958866,13149.112307,14097.314983,14455.549544,14318.204445,14796.450288,16479.519552,17752.552549,17316.470541,18502.162143,18686.526427,18669.948502,19969.322243,20212.163607,20346.165059,22043.876375,22650.619616,22715.756023,21950.710317,22402.525302,22313.056376,21670.328986,22495.839537,22242.678757,21435.166457,20389.439873,22305.06788,23257.778302,22390.102178,23442.065488,24314.86016,23461.755409,22616.41199,21965.469046,22095.344574,23022.60355,23759.933379,24645.060707,25411.936253,24846.571534,25325.366231,24642.409682,26167.195411,28387.856673,28565.260823,29212.21961,29722.947556,30386.439991,30577.264626,32561.995433,33907.931843,34292.900085,35091.316301,32727.206298,32731.931809,32000.343242,31451.695118,29420.636134,31486.31681,32514.849472,33224.066687,34342.246968,33395.007096,32952.337866,33337.235372,34778.52825,35276.120485,35205.786933,34180.421998,34189.078422,30206.05512,32877.345215,32536.013063,33025.862136,33841.56065,33537.807927,31547.36307,31871.094648,35192.061382],"M":[980.939591,1056.242923,1067.40384,1187.495965,1299.098302,1351.532422,1227.277761,1347.90529,1431.468545,1530.252207,1568.367616,1744.07033,1871.149044,1589.995496,1409.81315,1376.681508,1531.388592,1651.784217,1724.443567,1800.834622,1835.685908,1907.867712,1751.114365,1722.111428,1855.054245,1963.398327,2069.78699,2128.309314,2096.132101,2383.57328,2638.301668,2827.644508,3264.095875,2543.40471,2519.955518,2087.724623,2340.616914,2200.54867,1708.061442,1822.812345,1865.061691,1562.268983,1073.090783,994.849965,1141.951199,1052.689093,1003.929204,1072.561018,1255.243761,1825.919414,1826.997575,1998.780235,2115.076256,2297.70525,2167.74042,2341.074159,2437.413393,2413.356116,2370.505025,2523.723604,2662.418865,2549.920089,2679.668415,2786.924542,2865.534885,3037.230747,3118.788292,2925.349604,2920.809839,2583.497324,2409.68357,2638.183023,2693.947302,2640.749217,2643.228837,2665.875521,2413.430637,2345.276998,2423.171504,2198.759097,2010.963954,2323.614333,2523.960987,2511.604652,2481.688897,2326.550716,2442.986622,2412.384327,2397.76719,2656.516957,2638.564017,2837.027634,2943.918672,2887.964886,2664.765256,2618.780792,2691.396996,2725.757004,2560.793613,2425.575112,2333.86616,2478.287587,2684.332098,2763.367201,2900.513264,2738.087757,2816.421743,3084.173719,3187.288438,3709.479609,4116.246557,4030.421374,4109.735363,4256.994613,4390.367348,4617.991094,4708.723723,4916.047911,4988.92276,4916.403263,4745.645978,4937.205683,4875.999792,5162.396453,4881.739067,4912.12552,5036.051439,5116.631181,5155.372,4790.121773,4325.229151,4824.397397,4992.028937,5093.356461,5316.465285,5605.421363,5856.007545,5900.048681,6146.87312,5653.98053,5481.285471,5861.572761,6264.009378,6606.327264,6927.118991,6785.46506,6918.240659,7217.163233,7224.298055,7252.634842,7809.129115,8042.96465,8519.219123,8273.372435,7945.712377,7691.940704,8256.949901,7784.553076,7487.915552,7795.526585,8234.753069,7167.078719,7090.00062,7262.047033,7429.014906,7083.521424,7027.748335,7626.77288,7379.237133,7557.361012,7449.388117,6797.379809,6735.898565,6975.143464,7316.541526,7460.8802,7459.835153,7859.981713,7416.096538,5321.479346,6097.817338,5983.4014,6667.314009,6961.351117,7553.170349,7700.473036,7715.395791,8864.094061,9348.130458,9371.448324,10492.448502,10704.835962,10874.892449,11575.234976,12140.482725,12539.303049,12814.236236,13588.196735,13623.012743,13441.545343,13822.517279,13665.700734,12744.77521,13359.462834,13443.063448,12740.086058,12069.947261,13476.317999,14299.790171,14055.834994,14312.188832,14587.811807,14334.839204,13987.952745,13772.662019,13701.67034,14413.965514,15233.709507,16189.667045,17100.862419,17786.363572,18330.518706,17633.708639,19340.458684,20687.968096,21664.337975,21617.751384,21542.549961,22906.405485,23412.423473,25276.210814,26544.323427,26640.11801,27113.741285,25368.354605,25416.686394,25697.364616,24128.890808,21590.607789,23255.485764,24171.007278,25705.340318,26766.755267,26029.375253,25302.227375,25658.432079,26886.225474,27330.095005,27180.611839,26224.46626,26690.67489,23735.397467,26872.620672,27574.932386,27841.385388,28317.684691,28819.775713,26778.253837,25786.54024,27764.680598],"G":[18864.515012,18147.076924,18925.550584,18611.892953,19046.791355,20562.145678,20899.297075,22622.074764,23184.567112,24974.561347,24760.337626,25803.324442,29140.782561,29520.082967,27961.690008,29283.291039,28925.095811,27201.858152,26913.918859,28628.782654,27779.738897,28481.510748,29239.941809,28312.209077,27648.629323,26570.036088,26032.946252,26691.508278,27044.483431,29104.807968,30707.047689,30534.595259,32407.358788,35866.18231,38347.065217,36110.664009,34418.373084,37263.420446,39177.355327,38267.000893,35687.89697,40172.394747,34908.04531,40112.248244,41837.789045,44502.543072,46947.0197,46110.134755,44148.114649,45214.810854,43569.921349,44640.771053,45583.015371,47333.10126,47895.035025,53857.069639,49860.831665,48968.94139,50332.447752,48888.90272,51169.296693,54977.524061,56591.209242,53628.446213,57257.728571,57174.368134,58952.487368,62011.866401,62231.706205,59728.427305,62280.710338,62668.156022,67275.889731,67556.897956,65584.015197,69871.347414,81633.360912,77141.735169,81665.810349,88213.668447,80777.992875,84547.057785,81613.094302,83333.848753,84951.462991,85379.508736,88474.329408,86678.988549,90971.604889,91110.190001,89903.81061,90989.038265,88900.920205,85783.672664,82324.560508,84009.990192,77295.647613,75989.440033,71269.61509,77188.752841,90969.618262,80661.055117,78423.896153,75395.435415,71699.418759,74587.562643,79083.313866,74084.093852,75485.916211,70726.126438,76476.94006,74370.20681,75022.52642,71732.340219,69238.749793,69934.729129,72163.394761,75959.453191,71972.312228,71055.768926,72049.998399,72890.933966,71655.2247,67361.153185,71793.391513,70510.167101,71609.073039,68324.540834,67496.907287,72796.719884,81183.615358,78386.060877,81939.54268,77991.15687,84971.246104,86388.517733,83811.565325,83805.132426,81471.855565,76664.024779,74536.681818,78178.259524,79652.609838,77026.035665,77282.358466,78291.235255,76536.347058,77309.888434,80125.590748,79675.291822,78122.566342,77961.541511,79524.987333,81114.699874,81090.981726,81584.010832,83203.435018,83169.180066,81643.881829,79685.483816,81229.425811,82353.317106,84564.425359,80778.269888,84598.848539,88804.346091,88399.880002,84972.713072,84650.933348,86346.981169,92316.619116,93023.564102,102789.621712,97508.498969,101215.125638,98887.231153,102149.423369,106866.189849,105991.897178,112436.650721,119330.76306,125230.453994,128233.671738,138434.727855,136038.460234,131558.955383,131173.447333,123937.010056,130133.595958,126472.490681,118667.368633,118068.501954,122836.64792,129621.572853,123327.259482,126079.517022,124986.27179,122244.316868,124869.818011,124532.912116,127284.550173,125923.28114,133349.00328,138088.893823,136748.352564,133369.710827,133088.036965,130884.563116,129506.472384,127026.411977,125766.256106,132804.329862,140907.288659,146570.479675,141311.320664,150428.26982,152057.287284,151003.888251,147211.052561,150620.752578,151035.587047,144176.345101,154218.820794,157618.017475,158196.818564,157887.966572,157946.469355,171332.29104,178058.063615,179263.350894,180778.397273,188072.369298,196209.138787,205930.658219,213767.282809,207464.473437,209351.991961,223434.715465,226470.807527,239117.620407,253453.533619,249817.840011,249569.906023,253065.194456,267855.332463,296413.394551,303235.607357,323218.561862,328522.824595,364388.229857,396795.78567,353638.566148,359435.618796,358224.119212,308361.510216,314092.997233,338990.885138,316521.209799,289812.263306,261010.462087],"U":[74909.799237,77687.066709,77480.146386,80126.25276,80512.726094,81038.909852,81666.769327,86263.23183,84583.965748,84720.665202,85595.077204,87168.063907,89042.838101,88866.16262,88265.782197,89964.886601,92177.412135,92967.528241,94107.591916,95250.959388,95441.269686,96763.874331,94858.405612,93765.053079,93156.605949,95371.264185,93712.697974,90471.648388,92190.880995,93246.018231,93727.082121,90415.572975,89272.559605,84029.77523,82499.98932,82065.575053,87098.848898,92874.89607,85650.627021,84066.360148,87641.294805,85240.572253,75156.969022,70396.799862,68539.93458,63608.927708,59049.083367,64363.368389,69289.730683,68818.22973,70145.569877,75142.806477,79659.34843,81005.465009,77985.395883,81817.951095,83258.863245,79709.750669,81794.471322,84613.778124,84859.486548,81666.166406,77526.363481,82852.35752,79952.794707,82997.877689,85601.628116,88233.49887,92056.544638,96359.3864,98344.431838,96950.874874,99089.011273,99655.276832,97252.071332,93641.031206,91753.756961,91323.097904,100780.188095,107285.917096,110628.630986,108995.92702,111545.277528,120496.668678,122487.554019,123159.473148,129482.48658,128046.606978,131359.177663,128357.916629,128187.78837,130980.136971,131913.049166,135013.977297,138218.742567,144758.045282,147046.563024,156385.990119,164649.480482,174731.328986,187959.247019,180889.428224,184344.188585,193271.111678,196068.566166,190832.170229,198557.02033,193105.73231,196331.430007,195811.508995,203631.204084,201446.444178,209400.738342,210858.931832,215496.522265,222719.638451,227533.11144,215105.110504,227223.17215,226267.519894,231752.916417,236056.286551,231018.899779,237216.82207,229846.83522,223312.123544,240302.291613,246274.363475,240675.668237,234277.40136,236049.820531,243297.032377,244401.119,251282.347966,252891.876148,260521.241175,261234.844701,259969.057401,255483.033259,271550.084814,274080.327571,278696.037377,284834.870491,276911.407452,276497.368629,282705.625543,285086.100507,287854.832799,287950.795865,300128.234954,304565.959689,311708.802848,313323.82903,329603.45566,323007.412651,310320.087813,324011.961931,335757.176395,344533.922417,356619.196281,382659.529377,393013.760269,369497.786765,357785.928824,325355.043031,357294.251395,368987.93625,367082.355903,383490.763745,359833.215212,381441.469522,385368.482198,393392.015714,393979.863082,405146.164781,422981.258412,434118.028748,435764.909962,401358.205282,368594.140221,414894.870267,438532.63371,445528.145887,466037.248919,486927.803621,472822.542383,462670.342347,513913.796773,524495.954188,517609.162181,533224.275907,558564.712876,593422.315425,585845.169997,612505.863742,626497.698044,637957.354375,615580.372641,662657.30351,660043.938161,683603.830911,653245.637775,633688.009607,663587.155555,611559.030756,619863.823055,578565.086418,637050.212629,618556.676215,567612.093795,619016.368332,648508.984146,619906.208213,648589.745462,640834.203091,659649.023064,666952.802899,677073.214348,716204.9465,740496.105544,732361.193823,701319.381191,687125.878853,749874.490177,773960.625557,794330.599569,834421.825257,865643.858434,830768.782898,870232.760486,902518.706823,916244.319744,939832.506002,957453.486066,952590.865425,1012693.828409,1003502.554164,1041350.402122,1035432.105235,953084.914693,945713.370263,1007076.238448,1059004.430455,1110926.517414,1131409.596436,1187084.402954,1213404.713566,1225930.938107,1231678.623984,1277026.502956,1256145.466756,1207289.050617,1374318.858171,1463319.480592,1429778.49055,1441739.424332,1475663.092964,1480289.747546,1453092.826507,1360070.328773],"N":[2104.937247,2290.157463,2387.663038,2544.421493,2674.003483,2870.338059,2611.112819,2912.382218,3110.926103,3272.380268,3369.00133,3688.700515,3885.210217,3344.397944,3262.341924,3268.659887,3587.210443,3825.82469,3988.087884,4201.120211,4227.408959,4353.837652,3992.05302,4049.455395,4351.756215,4589.931847,4679.178634,4888.36792,4801.245968,5426.373508,6228.47555,6310.528677,6943.581811,5639.39881,5659.868531,4966.233545,5481.637988,5148.217255,4169.405013,4511.922464,4561.24349,4005.18364,2916.123036,2742.141084,3011.592948,2902.146701,2778.052421,3018.0653,3502.466538,4709.187557,4573.215142,4973.797029,5080.112158,5455.735598,5105.979984,5493.324145,5739.552449,5510.376628,5475.022136,5723.606369,5797.314129,5612.716176,5882.885138,5963.277262,6049.44275,6577.104335,6643.968315,6388.412692,6602.756868,5912.929561,5677.264852,6189.332046,6174.893776,6016.26579,6074.364939,5951.166377,5438.121931,5361.666762,5683.361998,5138.674053,4850.197066,5507.233982,5768.361887,5698.298151,5639.140809,5291.152393,5655.502597,5606.776851,5617.884976,6130.490432,6056.299715,6367.481758,6460.934147,6531.613818,6100.926246,6050.803165,6327.819474,6397.156294,6175.109335,6008.897574,5733.949468,6036.277096,6606.501645,6559.220601,6758.964733,6479.076667,6675.689779,7196.736007,7238.752352,7999.092229,8527.889984,8577.971897,8816.707633,8897.328027,9274.559298,9596.696074,9396.333193,9941.562058,10043.79522,9691.793986,9373.510062,9670.133677,9603.728999,9913.958947,9309.21938,9283.591543,9434.918138,9345.392111,9398.546367,8860.578877,8152.838813,9038.898633,9229.022128,9541.629607,9815.437783,10324.969416,10562.621888,10434.4191,10590.009135,9998.336431,9860.423878,10420.586819,10900.548457,11323.658252,11637.88945,11835.293463,11839.048126,12524.317847,12395.741438,12267.508464,13061.859757,13068.459886,13546.294989,13843.135217,13239.157331,12755.298006,13590.244089,13349.498179,13150.337069,13881.933215,14391.583434,13136.943198,12622.05291,13139.028817,13230.262865,12993.273024,12938.179199,13968.227908,13967.472267,14183.506584,13994.518901,13140.059773,13067.169859,13597.15544,14121.201176,14304.12896,14388.540715,14371.808804,13467.676661,10228.955223,11713.759497,11441.328609,12399.512825,13242.435014,13748.810345,13708.199467,14076.01414,15754.454613,16929.008544,16612.882868,17925.415644,18127.869401,18206.998395,19497.475607,19895.133976,20205.843208,21534.836711,22281.599146,22347.606754,21711.874991,22233.435809,22123.98095,21247.688628,22124.141921,21962.976137,21031.339371,19966.579389,21905.940147,22927.831284,22189.187696,23093.24014,23879.75679,23131.362795,22362.994218,21752.988505,21810.25244,22804.587896,23662.719669,24688.293985,25654.576063,25495.284309,26050.145849,25322.962071,27129.341816,29298.646206,29864.787507,30330.065897,30579.51973,31694.538097,31920.922565,34166.505218,35660.311115,36023.675458,36797.994526,34454.692117,34465.008098,33988.428747,32803.412624,30244.580576,32463.441855,33512.855129,34731.173637,36033.344354,35008.822774,34367.426771,34784.576268,36297.051687,36653.131046,36552.214077,35349.964104,35504.187202,31463.915995,34769.482307,34759.350808,35346.461577,36117.91733,36130.862192,34011.630666,33750.638503,36927.464643]},"fx":[43.38,43.62,43.46,43.35,43.98,43.93,45.04,45.86,44.97,43.9,44.25,44.528,44.901,46.16,45.805,46.42,46.476,45.715,44.835,44.551,44.04,44.005,44.016,43.045,40.969,40.546,40.53,40.398,40.575,39.575,39.174,39.455,39.245,39.314,39.91,39.889,40.386,42.531,42.852,42.434,43.625,46.601,49.403,49.87,48.065,48.733,50.65,50.784,49.871,46.969,47.801,47.626,48.75,47.81,46.918,46.458,46.4,46.098,45.9,44.8,44.25,46.358,46.4,46.36,46.873,44.69,44.42,45.8,44.81,45.838,45.25,44.61,44.3,45.083,44.76,44.01,45.85,48.86,48.628,51.903,53.0,50.0,49.068,51.338,52.538,56.228,56.798,55.423,55.628,53.008,53.958,54.838,54.753,53.303,53.858,54.388,54.228,56.378,60.188,60.808,67.39,62.91,61.32,62.413,61.78,62.31,62.02,59.84,60.418,58.9,60.038,60.25,60.448,61.553,61.433,61.853,63.378,61.796,61.754,62.509,63.442,63.825,63.724,64.118,66.143,65.92,65.444,66.9,66.455,68.093,68.73,66.368,66.438,67.133,67.416,67.007,67.1266,66.8163,66.903,68.608,67.933,67.821,66.6932,64.79,64.06,64.6186,64.7851,64.1235,63.9762,65.36,64.8424,64.4148,64.062,63.7699,64.91,64.8955,66.61,67.43,68.7967,68.685,71.405,72.95,73.65,69.92,69.9225,71.12,71.19,69.5,69.8118,69.98,69.325,69.0775,71.6802,70.4987,70.99,71.5474,71.311,71.64,71.93,75.4,75.2585,75.96,75.7,74.99,73.1283,73.845,74.264,74.0488,73.134,72.9388,73.1509,73.4453,74.1058,72.3935,74.2876,74.252,73.4112,74.322,74.7972,75.0549,74.4312,75.039,75.068,75.8278,76.589,77.5209,78.8983,79.5715,79.9679,81.4806,82.2392,81.6309,82.8351,81.5799,82.652,82.1005,81.7651,82.6839,82.0754,82.2528,82.7004,83.193,83.2965,83.3303,82.302,83.1097,82.9119,83.365,83.4511,83.3209,83.4509,83.739,83.8951,83.7164,84.0891,84.4716,85.7866,86.647,87.327,85.6949,85.1708,85.3613,85.4553,87.7146,87.5917,88.7045,88.6345,89.3648,89.7694,91.7819,91.0074,94.7818,94.9166,96.0482,94.7905,95.6848,95.3803,96.0507,95.1524,92.4499]},"halfinr":{"name":"Rupee depreciation halved","desc":"Same rupee ups and downs, but it falls 1.8% a year instead of 3.6% (whole period); gold and the S&P 500 in rupees are lower accordingly.","prices":{"L":[1988.265137,2181.443186,2312.130271,2437.451219,2518.013368,2739.358656,2488.87547,2781.52645,2976.806744,3152.101312,3226.60122,3555.86554,3731.152099,3218.172035,3235.558736,3260.661202,3558.083018,3767.539209,3934.248553,4135.50901,4166.49181,4285.628353,3938.209207,4029.445321,4324.081472,4553.121426,4638.292404,4846.981225,4776.197235,5387.139495,6263.623591,6195.901026,6631.253597,5523.368263,5566.921634,4980.955012,5475.674835,5133.739111,4211.182817,4550.643568,4599.213545,4107.266762,3009.481467,2849.859582,3105.495866,3004.151727,2881.857555,3149.242399,3649.28459,4741.031586,4635.930246,5027.450236,5061.665804,5526.555586,5167.87041,5533.31922,5729.993694,5399.007569,5447.978804,5810.414533,5865.260452,5670.991241,5945.890639,6027.192557,6085.411062,6746.837783,6778.805917,6573.167659,6821.121407,6116.935134,5915.817932,6460.08568,6390.47832,6228.098622,6313.696919,6139.607669,5611.227711,5545.295155,5928.000391,5375.624868,5110.224962,5790.920127,6024.525533,5944.154347,5878.536808,5527.313857,5934.146026,5892.239998,5915.980169,6446.410088,6355.644733,6685.606695,6757.79642,6877.43166,6480.157264,6454.254996,6763.13811,6862.48577,6670.929578,6555.749287,6239.343338,6564.984084,7205.431467,7099.911449,7276.095121,6988.2987,7191.9262,7725.770847,7727.202348,8419.125573,8900.417331,9021.330616,9302.403006,9335.377652,9754.492692,10089.316972,9794.385417,10390.28146,10497.707977,10082.318147,9750.024026,10065.058785,10024.586641,10292.046479,9670.250392,9616.733679,9752.458014,9612.543157,9652.10642,9138.915367,8456.860252,9368.772378,9524.894028,9886.844283,10111.971903,10639.385667,10845.527791,10663.274898,10737.483437,10218.245202,10115.401916,10649.796368,11082.003423,11462.701624,11692.114104,12008.117347,11956.710657,12694.215636,12545.281523,12377.39761,13112.148124,13007.91316,13414.302638,13914.772477,13286.079851,12838.128159,13654.052991,13577.632292,13515.846846,14333.131925,14807.746249,13731.968292,13097.811801,13703.616302,13730.758759,13594.203876,13564.576838,14600.982869,14704.145684,14910.062068,14758.168194,13971.544789,13916.959026,14487.026974,15037.233038,15219.859995,15324.71451,15098.535739,14140.956638,10938.082096,12535.711659,12233.958866,13149.112307,14097.314983,14455.549544,14318.204445,14796.450288,16479.519552,17752.552549,17316.470541,18502.162143,18686.526427,18669.948502,19969.322243,20212.163607,20346.165059,22043.876375,22650.619616,22715.756023,21950.710317,22402.525302,22313.056376,21670.328986,22495.839537,22242.678757,21435.166457,20389.439873,22305.06788,23257.778302,22390.102178,23442.065488,24314.86016,23461.755409,22616.41199,21965.469046,22095.344574,23022.60355,23759.933379,24645.060707,25411.936253,24846.571534,25325.366231,24642.409682,26167.195411,28387.856673,28565.260823,29212.21961,29722.947556,30386.439991,30577.264626,32561.995433,33907.931843,34292.900085,35091.316301,32727.206298,32731.931809,32000.343242,31451.695118,29420.636134,31486.31681,32514.849472,33224.066687,34342.246968,33395.007096,32952.337866,33337.235372,34778.52825,35276.120485,35205.786933,34180.421998,34189.078422,30206.05512,32877.345215,32536.013063,33025.862136,33841.56065,33537.807927,31547.36307,31871.094648,35192.061382],"M":[980.939591,1056.242923,1067.40384,1187.495965,1299.098302,1351.532422,1227.277761,1347.90529,1431.468545,1530.252207,1568.367616,1744.07033,1871.149044,1589.995496,1409.81315,1376.681508,1531.388592,1651.784217,1724.443567,1800.834622,1835.685908,1907.867712,1751.114365,1722.111428,1855.054245,1963.398327,2069.78699,2128.309314,2096.132101,2383.57328,2638.301668,2827.644508,3264.095875,2543.40471,2519.955518,2087.724623,2340.616914,2200.54867,1708.061442,1822.812345,1865.061691,1562.268983,1073.090783,994.849965,1141.951199,1052.689093,1003.929204,1072.561018,1255.243761,1825.919414,1826.997575,1998.780235,2115.076256,2297.70525,2167.74042,2341.074159,2437.413393,2413.356116,2370.505025,2523.723604,2662.418865,2549.920089,2679.668415,2786.924542,2865.534885,3037.230747,3118.788292,2925.349604,2920.809839,2583.497324,2409.68357,2638.183023,2693.947302,2640.749217,2643.228837,2665.875521,2413.430637,2345.276998,2423.171504,2198.759097,2010.963954,2323.614333,2523.960987,2511.604652,2481.688897,2326.550716,2442.986622,2412.384327,2397.76719,2656.516957,2638.564017,2837.027634,2943.918672,2887.964886,2664.765256,2618.780792,2691.396996,2725.757004,2560.793613,2425.575112,2333.86616,2478.287587,2684.332098,2763.367201,2900.513264,2738.087757,2816.421743,3084.173719,3187.288438,3709.479609,4116.246557,4030.421374,4109.735363,4256.994613,4390.367348,4617.991094,4708.723723,4916.047911,4988.92276,4916.403263,4745.645978,4937.205683,4875.999792,5162.396453,4881.739067,4912.12552,5036.051439,5116.631181,5155.372,4790.121773,4325.229151,4824.397397,4992.028937,5093.356461,5316.465285,5605.421363,5856.007545,5900.048681,6146.87312,5653.98053,5481.285471,5861.572761,6264.009378,6606.327264,6927.118991,6785.46506,6918.240659,7217.163233,7224.298055,7252.634842,7809.129115,8042.96465,8519.219123,8273.372435,7945.712377,7691.940704,8256.949901,7784.553076,7487.915552,7795.526585,8234.753069,7167.078719,7090.00062,7262.047033,7429.014906,7083.521424,7027.748335,7626.77288,7379.237133,7557.361012,7449.388117,6797.379809,6735.898565,6975.143464,7316.541526,7460.8802,7459.835153,7859.981713,7416.096538,5321.479346,6097.817338,5983.4014,6667.314009,6961.351117,7553.170349,7700.473036,7715.395791,8864.094061,9348.130458,9371.448324,10492.448502,10704.835962,10874.892449,11575.234976,12140.482725,12539.303049,12814.236236,13588.196735,13623.012743,13441.545343,13822.517279,13665.700734,12744.77521,13359.462834,13443.063448,12740.086058,12069.947261,13476.317999,14299.790171,14055.834994,14312.188832,14587.811807,14334.839204,13987.952745,13772.662019,13701.67034,14413.965514,15233.709507,16189.667045,17100.862419,17786.363572,18330.518706,17633.708639,19340.458684,20687.968096,21664.337975,21617.751384,21542.549961,22906.405485,23412.423473,25276.210814,26544.323427,26640.11801,27113.741285,25368.354605,25416.686394,25697.364616,24128.890808,21590.607789,23255.485764,24171.007278,25705.340318,26766.755267,26029.375253,25302.227375,25658.432079,26886.225474,27330.095005,27180.611839,26224.46626,26690.67489,23735.397467,26872.620672,27574.932386,27841.385388,28317.684691,28819.775713,26778.253837,25786.54024,27764.680598],"G":[18864.515012,18119.224546,18869.312143,18530.773892,18933.762111,20410.711424,20714.533778,22389.816595,22913.514832,24644.698968,24400.488555,25390.508329,28634.684872,28962.876896,27394.423176,28646.554912,28254.07513,26533.853447,26212.691734,27842.753459,26979.439621,27617.21419,28314.549838,27376.727498,26695.321488,25615.773032,25063.060877,25657.64723,25958.295839,27898.351152,29387.587994,29180.495743,30924.159765,34173.793881,36486.788652,34307.791046,32652.936128,35301.181136,37059.146109,36144.189648,33661.269217,37832.947636,32826.286961,37669.473146,39227.745444,41666.216948,43895.861831,43047.196327,41158.174707,42091.97289,40498.437386,41432.100435,42243.71338,43802.471502,44258.711845,49694.092852,45938.344305,45053.859551,46246.156843,44848.711176,46873.107234,50286.71273,51688.2302,48911.673395,52141.599506,51990.767273,53533.107237,56224.816631,56340.244343,53993.548489,56225.154721,56490.808563,60559.989334,60719.609029,58861.576195,62622.22139,73051.637422,68929.551717,72863.51187,78592.359193,71864.121267,75101.824447,72394.78751,73814.811095,75135.76421,75402.070249,78026.542524,76325.88442,79986.674269,80000.932046,78816.70506,79653.317574,77709.626856,74873.300198,71757.627636,73128.370509,67177.228659,65943.813768,61764.871253,66788.737183,78599.575289,69589.144691,67558.4672,64859.245405,61585.064403,63970.530674,67735.245374,63359.040992,64465.02739,60313.250239,65120.411426,63232.360552,63701.315627,60811.231336,58610.009003,59119.639724,60907.099475,64018.78261,60574.034687,59713.724903,60462.126004,61082.727124,59955.039395,56278.319001,59892.142084,58736.997045,59566.580049,56749.901105,55979.115761,60290.576459,67136.668422,64726.781366,67566.927719,64212.403421,69858.646873,70925.053078,68700.465525,68596.34306,66590.545667,62567.723612,60744.003664,63613.93816,64726.571875,62499.12184,62622.881487,63339.977687,61831.119533,62363.172357,64538.396393,64086.42617,62741.055282,62521.63897,63686.738743,64857.028652,64750.980887,65057.168414,66243.526128,66117.797554,64814.931874,63163.118539,64291.196251,65093.186368,66735.084898,63655.463014,66567.057368,69772.27773,69361.210945,66579.409827,66225.482949,67451.919745,72018.38169,72455.027073,79946.496203,75726.243043,78487.976278,76576.126564,78980.890172,82504.987601,81720.093458,86555.967681,91731.005179,96132.260535,98286.575665,105947.557971,103958.829323,100390.983288,99952.771974,94311.844002,98865.754991,95950.665857,89908.250068,89312.936035,92786.093196,97765.582531,92884.319847,94820.552126,93854.085849,91663.021149,93501.468766,93106.076342,95021.820396,93865.815693,99267.597715,102643.218585,101505.384145,98845.547792,98494.854127,96729.382365,95564.014999,93594.583925,92528.302035,97565.733416,103369.676258,107359.167188,103367.947058,109873.300152,110913.971963,109971.267572,107054.79831,109371.534622,109509.690999,104390.92419,111490.800984,113784.246308,114043.224142,113640.426226,113524.398581,122980.094028,127605.479993,128278.231101,129188.630718,134188.358416,139792.44305,146500.546187,151849.458001,147167.262757,148278.265984,159199.632599,162234.757786,172219.975181,183708.16679,182121.404083,183029.361737,186703.292527,198720.971833,221266.57858,227713.721633,244031.317162,249616.327547,278470.509553,304875.261738,273341.620736,279484.846055,280101.750899,242602.769215,248590.685874,269901.705342,253470.751597,233425.996828,211363.817947],"U":[74909.799237,77567.83155,77249.909352,79777.026252,80034.939973,80442.081725,80944.782292,85377.577419,83595.089109,83601.680174,84351.099456,85773.500142,87496.401436,87188.770133,86475.108934,88008.689347,90039.028556,90684.495001,91655.671167,92635.757905,92691.72696,93827.489242,91856.306378,90666.902748,89944.623131,91946.004475,90221.330752,86967.346113,88488.218629,89380.770455,89699.696995,86405.967392,85186.790873,80064.73044,78497.784825,77968.341992,82631.248808,87984.234671,81019.738945,79402.890044,82664.361575,80276.571183,70674.94643,66109.74149,64264.082014,59554.874818,55211.394063,60087.930128,64597.06974,64065.181417,65200.621934,69741.723349,73823.6963,74963.175412,72064.529501,75493.688868,76708.995788,73336.931728,75153.904065,77621.273651,77734.65867,74698.217499,70809.593503,75565.259432,72808.801624,75473.039474,77732.44764,79999.403059,83341.571917,87107.353009,88782.399334,87394.199227,89197.325963,89569.379738,87283.61918,83925.809426,82108.124799,81601.226445,89917.658322,95584.431315,98420.734038,96819.371258,98946.091107,106732.605886,108334.755558,108767.072844,114192.114401,112752.475405,115497.399093,112706.964673,112379.431302,114662.190578,115307.173475,117842.262277,120477.400671,126007.870555,127797.371428,135712.127947,142691.299104,151188.928176,162400.560424,156059.706576,158803.775749,166262.299476,168409.946465,163668.509421,170065.059685,165150.079769,167667.184135,166982.544309,173392.760992,171277.380237,177801.29732,178756.070746,182415.961404,188277.054173,192041.711706,181291.027373,191237.767489,190150.309282,194479.866002,197815.571193,193297.101436,198187.877634,191744.936721,186025.421296,199890.671417,204553.819187,199606.346935,194029.615644,195206.858704,200900.946486,201531.912455,206888.11588,207913.67766,213888.18032,214134.593152,212790.388013,208817.566206,221619.862803,223362.994116,226775.993673,231459.895097,224686.622437,224049.346978,228717.40311,230311.393673,232202.385947,231934.422347,241406.658589,244600.127833,249976.396794,250922.04992,263541.636728,257920.749727,247457.142756,257966.451282,266920.08985,273516.42535,282676.084643,302866.09384,310643.442686,291593.847707,281944.995734,256007.359301,280720.875015,289519.059094,287623.234922,300018.677064,281091.948154,297571.527287,300159.256208,305967.789031,305969.378886,314173.423884,327547.510438,335655.623102,336427.999764,309448.466525,283751.092582,318934.71991,336636.43349,341481.572103,356669.957107,372103.920776,360804.931996,352549.88085,391070.898112,398472.724272,392693.64822,403997.005182,422526.36094,448248.460016,441866.990632,461310.749909,471169.774739,479051.846636,461583.476125,496192.211648,493476.786589,510331.225234,486942.7963,471729.708264,493252.712599,453947.218961,459405.503443,428180.361578,470807.802969,456438.650483,418223.398761,455420.517928,476432.167016,454763.587202,475075.575066,468764.396698,481809.80339,486490.2288,493090.611663,520838.447673,537702.767109,531004.974413,507790.499917,496750.099733,541333.440536,557943.99596,571722.277885,599742.66131,621347.922557,595371.235386,622725.831044,644961.774692,653734.100512,669599.198509,681139.272173,676672.335968,718365.782195,710753.297587,736463.221132,731294.171315,672230.776591,665975.735367,708167.26087,743575.455818,778872.508951,792129.824049,829833.632981,846971.670856,854565.829254,857213.501941,887495.435887,871811.240461,836657.220813,950993.570044,1011171.205421,986477.594956,993251.006877,1015110.285038,1016827.686383,996709.526639,931650.299117],"N":[2104.937247,2290.157463,2387.663038,2544.421493,2674.003483,2870.338059,2611.112819,2912.382218,3110.926103,3272.380268,3369.00133,3688.700515,3885.210217,3344.397944,3262.341924,3268.659887,3587.210443,3825.82469,3988.087884,4201.120211,4227.408959,4353.837652,3992.05302,4049.455395,4351.756215,4589.931847,4679.178634,4888.36792,4801.245968,5426.373508,6228.47555,6310.528677,6943.581811,5639.39881,5659.868531,4966.233545,5481.637988,5148.217255,4169.405013,4511.922464,4561.24349,4005.18364,2916.123036,2742.141084,3011.592948,2902.146701,2778.052421,3018.0653,3502.466538,4709.187557,4573.215142,4973.797029,5080.112158,5455.735598,5105.979984,5493.324145,5739.552449,5510.376628,5475.022136,5723.606369,5797.314129,5612.716176,5882.885138,5963.277262,6049.44275,6577.104335,6643.968315,6388.412692,6602.756868,5912.929561,5677.264852,6189.332046,6174.893776,6016.26579,6074.364939,5951.166377,5438.121931,5361.666762,5683.361998,5138.674053,4850.197066,5507.233982,5768.361887,5698.298151,5639.140809,5291.152393,5655.502597,5606.776851,5617.884976,6130.490432,6056.299715,6367.481758,6460.934147,6531.613818,6100.926246,6050.803165,6327.819474,6397.156294,6175.109335,6008.897574,5733.949468,6036.277096,6606.501645,6559.220601,6758.964733,6479.076667,6675.689779,7196.736007,7238.752352,7999.092229,8527.889984,8577.971897,8816.707633,8897.328027,9274.559298,9596.696074,9396.333193,9941.562058,10043.79522,9691.793986,9373.510062,9670.133677,9603.728999,9913.958947,9309.21938,9283.591543,9434.918138,9345.392111,9398.546367,8860.578877,8152.838813,9038.898633,9229.022128,9541.629607,9815.437783,10324.969416,10562.621888,10434.4191,10590.009135,9998.336431,9860.423878,10420.586819,10900.548457,11323.658252,11637.88945,11835.293463,11839.048126,12524.317847,12395.741438,12267.508464,13061.859757,13068.459886,13546.294989,13843.135217,13239.157331,12755.298006,13590.244089,13349.498179,13150.337069,13881.933215,14391.583434,13136.943198,12622.05291,13139.028817,13230.262865,12993.273024,12938.179199,13968.227908,13967.472267,14183.506584,13994.518901,13140.059773,13067.169859,13597.15544,14121.201176,14304.12896,14388.540715,14371.808804,13467.676661,10228.955223,11713.759497,11441.328609,12399.512825,13242.435014,13748.810345,13708.199467,14076.01414,15754.454613,16929.008544,16612.882868,17925.415644,18127.869401,18206.998395,19497.475607,19895.133976,20205.843208,21534.836711,22281.599146,22347.606754,21711.874991,22233.435809,22123.98095,21247.688628,22124.141921,21962.976137,21031.339371,19966.579389,21905.940147,22927.831284,22189.187696,23093.24014,23879.75679,23131.362795,22362.994218,21752.988505,21810.25244,22804.587896,23662.719669,24688.293985,25654.576063,25495.284309,26050.145849,25322.962071,27129.341816,29298.646206,29864.787507,30330.065897,30579.51973,31694.538097,31920.922565,34166.505218,35660.311115,36023.675458,36797.994526,34454.692117,34465.008098,33988.428747,32803.412624,30244.580576,32463.441855,33512.855129,34731.173637,36033.344354,35008.822774,34367.426771,34784.576268,36297.051687,36653.131046,36552.214077,35349.964104,35504.187202,31463.915995,34769.482307,34759.350808,35346.461577,36117.91733,36130.862192,34011.630666,33750.638503,36927.464643]},"fx":[43.38,43.5531,43.3309,43.1611,43.719,43.6065,44.6418,45.3892,44.4443,43.3202,43.6069,43.8156,44.1212,45.2887,44.8757,45.4106,45.3978,44.5924,43.6668,43.3278,42.7713,42.6696,42.623,41.6227,39.5564,39.0898,39.02,38.8332,38.9454,37.9345,37.4907,37.7053,37.4489,37.4589,37.9739,37.8975,38.3145,40.2914,40.5351,40.08,41.1476,43.8872,46.4568,46.833,45.0665,45.6271,47.3582,47.4106,46.4935,43.725,44.4312,44.2028,45.1787,44.2438,43.3559,42.8669,42.7498,42.4125,42.1736,41.0977,40.5348,42.4026,42.38,42.2825,42.6848,40.6383,40.3366,41.5259,40.5678,41.4368,40.8503,40.2127,39.8777,40.5202,40.172,39.444,41.03,43.6586,43.3867,46.242,47.1514,44.4142,43.5257,45.4738,46.4675,49.6572,50.0908,48.8032,48.9109,46.5446,47.3038,48.0061,47.8604,46.5237,46.945,47.3432,47.1293,48.925,52.1611,52.615,58.2263,54.2747,52.8243,53.691,53.0649,53.4406,53.1204,51.177,51.597,50.2283,51.1226,51.2268,51.3261,52.1817,52.0025,52.2877,53.4921,52.0818,51.974,52.5312,53.2386,53.4855,53.3189,53.5688,55.1784,54.9133,54.4383,55.5667,55.115,56.3949,56.8379,54.8029,54.7844,55.2726,55.4257,55.0128,55.0238,54.6906,54.6828,55.993,55.3623,55.1862,54.1956,52.5708,51.9086,52.2784,52.3377,51.7262,51.5306,52.572,52.0756,51.6578,51.3034,50.9886,51.8305,51.7493,53.0324,53.6055,54.6159,54.4435,56.5154,57.6607,58.1218,55.0989,55.0189,55.8779,55.8578,54.4559,54.6163,54.6665,54.0821,53.8037,55.7506,54.7501,55.0497,55.4048,55.1369,55.309,55.4583,58.0444,57.8521,58.3101,58.0214,57.3917,55.8837,56.3502,56.5884,56.3486,55.5617,55.3364,55.4227,55.5577,55.9767,54.602,55.9499,55.8427,55.1256,55.7292,56.0075,56.1142,55.5652,55.9356,55.8821,56.3638,56.8504,57.4538,58.3905,58.8068,59.009,60.0359,60.5047,59.9708,60.7679,59.7552,60.4592,59.9665,59.6413,60.216,59.6869,59.7269,59.9627,60.2359,60.2183,60.156,59.3311,59.8185,59.5931,59.8383,59.8053,59.6232,59.636,59.7472,59.7725,59.5564,59.7326,59.9209,60.7603,61.2784,61.6764,60.4424,59.9777,60.0253,60.0021,61.4969,61.3253,62.009,61.868,62.294,62.477,63.7857,63.1625,65.6843,65.6799,66.3705,65.4008,65.9197,65.6122,65.9783,65.2672,63.3283]},"both":{"name":"Both","desc":"Rupee falls 1.8% a year, and gold grows 10.3% a year after Dec 2024 instead of 20.4% (the median in this scenario's own history).","prices":{"L":[1988.265137,2181.443186,2312.130271,2437.451219,2518.013368,2739.358656,2488.87547,2781.52645,2976.806744,3152.101312,3226.60122,3555.86554,3731.152099,3218.172035,3235.558736,3260.661202,3558.083018,3767.539209,3934.248553,4135.50901,4166.49181,4285.628353,3938.209207,4029.445321,4324.081472,4553.121426,4638.292404,4846.981225,4776.197235,5387.139495,6263.623591,6195.901026,6631.253597,5523.368263,5566.921634,4980.955012,5475.674835,5133.739111,4211.182817,4550.643568,4599.213545,4107.266762,3009.481467,2849.859582,3105.495866,3004.151727,2881.857555,3149.242399,3649.28459,4741.031586,4635.930246,5027.450236,5061.665804,5526.555586,5167.87041,5533.31922,5729.993694,5399.007569,5447.978804,5810.414533,5865.260452,5670.991241,5945.890639,6027.192557,6085.411062,6746.837783,6778.805917,6573.167659,6821.121407,6116.935134,5915.817932,6460.08568,6390.47832,6228.098622,6313.696919,6139.607669,5611.227711,5545.295155,5928.000391,5375.624868,5110.224962,5790.920127,6024.525533,5944.154347,5878.536808,5527.313857,5934.146026,5892.239998,5915.980169,6446.410088,6355.644733,6685.606695,6757.79642,6877.43166,6480.157264,6454.254996,6763.13811,6862.48577,6670.929578,6555.749287,6239.343338,6564.984084,7205.431467,7099.911449,7276.095121,6988.2987,7191.9262,7725.770847,7727.202348,8419.125573,8900.417331,9021.330616,9302.403006,9335.377652,9754.492692,10089.316972,9794.385417,10390.28146,10497.707977,10082.318147,9750.024026,10065.058785,10024.586641,10292.046479,9670.250392,9616.733679,9752.458014,9612.543157,9652.10642,9138.915367,8456.860252,9368.772378,9524.894028,9886.844283,10111.971903,10639.385667,10845.527791,10663.274898,10737.483437,10218.245202,10115.401916,10649.796368,11082.003423,11462.701624,11692.114104,12008.117347,11956.710657,12694.215636,12545.281523,12377.39761,13112.148124,13007.91316,13414.302638,13914.772477,13286.079851,12838.128159,13654.052991,13577.632292,13515.846846,14333.131925,14807.746249,13731.968292,13097.811801,13703.616302,13730.758759,13594.203876,13564.576838,14600.982869,14704.145684,14910.062068,14758.168194,13971.544789,13916.959026,14487.026974,15037.233038,15219.859995,15324.71451,15098.535739,14140.956638,10938.082096,12535.711659,12233.958866,13149.112307,14097.314983,14455.549544,14318.204445,14796.450288,16479.519552,17752.552549,17316.470541,18502.162143,18686.526427,18669.948502,19969.322243,20212.163607,20346.165059,22043.876375,22650.619616,22715.756023,21950.710317,22402.525302,22313.056376,21670.328986,22495.839537,22242.678757,21435.166457,20389.439873,22305.06788,23257.778302,22390.102178,23442.065488,24314.86016,23461.755409,22616.41199,21965.469046,22095.344574,23022.60355,23759.933379,24645.060707,25411.936253,24846.571534,25325.366231,24642.409682,26167.195411,28387.856673,28565.260823,29212.21961,29722.947556,30386.439991,30577.264626,32561.995433,33907.931843,34292.900085,35091.316301,32727.206298,32731.931809,32000.343242,31451.695118,29420.636134,31486.31681,32514.849472,33224.066687,34342.246968,33395.007096,32952.337866,33337.235372,34778.52825,35276.120485,35205.786933,34180.421998,34189.078422,30206.05512,32877.345215,32536.013063,33025.862136,33841.56065,33537.807927,31547.36307,31871.094648,35192.061382],"M":[980.939591,1056.242923,1067.40384,1187.495965,1299.098302,1351.532422,1227.277761,1347.90529,1431.468545,1530.252207,1568.367616,1744.07033,1871.149044,1589.995496,1409.81315,1376.681508,1531.388592,1651.784217,1724.443567,1800.834622,1835.685908,1907.867712,1751.114365,1722.111428,1855.054245,1963.398327,2069.78699,2128.309314,2096.132101,2383.57328,2638.301668,2827.644508,3264.095875,2543.40471,2519.955518,2087.724623,2340.616914,2200.54867,1708.061442,1822.812345,1865.061691,1562.268983,1073.090783,994.849965,1141.951199,1052.689093,1003.929204,1072.561018,1255.243761,1825.919414,1826.997575,1998.780235,2115.076256,2297.70525,2167.74042,2341.074159,2437.413393,2413.356116,2370.505025,2523.723604,2662.418865,2549.920089,2679.668415,2786.924542,2865.534885,3037.230747,3118.788292,2925.349604,2920.809839,2583.497324,2409.68357,2638.183023,2693.947302,2640.749217,2643.228837,2665.875521,2413.430637,2345.276998,2423.171504,2198.759097,2010.963954,2323.614333,2523.960987,2511.604652,2481.688897,2326.550716,2442.986622,2412.384327,2397.76719,2656.516957,2638.564017,2837.027634,2943.918672,2887.964886,2664.765256,2618.780792,2691.396996,2725.757004,2560.793613,2425.575112,2333.86616,2478.287587,2684.332098,2763.367201,2900.513264,2738.087757,2816.421743,3084.173719,3187.288438,3709.479609,4116.246557,4030.421374,4109.735363,4256.994613,4390.367348,4617.991094,4708.723723,4916.047911,4988.92276,4916.403263,4745.645978,4937.205683,4875.999792,5162.396453,4881.739067,4912.12552,5036.051439,5116.631181,5155.372,4790.121773,4325.229151,4824.397397,4992.028937,5093.356461,5316.465285,5605.421363,5856.007545,5900.048681,6146.87312,5653.98053,5481.285471,5861.572761,6264.009378,6606.327264,6927.118991,6785.46506,6918.240659,7217.163233,7224.298055,7252.634842,7809.129115,8042.96465,8519.219123,8273.372435,7945.712377,7691.940704,8256.949901,7784.553076,7487.915552,7795.526585,8234.753069,7167.078719,7090.00062,7262.047033,7429.014906,7083.521424,7027.748335,7626.77288,7379.237133,7557.361012,7449.388117,6797.379809,6735.898565,6975.143464,7316.541526,7460.8802,7459.835153,7859.981713,7416.096538,5321.479346,6097.817338,5983.4014,6667.314009,6961.351117,7553.170349,7700.473036,7715.395791,8864.094061,9348.130458,9371.448324,10492.448502,10704.835962,10874.892449,11575.234976,12140.482725,12539.303049,12814.236236,13588.196735,13623.012743,13441.545343,13822.517279,13665.700734,12744.77521,13359.462834,13443.063448,12740.086058,12069.947261,13476.317999,14299.790171,14055.834994,14312.188832,14587.811807,14334.839204,13987.952745,13772.662019,13701.67034,14413.965514,15233.709507,16189.667045,17100.862419,17786.363572,18330.518706,17633.708639,19340.458684,20687.968096,21664.337975,21617.751384,21542.549961,22906.405485,23412.423473,25276.210814,26544.323427,26640.11801,27113.741285,25368.354605,25416.686394,25697.364616,24128.890808,21590.607789,23255.485764,24171.007278,25705.340318,26766.755267,26029.375253,25302.227375,25658.432079,26886.225474,27330.095005,27180.611839,26224.46626,26690.67489,23735.397467,26872.620672,27574.932386,27841.385388,28317.684691,28819.775713,26778.253837,25786.54024,27764.680598],"G":[18864.515012,18119.224546,18869.312143,18530.773892,18933.762111,20410.711424,20714.533778,22389.816595,22913.514832,24644.698968,24400.488555,25390.508329,28634.684872,28962.876896,27394.423176,28646.554912,28254.07513,26533.853447,26212.691734,27842.753459,26979.439621,27617.21419,28314.549838,27376.727498,26695.321488,25615.773032,25063.060877,25657.64723,25958.295839,27898.351152,29387.587994,29180.495743,30924.159765,34173.793881,36486.788652,34307.791046,32652.936128,35301.181136,37059.146109,36144.189648,33661.269217,37832.947636,32826.286961,37669.473146,39227.745444,41666.216948,43895.861831,43047.196327,41158.174707,42091.97289,40498.437386,41432.100435,42243.71338,43802.471502,44258.711845,49694.092852,45938.344305,45053.859551,46246.156843,44848.711176,46873.107234,50286.71273,51688.2302,48911.673395,52141.599506,51990.767273,53533.107237,56224.816631,56340.244343,53993.548489,56225.154721,56490.808563,60559.989334,60719.609029,58861.576195,62622.22139,73051.637422,68929.551717,72863.51187,78592.359193,71864.121267,75101.824447,72394.78751,73814.811095,75135.76421,75402.070249,78026.542524,76325.88442,79986.674269,80000.932046,78816.70506,79653.317574,77709.626856,74873.300198,71757.627636,73128.370509,67177.228659,65943.813768,61764.871253,66788.737183,78599.575289,69589.144691,67558.4672,64859.245405,61585.064403,63970.530674,67735.245374,63359.040992,64465.02739,60313.250239,65120.411426,63232.360552,63701.315627,60811.231336,58610.009003,59119.639724,60907.099475,64018.78261,60574.034687,59713.724903,60462.126004,61082.727124,59955.039395,56278.319001,59892.142084,58736.997045,59566.580049,56749.901105,55979.115761,60290.576459,67136.668422,64726.781366,67566.927719,64212.403421,69858.646873,70925.053078,68700.465525,68596.34306,66590.545667,62567.723612,60744.003664,63613.93816,64726.571875,62499.12184,62622.881487,63339.977687,61831.119533,62363.172357,64538.396393,64086.42617,62741.055282,62521.63897,63686.738743,64857.028652,64750.980887,65057.168414,66243.526128,66117.797554,64814.931874,63163.118539,64291.196251,65093.186368,66735.084898,63655.463014,66567.057368,69772.27773,69361.210945,66579.409827,66225.482949,67451.919745,72018.38169,72455.027073,79946.496203,75726.243043,78487.976278,76576.126564,78980.890172,82504.987601,81720.093458,86555.967681,91731.005179,96132.260535,98286.575665,105947.557971,103958.829323,100390.983288,99952.771974,94311.844002,98865.754991,95950.665857,89908.250068,89312.936035,92786.093196,97765.582531,92884.319847,94820.552126,93854.085849,91663.021149,93501.468766,93106.076342,95021.820396,93865.815693,99267.597715,102643.218585,101505.384145,98845.547792,98494.854127,96729.382365,95564.014999,93594.583925,92528.302035,97565.733416,103369.676258,107359.167188,103367.947058,109873.300152,110913.971963,109971.267572,107054.79831,109371.534622,109509.690999,104390.92419,111490.800984,113784.246308,114043.224142,113640.426226,113524.398581,122980.094028,127605.479993,128278.231101,129188.630718,134188.358416,139792.44305,146500.546187,151849.458001,147167.262757,148278.265984,158018.173219,159950.986489,168657.082334,178486.670604,175674.063197,175239.658147,177430.625898,187540.036853,207217.645676,211672.817972,225319.872532,228656.307876,253255.413834,275410.032977,245091.535049,248740.090128,247558.038447,212773.522358,216407.175899,233215.498948,217444.769037,198810.659189,178813.017025],"U":[74909.799237,77567.83155,77249.909352,79777.026252,80034.939973,80442.081725,80944.782292,85377.577419,83595.089109,83601.680174,84351.099456,85773.500142,87496.401436,87188.770133,86475.108934,88008.689347,90039.028556,90684.495001,91655.671167,92635.757905,92691.72696,93827.489242,91856.306378,90666.902748,89944.623131,91946.004475,90221.330752,86967.346113,88488.218629,89380.770455,89699.696995,86405.967392,85186.790873,80064.73044,78497.784825,77968.341992,82631.248808,87984.234671,81019.738945,79402.890044,82664.361575,80276.571183,70674.94643,66109.74149,64264.082014,59554.874818,55211.394063,60087.930128,64597.06974,64065.181417,65200.621934,69741.723349,73823.6963,74963.175412,72064.529501,75493.688868,76708.995788,73336.931728,75153.904065,77621.273651,77734.65867,74698.217499,70809.593503,75565.259432,72808.801624,75473.039474,77732.44764,79999.403059,83341.571917,87107.353009,88782.399334,87394.199227,89197.325963,89569.379738,87283.61918,83925.809426,82108.124799,81601.226445,89917.658322,95584.431315,98420.734038,96819.371258,98946.091107,106732.605886,108334.755558,108767.072844,114192.114401,112752.475405,115497.399093,112706.964673,112379.431302,114662.190578,115307.173475,117842.262277,120477.400671,126007.870555,127797.371428,135712.127947,142691.299104,151188.928176,162400.560424,156059.706576,158803.775749,166262.299476,168409.946465,163668.509421,170065.059685,165150.079769,167667.184135,166982.544309,173392.760992,171277.380237,177801.29732,178756.070746,182415.961404,188277.054173,192041.711706,181291.027373,191237.767489,190150.309282,194479.866002,197815.571193,193297.101436,198187.877634,191744.936721,186025.421296,199890.671417,204553.819187,199606.346935,194029.615644,195206.858704,200900.946486,201531.912455,206888.11588,207913.67766,213888.18032,214134.593152,212790.388013,208817.566206,221619.862803,223362.994116,226775.993673,231459.895097,224686.622437,224049.346978,228717.40311,230311.393673,232202.385947,231934.422347,241406.658589,244600.127833,249976.396794,250922.04992,263541.636728,257920.749727,247457.142756,257966.451282,266920.08985,273516.42535,282676.084643,302866.09384,310643.442686,291593.847707,281944.995734,256007.359301,280720.875015,289519.059094,287623.234922,300018.677064,281091.948154,297571.527287,300159.256208,305967.789031,305969.378886,314173.423884,327547.510438,335655.623102,336427.999764,309448.466525,283751.092582,318934.71991,336636.43349,341481.572103,356669.957107,372103.920776,360804.931996,352549.88085,391070.898112,398472.724272,392693.64822,403997.005182,422526.36094,448248.460016,441866.990632,461310.749909,471169.774739,479051.846636,461583.476125,496192.211648,493476.786589,510331.225234,486942.7963,471729.708264,493252.712599,453947.218961,459405.503443,428180.361578,470807.802969,456438.650483,418223.398761,455420.517928,476432.167016,454763.587202,475075.575066,468764.396698,481809.80339,486490.2288,493090.611663,520838.447673,537702.767109,531004.974413,507790.499917,496750.099733,541333.440536,557943.99596,571722.277885,599742.66131,621347.922557,595371.235386,622725.831044,644961.774692,653734.100512,669599.198509,681139.272173,676672.335968,718365.782195,710753.297587,736463.221132,731294.171315,672230.776591,665975.735367,708167.26087,743575.455818,778872.508951,792129.824049,829833.632981,846971.670856,854565.829254,857213.501941,887495.435887,871811.240461,836657.220813,950993.570044,1011171.205421,986477.594956,993251.006877,1015110.285038,1016827.686383,996709.526639,931650.299117],"N":[2104.937247,2290.157463,2387.663038,2544.421493,2674.003483,2870.338059,2611.112819,2912.382218,3110.926103,3272.380268,3369.00133,3688.700515,3885.210217,3344.397944,3262.341924,3268.659887,3587.210443,3825.82469,3988.087884,4201.120211,4227.408959,4353.837652,3992.05302,4049.455395,4351.756215,4589.931847,4679.178634,4888.36792,4801.245968,5426.373508,6228.47555,6310.528677,6943.581811,5639.39881,5659.868531,4966.233545,5481.637988,5148.217255,4169.405013,4511.922464,4561.24349,4005.18364,2916.123036,2742.141084,3011.592948,2902.146701,2778.052421,3018.0653,3502.466538,4709.187557,4573.215142,4973.797029,5080.112158,5455.735598,5105.979984,5493.324145,5739.552449,5510.376628,5475.022136,5723.606369,5797.314129,5612.716176,5882.885138,5963.277262,6049.44275,6577.104335,6643.968315,6388.412692,6602.756868,5912.929561,5677.264852,6189.332046,6174.893776,6016.26579,6074.364939,5951.166377,5438.121931,5361.666762,5683.361998,5138.674053,4850.197066,5507.233982,5768.361887,5698.298151,5639.140809,5291.152393,5655.502597,5606.776851,5617.884976,6130.490432,6056.299715,6367.481758,6460.934147,6531.613818,6100.926246,6050.803165,6327.819474,6397.156294,6175.109335,6008.897574,5733.949468,6036.277096,6606.501645,6559.220601,6758.964733,6479.076667,6675.689779,7196.736007,7238.752352,7999.092229,8527.889984,8577.971897,8816.707633,8897.328027,9274.559298,9596.696074,9396.333193,9941.562058,10043.79522,9691.793986,9373.510062,9670.133677,9603.728999,9913.958947,9309.21938,9283.591543,9434.918138,9345.392111,9398.546367,8860.578877,8152.838813,9038.898633,9229.022128,9541.629607,9815.437783,10324.969416,10562.621888,10434.4191,10590.009135,9998.336431,9860.423878,10420.586819,10900.548457,11323.658252,11637.88945,11835.293463,11839.048126,12524.317847,12395.741438,12267.508464,13061.859757,13068.459886,13546.294989,13843.135217,13239.157331,12755.298006,13590.244089,13349.498179,13150.337069,13881.933215,14391.583434,13136.943198,12622.05291,13139.028817,13230.262865,12993.273024,12938.179199,13968.227908,13967.472267,14183.506584,13994.518901,13140.059773,13067.169859,13597.15544,14121.201176,14304.12896,14388.540715,14371.808804,13467.676661,10228.955223,11713.759497,11441.328609,12399.512825,13242.435014,13748.810345,13708.199467,14076.01414,15754.454613,16929.008544,16612.882868,17925.415644,18127.869401,18206.998395,19497.475607,19895.133976,20205.843208,21534.836711,22281.599146,22347.606754,21711.874991,22233.435809,22123.98095,21247.688628,22124.141921,21962.976137,21031.339371,19966.579389,21905.940147,22927.831284,22189.187696,23093.24014,23879.75679,23131.362795,22362.994218,21752.988505,21810.25244,22804.587896,23662.719669,24688.293985,25654.576063,25495.284309,26050.145849,25322.962071,27129.341816,29298.646206,29864.787507,30330.065897,30579.51973,31694.538097,31920.922565,34166.505218,35660.311115,36023.675458,36797.994526,34454.692117,34465.008098,33988.428747,32803.412624,30244.580576,32463.441855,33512.855129,34731.173637,36033.344354,35008.822774,34367.426771,34784.576268,36297.051687,36653.131046,36552.214077,35349.964104,35504.187202,31463.915995,34769.482307,34759.350808,35346.461577,36117.91733,36130.862192,34011.630666,33750.638503,36927.464643]},"fx":[43.38,43.5531,43.3309,43.1611,43.719,43.6065,44.6418,45.3892,44.4443,43.3202,43.6069,43.8156,44.1212,45.2887,44.8757,45.4106,45.3978,44.5924,43.6668,43.3278,42.7713,42.6696,42.623,41.6227,39.5564,39.0898,39.02,38.8332,38.9454,37.9345,37.4907,37.7053,37.4489,37.4589,37.9739,37.8975,38.3145,40.2914,40.5351,40.08,41.1476,43.8872,46.4568,46.833,45.0665,45.6271,47.3582,47.4106,46.4935,43.725,44.4312,44.2028,45.1787,44.2438,43.3559,42.8669,42.7498,42.4125,42.1736,41.0977,40.5348,42.4026,42.38,42.2825,42.6848,40.6383,40.3366,41.5259,40.5678,41.4368,40.8503,40.2127,39.8777,40.5202,40.172,39.444,41.03,43.6586,43.3867,46.242,47.1514,44.4142,43.5257,45.4738,46.4675,49.6572,50.0908,48.8032,48.9109,46.5446,47.3038,48.0061,47.8604,46.5237,46.945,47.3432,47.1293,48.925,52.1611,52.615,58.2263,54.2747,52.8243,53.691,53.0649,53.4406,53.1204,51.177,51.597,50.2283,51.1226,51.2268,51.3261,52.1817,52.0025,52.2877,53.4921,52.0818,51.974,52.5312,53.2386,53.4855,53.3189,53.5688,55.1784,54.9133,54.4383,55.5667,55.115,56.3949,56.8379,54.8029,54.7844,55.2726,55.4257,55.0128,55.0238,54.6906,54.6828,55.993,55.3623,55.1862,54.1956,52.5708,51.9086,52.2784,52.3377,51.7262,51.5306,52.572,52.0756,51.6578,51.3034,50.9886,51.8305,51.7493,53.0324,53.6055,54.6159,54.4435,56.5154,57.6607,58.1218,55.0989,55.0189,55.8779,55.8578,54.4559,54.6163,54.6665,54.0821,53.8037,55.7506,54.7501,55.0497,55.4048,55.1369,55.309,55.4583,58.0444,57.8521,58.3101,58.0214,57.3917,55.8837,56.3502,56.5884,56.3486,55.5617,55.3364,55.4227,55.5577,55.9767,54.602,55.9499,55.8427,55.1256,55.7292,56.0075,56.1142,55.5652,55.9356,55.8821,56.3638,56.8504,57.4538,58.3905,58.8068,59.009,60.0359,60.5047,59.9708,60.7679,59.7552,60.4592,59.9665,59.6413,60.216,59.6869,59.7269,59.9627,60.2359,60.2183,60.156,59.3311,59.8185,59.5931,59.8383,59.8053,59.6232,59.636,59.7472,59.7725,59.5564,59.7326,59.9209,60.7603,61.2784,61.6764,60.4424,59.9777,60.0253,60.0021,61.4969,61.3253,62.009,61.868,62.294,62.477,63.7857,63.1625,65.6843,65.6799,66.3705,65.4008,65.9197,65.6122,65.9783,65.2672,63.3283]}},"scenario":"nogold","title":"Mix Lab \u00b7 stress scenarios"};
+const E = MixEngine;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => x == null || !isFinite(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const pts = (x, d = 1) => (x < 0 ? "−" : "+") + Math.abs(x * 100).toFixed(d) + " pts";
+const num = (x, d = 2) => !isFinite(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
+const inr = x => x >= 1e7 ? "₹" + (x / 1e7).toFixed(2) + " Cr" : "₹" + (x / 1e5).toFixed(1) + " L";
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const A = DATA.assets, B = DATA.bench, ALL = [...A, B], EQ = ["L", "M", "U"];
+const DATES = DATA.dates.map(d => new Date(d + "T00:00:00Z"));
+const LAB = DATA.dates.map(d => d.slice(0, 7));
+const MON = i => DATES[i].toLocaleString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+const COL = a => a === "mix" ? css("--mix") : a === "bh" ? css("--bh") : a === B ? css("--c-ref") : css("--a-" + a);
+const NAME = a => a === "mix" ? "The mix" : a === "bh" ? "Same mix, never rebalanced" : DATA.names[a];
+const TH = DATA.thresholds;
+const state = { i0: 0, i1: DATES.length - 1, w: [...Object.values(DATA.presets)[0][1]], rule: "band5", preset: Object.keys(DATA.presets)[0], roll: 5, rcy: 5, mixMetric: "growth", metric: "Return ÷ volatility" };
+const MIN_SPAN = 60;                                   // months
+
+// ---------------------------------------------------------------- engine helpers
+const cache = new Map();
+let SCEN = DATA.scenarios ? DATA.scenario : "actual";
+function useScenario(k) { SCEN = k; DATA.prices = DATA.scenarios[k].prices; DATA.fx = DATA.scenarios[k].fx; computeMret(); }
+function runRange(assets, w, i0, i1, rule) {
+  const px = []; for (let i = i0; i <= i1; i++) px.push(assets.map(a => DATA.prices[a][i]));
+  const opts = { initial: DATA.lump, ...(assets.length > 1 ? DATA.rules[rule][1] : {}) };
+  return E.simulate(DATES.slice(i0, i1 + 1), px, w, assets.map(a => DATA.classes[a]), opts);
+}
+function part(a, i0, i1) {
+  const k = `${SCEN}:${a}:${i0}:${i1}`;
+  if (!cache.has(k)) { const r = runRange([a], [1], i0, i1, "never"); cache.set(k, { r, s: E.stats(r.navs, r.xirr) }); }
+  return cache.get(k);
+}
+function weights() { const t = state.w.reduce((a, b) => a + b, 0); return state.w.map(x => x / t); }
+function endFor(i, years) {                                       // last month-end within 3 days of start + years
+  const target = new Date(DATES[i]); target.setUTCFullYear(target.getUTCFullYear() + years);
+  const lim = target.getTime() + 3 * 86400000; let j = i;
+  while (j + 1 < DATES.length && DATES[j + 1].getTime() <= lim) j++;
+  return DATES[j].getTime() <= lim && j > i && target.getTime() <= DATES[DATES.length - 1].getTime() + 3 * 86400000 ? j : -1;
+}
+function windowsIn(i0, i1, years) {
+  const out = [];
+  for (let i = i0; i <= i1; i++) { const j = endFor(i, years); if (j < 0 || j > i1) break; out.push([i, j]); }
+  return out;
+}
+
+// ---------------------------------------------------------------- events plugin (vertical markers)
+const evIndex = DATA.events.map(([m, t], k) => ({ k: k + 1, i: LAB.indexOf(m), t })).filter(e => e.i >= 0);
+const eventsPlugin = {
+  id: "events",
+  afterDatasetsDraw(chart, _, opts) {
+    if (!opts || !opts.on) return;
+    const { ctx, chartArea: ca, scales: { x } } = chart;
+    ctx.save(); ctx.font = "600 10px system-ui, sans-serif"; ctx.textAlign = "center";
+    for (const e of evIndex) {
+      const xi = e.i - (opts.offset || 0); if (xi < x.min || xi > x.max) continue;
+      const px = x.getPixelForValue(xi);
+      ctx.strokeStyle = css("--text-secondary"); ctx.globalAlpha = .45; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(px, ca.top + 12); ctx.lineTo(px, ca.bottom); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.fillStyle = css("--text-secondary"); ctx.fillText(String(e.k), px, ca.top + 9);
+    }
+    ctx.restore();
+  },
+};
+const evTip = (offset) => items => { const i = items[0].dataIndex + offset; const e = evIndex.find(e => e.i === i); return e ? `${e.k}. ${e.t}` : ""; };
+
+// ---------------------------------------------------------------- charts
+// Every chart is built from a stored spec so it can be redrawn full screen. Series are toggled per group from any
+// legend of that group (and stay hidden across period/weight changes). Plugins: event markers, hover crosshair,
+// names at the line ends.
+const charts = {}, specs = {};
+const GROUP = { growth: "parts", dd: "parts", roll: "parts", rcorr: "corr", mixGrowth: "mix", mixDd: "mix", rcmp: "mix" };
+const hidden = { parts: new Set(), corr: new Set(), mix: new Set() };
+const scaleLog = { growth: true, mixGrowth: true };
+const crosshair = {
+  id: "crosshair",
+  afterDatasetsDraw(chart) {
+    const act = chart.tooltip && chart.tooltip.getActiveElements(); if (!act || !act.length) return;
+    const { ctx, chartArea: ca } = chart, x = act[0].element.x;
+    ctx.save(); ctx.strokeStyle = css("--text-primary"); ctx.globalAlpha = .35; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, ca.top); ctx.lineTo(x, ca.bottom); ctx.stroke(); ctx.restore();
+  },
+};
+const endLabels = {
+  id: "endLabels",
+  afterDatasetsDraw(chart, _, opts) {
+    if (!opts || !opts.on) return;
+    const { ctx, chartArea: ca } = chart, pts = [];
+    chart.data.datasets.forEach((d, k) => {
+      const meta = chart.getDatasetMeta(k); if (meta.hidden || !chart.isDatasetVisible(k)) return;
+      for (let i = meta.data.length - 1; i >= 0; i--) { const v = d.data[i]; if (v != null && isFinite(v)) { pts.push({ y: meta.data[i].y, t: d.short || d.label, c: d.borderColor }); break; } }
+    });
+    pts.sort((a, b) => a.y - b.y);
+    for (let k = 1; k < pts.length; k++) if (pts[k].y - pts[k - 1].y < 13) pts[k].y = pts[k - 1].y + 13;
+    const over = pts.length ? pts[pts.length - 1].y - ca.bottom : 0; if (over > 0) pts.forEach(p => p.y -= over);
+    ctx.save(); ctx.font = "600 11px system-ui, sans-serif"; ctx.textBaseline = "middle";
+    for (const p of pts) { ctx.fillStyle = p.c; ctx.fillText(p.t, ca.right + 6, p.y); }
+    ctx.restore();
+  },
+};
+const monthName = l => /^\d{4}-\d{2}$/.test(l) ? new Date(l + "-01T00:00:00Z").toLocaleString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }) : l;
+function makeChart(canvas, spec, big = false) {
+  const { labels, datasets, opts: o } = spec, txt = css("--text-secondary"), grid = css("--grid");
+  const wide = (canvas.parentElement.clientWidth || 800) >= 560 && !o.noEnd;
+  const log = o.logToggle ? scaleLog[spec.id] : o.log;
+  const yfmt = o.yfmt || (v => pct(v, 0)), group = GROUP[spec.id];
+  const ds = datasets.map(d => ({ ...d, hidden: group ? hidden[group].has(d.key) : false, borderWidth: (d.borderWidth || 1.5) * (big ? 1.25 : 1) }));
+  return new Chart(canvas, { type: "line", data: { labels, datasets: ds },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      layout: { padding: { right: wide ? (big ? 130 : 96) : 4, top: 4 } },
+      plugins: { legend: { display: false }, events: { on: o.events !== false, offset: o.offset || 0 }, endLabels: { on: wide },
+        tooltip: { itemSort: (a, b) => b.parsed.y - a.parsed.y, bodyFont: { size: big ? 13 : 12 },
+          callbacks: { title: it => monthName(it[0].label), label: c => ` ${c.dataset.label}: ${(o.tipfmt || (o.yfmt ? yfmt : v => pct(v, 1)))(c.parsed.y)}`, footer: evTip(o.offset || 0) } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: big ? 16 : wide ? 9 : 5, maxRotation: 0, font: { size: big ? 12 : 11 },
+          callback: function (v) { const l = this.getLabelForValue(v); return /^\d{4}-\d{2}$/.test(l) ? (wide || big ? monthName(l) : l.slice(0, 4)) : l; } } },
+        y: { type: log ? "logarithmic" : "linear", max: o.ymax, grid: { color: grid }, ticks: { color: txt, callback: yfmt, maxTicksLimit: big ? 10 : 7, font: { size: big ? 12 : 11 } } } } },
+    plugins: [eventsPlugin, crosshair, endLabels] });
+}
+function lineChart(id, labels, datasets, opts = {}) {
+  specs[id] = { id, labels, datasets, opts };
+  charts[id] && charts[id].destroy();
+  charts[id] = makeChart($(id), specs[id]);
+  if (zoom.id === id) openZoom(id);                      // keep the full-screen copy in step
+}
+const ds = (a, data, extra = {}) => ({ key: a, label: NAME(a), short: a === "bh" ? "Never rebal." : a === "mix" ? "Mix" : DATA.names[a] || NAME(a), data, borderColor: COL(a), backgroundColor: COL(a), borderWidth: a === "mix" ? 2.8 : 1.5, pointRadius: 0, pointHoverRadius: 3, ...extra });
+
+// clickable legends: one per group can appear several times; all copies stay in sync
+const legendKeys = {};
+function legend(id, keys, group) {
+  legendKeys[id] = { keys, group };
+  drawLegend(id);
+}
+function drawLegend(id) {
+  const { keys, group } = legendKeys[id], H = hidden[group], el = $(id); if (!el) return;
+  el.innerHTML = keys.map(a => `<button type="button" class="lg" data-k="${a}" aria-pressed="${!H.has(a)}" title="Show or hide ${esc(NAME(a))}"><span class="line-key${a === B || a === "bh" ? " dash" : ""}" style="border-color:${COL(a)}${a === "mix" ? ";border-top-width:3px" : ""}"></span>${esc(NAME(a))}</button>`).join("")
+    + (H.size ? `<button type="button" class="lg all" data-all="1">Show all</button>` : `<span class="lg-hint">Click a name to hide or show it</span>`);
+  el.querySelectorAll("button").forEach(b => b.onclick = () => {
+    if (b.dataset.all) H.clear(); else if (H.has(b.dataset.k)) H.delete(b.dataset.k); else H.add(b.dataset.k);
+    for (const [cid, g] of Object.entries(GROUP)) if (g === group && charts[cid]) setVisibility(charts[cid], H);
+    if (zoom.chart && GROUP[zoom.id] === group) setVisibility(zoom.chart, H);
+    for (const lid of Object.keys(legendKeys)) if (legendKeys[lid].group === group) drawLegend(lid);
+  });
+}
+function setVisibility(chart, H) { chart.data.datasets.forEach((d, k) => chart.setDatasetVisibility(k, !H.has(d.key))); chart.update("none"); }
+
+// full screen
+const zoom = { id: null, chart: null };
+function openZoom(id) {
+  const dlg = $("zoomDlg"), spec = specs[id]; if (!spec) return;
+  zoom.id = id;
+  const head = titleFor($(id).closest(".chart-box"));
+  $("zoomTitle").textContent = head;
+  const g = GROUP[id];
+  const lid = Object.keys(legendKeys).find(l => legendKeys[l].group === g && l !== "zoomLegend");
+  if (lid) legend("zoomLegend", legendKeys[lid].keys, g); else { $("zoomLegend").innerHTML = ""; delete legendKeys.zoomLegend; }
+  $("zoomScale").hidden = !(spec.opts && spec.opts.logToggle);
+  $("zoomScale").textContent = scaleLog[id] ? "Switch to linear scale" : "Switch to log scale";
+  if (!dlg.open) dlg.showModal();
+  zoom.chart && zoom.chart.destroy();
+  zoom.chart = spec.kind === "bar" ? makeBar($("zoomCanvas"), spec, true) : makeChart($("zoomCanvas"), spec, true);
+}
+function titleFor(box) {                                   // nearest heading before the chart
+  for (let el = box; el && el !== document.body; el = el.parentElement)
+    for (let s = el.previousElementSibling; s; s = s.previousElementSibling) {
+      if (/^H[23]$/.test(s.tagName)) return s.textContent;
+      const h = s.querySelectorAll && [...s.querySelectorAll("h2, h3")].pop(); if (h) return h.textContent;
+    }
+  return "";
+}
+function closeZoom() { zoom.chart && zoom.chart.destroy(); zoom.chart = null; zoom.id = null; delete legendKeys.zoomLegend; }
+function toggleScale(id) { scaleLog[id] = !scaleLog[id]; lineChart(id, specs[id].labels, specs[id].datasets, specs[id].opts); drawTools(); }
+
+// a toolbar above each chart: full screen (and log/linear for growth charts)
+function drawTools() {
+  document.querySelectorAll(".tools[data-for]").forEach(bar => {
+    const id = bar.dataset.for;
+    const spec = specs[id];
+    bar.innerHTML = (spec && spec.opts && spec.opts.logToggle ? `<button type="button" data-scale="${id}">${scaleLog[id] ? "Log scale ✓" : "Linear scale ✓"}</button>` : "")
+      + `<button type="button" data-zoom="${id}" title="Open this chart full screen (or double-click the chart)">⤢ Full screen</button>`;
+    bar.querySelectorAll("[data-zoom]").forEach(b => b.onclick = () => openZoom(b.dataset.zoom));
+    bar.querySelectorAll("[data-scale]").forEach(b => b.onclick = () => toggleScale(b.dataset.scale));
+  });
+}
+function setupChartChrome() {
+  // wrap each chart-box (and its heading block) so the toolbar and full-screen title can find them
+  document.querySelectorAll(".chart-box").forEach(box => {
+    const bar = document.createElement("div"); bar.className = "tools"; bar.dataset.for = box.querySelector("canvas").id; box.before(bar);
+    box.querySelector("canvas").addEventListener("dblclick", e => openZoom(e.target.id));
+  });
+  $("zoomClose").onclick = () => $("zoomDlg").close();
+  $("zoomDlg").addEventListener("close", closeZoom);
+  $("zoomDlg").addEventListener("click", e => { if (e.target === $("zoomDlg")) $("zoomDlg").close(); });
+  $("zoomScale").onclick = () => { const id = zoom.id; toggleScale(id); openZoom(id); };
+}
+
+// ---------------------------------------------------------------- section 1: parts
+function renderParts() {
+  const { i0, i1 } = state, lab = LAB.slice(i0, i1 + 1);
+  const P = Object.fromEntries(ALL.map(a => [a, part(a, i0, i1)]));
+  const rows = [["Return a year (after tax)", s => pct(s.ret)], ["Volatility", s => pct(s.vol)], ["Return ÷ volatility", s => num(s.perVol)],
+    ["Worst fall", s => pct(s.maxDd, 0)], ["Return ÷ worst fall", s => num(s.perDd)], ["Worst 12 months", s => pct(s.worst12, 0)],
+    ["Longest time below a previous peak", s => `${s.underwater} months`], ["Losing months", s => pct(s.negMonths, 0)], ["Ulcer index (depth × length of dips)", s => num(s.ulcer, 1)]];
+  let h = `<thead><tr><th></th>${ALL.map(a => `<th><span class="sw" style="background:${COL(a)}"></span>${esc(DATA.names[a])}${a === B ? '<span class="kind">benchmark</span>' : ""}</th>`).join("")}</tr></thead><tbody>`;
+  h += `<tr><td>₹10 lakh became (after tax)</td>${ALL.map(a => `<td>${inr(P[a].r.finalAfterTax)}</td>`).join("")}</tr>`;
+  for (const [l, f] of rows) h += `<tr><td>${l}</td>${ALL.map(a => `<td>${f(P[a].s)}</td>`).join("")}</tr>`;
+  $("partsTable").innerHTML = h + "</tbody>";
+  legend("growthLegend", ALL, "parts");
+  lineChart("growth", lab, ALL.map(a => ds(a, P[a].r.values, a === B ? { borderDash: [5, 4] } : {})), { logToggle: true, yfmt: inr, offset: i0 });
+  $("eventList").innerHTML = evIndex.map(e => `<li value="${e.k}">${MON(e.i)}: ${esc(e.t)}</li>`).join("");
+  lineChart("dd", lab, ALL.map(a => ds(a, P[a].s.dd, a === B ? { borderDash: [5, 4] } : {})), { offset: i0, ymax: 0 });
+  renderRolling();
+  // calendar years (index after costs, before tax)
+  const years = {}; for (let i = i0; i <= i1; i++) { const y = DATES[i].getUTCFullYear(); (years[y] = years[y] || []).push(i); }
+  let y = `<thead><tr><th>Year</th>${ALL.map(a => `<th>${esc(DATA.names[a])}</th>`).join("")}</tr></thead><tbody>`;
+  const ys = Object.keys(years).map(Number);
+  for (const yr of ys) {
+    const idx = years[yr], a0 = idx[0] > 0 && yr !== ys[0] ? idx[0] - 1 : idx[0], a1 = idx[idx.length - 1];
+    const partial = yr === ys[0] || yr === ys[ys.length - 1];
+    const vals = ALL.map(a => DATA.prices[a][a1] / DATA.prices[a][a0] - 1), best = Math.max(...vals.slice(0, 4)), worst = Math.min(...vals.slice(0, 4));
+    y += `<tr><td>${yr}${partial ? " (part)" : ""}</td>${vals.map((v, k) => `<td class="${k < 4 && v === best ? "win" : k < 4 && v === worst ? "lose" : ""}">${pct(v)}</td>`).join("")}</tr>`;
+  }
+  $("years").innerHTML = y + "</tbody>";
+}
+function renderRolling() {
+  const { i0, i1 } = state, y = state.roll, W = windowsIn(i0, i1, y);
+  $("rollBtns").innerHTML = [3, 5, 7, 10, 12].map(k => `<button type="button" aria-pressed="${k === y}" data-k="${k}">${k} years</button>`).join("");
+  $("rollBtns").querySelectorAll("button").forEach(b => b.onclick = () => { state.roll = +b.dataset.k; renderRolling(); });
+  $("rollNote").textContent = W.length ? `(return a year after tax, by start month; ${W.length} windows)` : "(period too short)";
+  const lab = W.map(([s]) => LAB[s]);
+  lineChart("roll", lab, ALL.map(a => ds(a, W.map(([s, e]) => part(a, s, e).r.xirr), a === B ? { borderDash: [5, 4] } : {})), { offset: i0 });
+}
+
+// ---------------------------------------------------------------- section 2: correlation
+let MRET = {};
+function computeMret() { MRET = Object.fromEntries(ALL.map(a => [a, DATA.prices[a].map((p, i) => i ? p / DATA.prices[a][i - 1] - 1 : NaN)])); }
+computeMret();
+function renderCorr() {
+  const { i0, i1 } = state, r = a => MRET[a].slice(i0 + 1, i1 + 1);
+  let h = `<thead><tr><th></th>${ALL.map(a => `<th>${esc(DATA.names[a])}</th>`).join("")}</tr></thead><tbody>`;
+  const C = {};
+  for (const a of ALL) { h += `<tr><td>${esc(DATA.names[a])}</td>`; for (const b of ALL) { const c = E.correlation(r(a), r(b)); C[a + b] = c;
+    const bg = a === b ? "" : `background: color-mix(in srgb, ${c >= 0 ? "var(--c2)" : "var(--c1)"} ${Math.round(Math.abs(c) * 45)}%, transparent)`;
+    h += `<td style="${bg}">${c.toFixed(2)}</td>`; } h += "</tr>"; }
+  $("corr").innerHTML = h + "</tbody>";
+  $("corrNote").textContent = `Nifty 100 and Midcap 150 move almost together (${C.LM.toFixed(2)}), so one barely cushions the other. Gold (${C.LG.toFixed(2)}) and the S&P 500 in rupees (${C.LU.toFixed(2)}) move far more independently: they are where the cushion comes from.`;
+  // rolling 36-month correlation with Nifty 100
+  const lab = [], series = { M: [], G: [], U: [] };
+  for (let i = Math.max(i0 + 36, 36); i <= i1; i++) { lab.push(LAB[i]); for (const a of ["M", "G", "U"]) series[a].push(E.correlation(MRET.L.slice(i - 35, i + 1), MRET[a].slice(i - 35, i + 1))); }
+  legend("rcLegend", ["M", "G", "U"], "corr");
+  lineChart("rcorr", lab, ["M", "G", "U"].map(a => ds(a, series[a])), { yfmt: v => v.toFixed(1), tipfmt: v => v.toFixed(2), offset: Math.max(i0 + 36, 36) });
+  // worst months
+  const idx = []; for (let i = i0 + 1; i <= i1; i++) idx.push(i);
+  idx.sort((a, b) => MRET.L[a] - MRET.L[b]);
+  const big = idx.filter(i => MRET.L[i] < -0.05), avg = a => big.reduce((s, i) => s + MRET[a][i], 0) / (big.length || 1);
+  $("crashNote").textContent = big.length ? `In the ${big.length} months Nifty 100 fell more than 5%, on average: ${ALL.map(a => `${DATA.names[a]} ${pct(avg(a))}`).join(", ")}. Index returns after fund costs, before tax.` : "Nifty 100 had no month worse than −5% in this period.";
+  let t = `<thead><tr><th>Month</th>${ALL.map(a => `<th>${esc(DATA.names[a])}</th>`).join("")}<th>Event nearby</th></tr></thead><tbody>`;
+  for (const i of idx.slice(0, 10)) {
+    const ev = evIndex.filter(e => Math.abs(e.i - i) <= 3).map(e => e.t)[0] || "";
+    t += `<tr><td>${MON(i)}</td>${ALL.map(a => `<td class="${MRET[a][i] >= 0 ? "win" : ""}">${pct(MRET[a][i])}</td>`).join("")}<td style="text-align:left;white-space:normal">${esc(ev)}</td></tr>`;
+  }
+  $("crash").innerHTML = t + "</tbody>";
+}
+
+// ---------------------------------------------------------------- section 3/4: the mix and the four goals
+function evaluate(i0 = state.i0, i1 = state.i1, w = weights(), rule = state.rule) {
+  const mixR = runRange(A, w, i0, i1, rule), bhR = runRange(A, w, i0, i1, "never");
+  const mix = E.stats(mixR.navs, mixR.xirr), bh = E.stats(bhR.navs, bhR.xirr);
+  const P = Object.fromEntries(ALL.map(a => [a, part(a, i0, i1).s]));
+  const span = (i1 - i0) / 12, Ys = span >= 7 ? [5, 7] : span >= 5 ? [3, 5] : [3];
+  const wins = {};
+  for (const y of Ys) {
+    const W = windowsIn(i0, i1, y);
+    const m = W.map(([s, e]) => { const r = runRange(A, w, s, e, rule); return E.stats(r.navs, r.xirr); });
+    wins[y] = { n: W.length, starts: W.map(([s]) => s), mix: m.map(s => s.ret) };
+    for (const a of ALL) {
+      const p = W.map(([s, e]) => part(a, s, e).s);
+      wins[y][a] = { riskWin: m.filter((s, k) => s.perVol > p[k].perVol).length / (W.length || 1),
+                     retWin: m.filter((s, k) => s.ret > p[k].ret).length / (W.length || 1), rets: p.map(s => s.ret) };
+    }
+  }
+  const capture = E.downsideCapture(mixR.navs, part("L", i0, i1).r.navs);
+  // goal 1
+  const g1 = A.map(a => ({ a, vol: mix.perVol > P[a].perVol, dd: mix.perDd > P[a].perDd }));
+  const pass1 = g1.every(x => x.vol && x.dd);
+  // goal 2
+  const bhOk = mix.perVol >= bh.perVol && mix.ret >= bh.ret - TH.bh_tolerance;
+  const g2 = A.map(a => ({ a, shares: Ys.map(y => wins[y][a].riskWin) }));
+  const pass2 = bhOk && g2.every(x => x.shares.every(s => s >= TH.beat_share));
+  // goal 3
+  const g3 = EQ.map(a => ({ a, dd: mix.maxDd > P[a].maxDd, w12: mix.worst12 > P[a].worst12, uw: mix.underwater < P[a].underwater }));
+  const pass3 = g3.every(x => x.dd && x.w12 && x.uw) && capture <= TH.capture;
+  // goal 4
+  const g4 = { mid: mix.ret >= P.M.ret - TH.giveup_vs_mid, l: mix.ret >= P.L.ret, n: mix.ret >= P[B].ret, ulcer: mix.ulcer <= TH.ulcer_ratio * P.L.ulcer };
+  const pass4 = g4.mid && g4.l && g4.n && g4.ulcer;
+  return { mixR, bhR, mix, bh, P, wins, Ys, capture, g1, pass1, bhOk, g2, pass2, g3, pass3, g4, pass4 };
+}
+
+// ---------------------------------------------------------------- rolling comparison, 3 to 12 years
+const HORIZONS = [3, 5, 7, 10, 12], FD = 0.06;
+let rollKey = "", rollData = {};
+function rollingAll() {
+  const key = [SCEN, state.i0, state.i1, state.w.join(","), state.rule].join("|");
+  if (key === rollKey) return rollData;
+  const w = weights(); rollData = {};
+  for (const y of HORIZONS) {
+    const W = windowsIn(state.i0, state.i1, y); if (!W.length) continue;
+    const d = { y, W, mix: [], bh: [] };
+    for (const [s, e] of W) { d.mix.push(runRange(A, w, s, e, state.rule).xirr); d.bh.push(runRange(A, w, s, e, "never").xirr); }
+    for (const a of ALL) d[a] = W.map(([s, e]) => part(a, s, e).r.xirr);
+    rollData[y] = d;
+  }
+  rollKey = key; return rollData;
+}
+const median = v => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const share = (v, f) => v.filter(f).length / (v.length || 1);
+function renderRollCmp() {
+  const R = rollingAll(), ys = Object.keys(R).map(Number);
+  if (!ys.includes(state.rcy)) state.rcy = ys.includes(5) ? 5 : ys[0];
+  $("rcBtns").innerHTML = HORIZONS.map(y => `<button type="button" aria-pressed="${y === state.rcy}" data-k="${y}" ${R[y] ? "" : "disabled"}>${y} years${R[y] ? "" : " (period too short)"}</button>`).join("");
+  $("rcBtns").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { state.rcy = +b.dataset.k; renderRollCmp(); });
+  const d = R[state.rcy]; if (!d) return;
+  const keys = ["mix", "bh", ...ALL];
+  legend("rcmpLegend", keys, "mix");
+  lineChart("rcmp", d.W.map(([s]) => LAB[s]), keys.map(a => ds(a, d[a], a === "bh" || a === B ? { borderDash: [5, 4] } : a === "mix" ? {} : { borderWidth: 1.2 })), { offset: d.W[0][0] });
+  let h = `<thead><tr><th>${d.W.length} windows of ${d.y} years</th><th class="lead">Median</th><th>Worst</th><th>Worst window started</th><th>Best</th><th class="lead">Lost money</th><th>Below 6% a year</th><th class="lead">Mix ahead of it</th><th>Mix minus it, median</th><th>Mix minus it, worst</th></tr></thead><tbody>`;
+  for (const a of keys) {
+    const v = d[a], wi = v.indexOf(Math.min(...v)), gap = d.mix.map((m, k) => m - v[k]);
+    const ahead = a === "mix" ? null : share(gap, g => g > 1e-9);
+    h += `<tr class="${a === "mix" ? "hl" : ""}"><td><span class="sw" style="background:${COL(a)}"></span>${esc(NAME(a))}</td><td class="lead">${pct(median(v))}</td><td>${pct(Math.min(...v))}</td><td>${MON(d.W[wi][0])}</td><td>${pct(Math.max(...v))}</td>
+      <td class="lead ${share(v, x => x < 0) > 0 ? "lose" : ""}">${pct(share(v, x => x < 0), 0)}</td><td>${pct(share(v, x => x < FD), 0)}</td>
+      <td class="lead ${ahead == null ? "" : ahead >= 0.5 ? "win" : "lose"}">${ahead == null ? "—" : pct(ahead, 0)}</td><td>${a === "mix" ? "—" : pts(median(gap))}</td><td>${a === "mix" ? "—" : pts(Math.min(...gap))}</td></tr>`;
+  }
+  $("rcmpTable").innerHTML = h + "</tbody>";
+  let s = `<thead><tr><th>Held for</th><th>Windows</th><th class="lead">Mix median</th><th>Mix worst</th><th>Mix below 6%</th>${ALL.map(a => `<th class="${a === "L" ? "lead" : ""}">Mix ahead of ${esc(DATA.names[a])}</th>`).join("")}<th class="lead">Mix ahead of never rebalancing</th></tr></thead><tbody>`;
+  for (const y of ys) { const e = R[y];
+    s += `<tr><td>${y} years</td><td>${e.W.length}</td><td class="lead">${pct(median(e.mix))}</td><td>${pct(Math.min(...e.mix))}</td><td>${pct(share(e.mix, x => x < FD), 0)}</td>` +
+      ALL.map(a => { const sh = share(e.mix.map((m, k) => m - e[a][k]), g => g > 1e-9); return `<td class="${a === "L" ? "lead " : ""}${sh >= 0.5 ? "win" : "lose"}">${pct(sh, 0)}</td>`; }).join("") +
+      `<td class="lead">${pct(share(e.mix.map((m, k) => m - e.bh[k]), g => g > 1e-9), 0)}</td></tr>`; }
+  $("rcmpAll").innerHTML = s + "</tbody>";
+}
+
+// ---------------------------------------------------------------- robustness across sub-periods
+let robKey = "", robRows = [];
+function robustness() {
+  const key = [SCEN, state.w.join(","), state.rule].join("|");
+  if (key === robKey) return robRows;
+  robRows = Object.entries(DATA.periods).map(([k, [n, s, e]]) => { const [i0, i1] = periodIdx(s, e); const R = evaluate(i0, i1);
+    return { k, n, i0, i1, R, passes: [R.pass1, R.pass2, R.pass3, R.pass4] }; });
+  robKey = key; return robRows;
+}
+function renderRobust() {
+  const rows = robustness(), ok = b => b ? '<td class="win">✓</td>' : '<td class="lose">✗</td>';
+  let h = `<thead><tr><th>Period</th><th class="lead">Mix return</th><th>Best part</th><th>Worst fall: mix / worst equity part</th><th class="lead">1 · Return per risk</th><th>2 · Beats parts</th><th>3 · Cushion</th><th>4 · Little given up</th><th class="lead">Verdict</th></tr></thead><tbody>`;
+  for (const r of rows) {
+    const P = r.R.P, best = A.reduce((b, a) => P[a].ret > P[b].ret ? a : b, A[0]), worstEq = Math.min(...EQ.map(a => P[a].maxDd)), n = r.passes.filter(Boolean).length;
+    h += `<tr><td>${esc(r.n)}<span class="kind">${MON(r.i0)} – ${MON(r.i1)}</span></td><td class="lead">${pct(r.R.mix.ret)}</td><td>${esc(DATA.names[best])} ${pct(P[best].ret)}</td><td>${pct(r.R.mix.maxDd, 0)} / ${pct(worstEq, 0)}</td>` +
+      r.passes.map((p, i) => i === 0 ? ok(p).replace("<td", '<td style="border-left:1px solid var(--grid)"') : ok(p)).join("") +
+      `<td class="lead ${n === 4 ? "win" : n === 3 ? "" : "lose"}">${n === 4 ? "Approved" : n === 3 ? "With caveats" : "Rejected"} (${n}/4)</td></tr>`;
+  }
+  $("robust").innerHTML = h + "</tbody>";
+}
+
+// ---------------------------------------------------------------- where the mix falls short (computed, not hand-written)
+function flatRupee(i0, i1, w) {                    // same rupee moves, no long-run trend over the selected period
+  const T0 = DATES[i0].getTime(), yrs = (DATES[i1] - DATES[i0]) / (365.25 * 86400000), trend = Math.log(DATA.fx[i1] / DATA.fx[i0]) / yrs;
+  const px = [];
+  for (let i = i0; i <= i1; i++) { const f = Math.exp(-trend * (DATES[i] - T0) / (365.25 * 86400000));
+    px.push(A.map(a => (a === "G" || a === "U") ? DATA.prices[a][i] * f : DATA.prices[a][i])); }
+  const opts = { initial: DATA.lump, ...DATA.rules[state.rule][1] };
+  return { r: E.simulate(DATES.slice(i0, i1 + 1), px, w, A.map(a => DATA.classes[a]), opts), trend: Math.exp(trend) - 1 };
+}
+function renderFlaws(R) {
+  const items = [], add = (sev, html) => items.push([sev, html]);
+  const { mix, P } = R, w = weights(), RO = rollingAll(), ys = Object.keys(RO).map(Number);
+  // 1. return given up against the best part
+  const best = A.reduce((b, a) => P[a].ret > P[b].ret ? a : b, A[0]), gap = mix.ret - P[best].ret;
+  if (gap < 0) {
+    const y = ys.includes(5) ? 5 : ys[0], d = RO[y], g = d.mix.map((m, k) => m - d[best][k]), big = share(g, x => x < -0.02), wi = g.indexOf(Math.min(...g));
+    add(gap < -TH.giveup_vs_mid || big > 0.3 ? "major" : "minor", `<b>Gives up return to ${esc(DATA.names[best])}:</b> ${pct(-gap)} a year less over the period. In ${pct(big, 0)} of ${y}-year windows it trailed by more than 2 points a year, at worst by ${pct(-Math.min(...g))} a year (start ${MON(d.W[wi][0])}).`);
+  }
+  // 2. how often it trails each part, across holding periods
+  for (const a of ALL) {
+    if (a === best && gap < 0) continue;                         // already covered above
+    const rows = ys.map(y => [y, share(RO[y].mix.map((m, k) => m - RO[y][a][k]), x => x < -1e-9)]);
+    const most = rows.filter(([, s]) => s > 0.5), some = rows.filter(([, s]) => s > 0.2);
+    if (most.length >= Math.ceil(rows.length / 2)) add("major", `<b>Trails ${esc(DATA.names[a])} on return in most windows:</b> behind it in ${rows.map(([y, s]) => `${pct(s, 0)} of ${y}-yr`).join(", ")} windows. The mix wins on risk, not on return, against this part.`);
+    else if (some.length && (a === "L" || a === B || a === "M")) add(some.some(([, s]) => s > 0.35) ? "major" : "minor", `<b>Trails ${esc(DATA.names[a])} more often than you might expect:</b> behind it in ${some.map(([y, s]) => `${pct(s, 0)} of ${y}-year windows`).join(", ")}.`);
+  }
+  // 2b. rebalancing over short holds
+  const shortest = RO[ys[0]];
+  if (shortest) { const s = share(shortest.mix.map((m, k) => m - shortest.bh[k]), x => x > 1e-9);
+    if (s < 0.6) add("minor", `<b>Rebalancing pays off slowly:</b> over ${shortest.y}-year holds the rebalanced mix beat the same weights left alone in only ${pct(s, 0)} of windows; the gain shows up over longer holds.`); }
+  // 3. weak windows
+  const short = RO[3] || RO[ys[0]];
+  if (short) {
+    const low = share(short.mix, x => x < FD), wv = Math.min(...short.mix), wi = short.mix.indexOf(wv);
+    if (low > 0) add(low > 0.15 ? "major" : "minor", `<b>Weak stretches still happen:</b> ${pct(low, 0)} of ${short.y}-year windows earned less than 6% a year (about what a fixed deposit pays); the worst earned ${pct(wv)} a year (start ${MON(short.W[wi][0])}).`);
+  }
+  // 4. rupee dependence
+  if (w[2] + w[3] > 0 && state.i1 - state.i0 >= 36) {
+    const f = flatRupee(state.i0, state.i1, w), fr = f.r.xirr;
+    add(fr < P.L.ret ? "major" : "minor", `<b>Depends on a falling rupee:</b> the rupee fell ${pct(f.trend)} a year against the dollar in this period. With the same ups and downs but no long-run fall, the mix would have made ${pct(fr)} a year instead of ${pct(mix.ret)}${fr < P.L.ret ? `, <b>below Nifty 100's ${pct(P.L.ret)}</b>` : ` (Nifty 100: ${pct(P.L.ret)})`}.`);
+  }
+  // 5. robustness in other periods
+  const rob = robustness().filter(r => r.k !== "full"), failed = rob.filter(r => r.passes.filter(Boolean).length < 3);
+  if (failed.length) add(failed.length >= 2 ? "major" : "minor", `<b>Not robust across history:</b> rejected in ${failed.map(r => `${esc(r.n.split(":")[0])} (${r.passes.filter(Boolean).length}/4)`).join(", ")}. See the robustness table below.`);
+  // 6. rebalancing costs
+  const g = R.mixR.gains, st = (g.eq_st || 0) + (g.slab_st || 0);
+  if (R.mixR.trades) add(st > 0 ? "minor" : "note", `<b>Rebalancing has a tax cost:</b> ${R.mixR.trades} rebalances, ${inr(R.mixR.totalTax)} of tax in total vs ${inr(R.bhR.totalTax)} if never rebalanced${st > 0 ? `, including ${inr(st)} of short-term gains taxed at up to 30%` : ""}. Rebalancing still ${R.mix.ret >= R.bh.ret ? `came out ${pts(R.mix.ret - R.bh.ret)} a year ahead` : `<b>lost ${pts(R.mix.ret - R.bh.ret)} a year</b>`} after tax.`);
+  // 7. concentration
+  if (w[2] > 0.3) add("minor", `<b>Large gold position (${pct(w[2], 0)}):</b> one commodity with no earnings; gold fell about 40% in dollars from 2011 to 2015 and was flat in rupees for years.`);
+  if (w[3] > 0) add(w[3] > 0.3 ? "minor" : "note", `<b>S&amp;P 500 (${pct(w[3], 0)}) can be hard to buy:</b> Indian funds have had inflow caps and paused SIPs; the alternative (an Irish ETF via LRS) adds 20% TCS above ₹10 lakh a year and foreign-asset reporting.`);
+  if (w[0] + w[1] < 0.4) add("minor", `<b>Little Indian equity (${pct(w[0] + w[1], 0)}):</b> your spending is in rupees, and a low India share is a big bet on gold and the dollar.`);
+  // 8. limits of the data
+  add("note", `<b>One history, index data:</b> results come from 2005–2026 index values less typical fund costs, not real fund NAVs; gold is COMEX gold in rupees (no import duty); the weights were chosen after seeing this history, so expect the future to be less kind than the backtest.`);
+  const order = { major: 0, minor: 1, note: 2 }; items.sort((a, b) => order[a[0]] - order[b[0]]);
+  const lab = { major: "Material", minor: "Watch", note: "Note" };
+  const nMajor = items.filter(([s]) => s === "major").length;
+  $("flaws").innerHTML = `<h3>Where this mix falls short</h3><ul>${items.map(([s, h]) => `<li><span class="sev ${s}">${lab[s]}</span>${h}</li>`).join("")}</ul>`;
+  return nMajor;
+}
+
+function renderScore() {
+  const R = evaluate(), nMajor = renderFlaws(R); renderRollCmp(); renderRobust();
+  const { mix, bh, P, capture } = R, ok = b => b ? '<span class="ok">✓</span>' : '<span class="no">✗</span>';
+  const passes = [R.pass1, R.pass2, R.pass3, R.pass4].filter(Boolean).length;
+  const chip = b => `<span class="chip ${b ? "pass" : "fail"}">${b ? "PASS" : "FAIL"}</span>`;
+  $("verdict").innerHTML = passes === 4 ? `<span class="ok">Approved</span>: all four goals met` : passes === 3 ? `<span style="color:var(--warn)">Approved with caveats</span>: 3 of 4 goals met` : `<span class="no">Rejected</span>: ${passes} of 4 goals met`;
+  if (nMajor) $("verdict").innerHTML += ` <span style="font-size:14px;font-weight:600;color:var(--fail)">· ${nMajor} material shortcoming${nMajor > 1 ? "s" : ""} below</span>`;
+  $("verdictNote").textContent = `${state.w.map((x, i) => `${DATA.names[A[i]]} ${Math.round(weights()[i] * 100)}%`).join(" · ")}; ${DATA.rules[state.rule][0].toLowerCase()}; ${MON(state.i0)} – ${MON(state.i1)}. ₹10 lakh became ${inr(R.mixR.finalAfterTax)} after all tax (${pct(mix.ret)} a year), with ${R.mixR.trades} rebalances and ${inr(R.mixR.totalTax)} tax in total.`;
+  const best = a => A.filter(x => x !== a);
+  const goals = [
+    [R.pass1, "1 · Best return per unit of risk", `The mix's return ÷ volatility (${num(mix.perVol)}) and return ÷ worst fall (${num(mix.perDd)}) must beat every part.`,
+      R.g1.map(x => `<li>${ok(x.vol && x.dd)} vs ${esc(DATA.names[x.a])}: ${num(P[x.a].perVol)} and ${num(P[x.a].perDd)}</li>`).join("")],
+    [R.pass2, "2 · Better than its parts", `Rebalancing must add value over the same weights left alone, and the mix must have the better return per risk in at least ${pct(TH.beat_share, 0)} of rolling ${R.Ys.join("- and ")}-year windows against each part.`,
+      `<li>${ok(R.bhOk)} vs never rebalancing: ${pct(mix.ret)} vs ${pct(bh.ret)} a year, return ÷ volatility ${num(mix.perVol)} vs ${num(bh.perVol)}</li>` +
+      R.g2.map(x => `<li>${ok(x.shares.every(s => s >= TH.beat_share))} vs ${esc(DATA.names[x.a])}: better in ${x.shares.map((s, k) => `${pct(s, 0)} of ${R.Ys[k]}-yr`).join(", ")} windows</li>`).join("")],
+    [R.pass3, "3 · A real cushion in falls", `Against every equity part: smaller worst fall, milder worst 12 months, shorter time below a previous peak; and the mix should take no more than ${pct(TH.capture, 0)} of Nifty 100's falling months.`,
+      R.g3.map(x => `<li>${ok(x.dd && x.w12 && x.uw)} vs ${esc(DATA.names[x.a])}: fall ${pct(mix.maxDd, 0)} vs ${pct(P[x.a].maxDd, 0)}, 12 months ${pct(mix.worst12, 0)} vs ${pct(P[x.a].worst12, 0)}, underwater ${mix.underwater} vs ${P[x.a].underwater} months</li>`).join("") +
+      `<li>${ok(capture <= TH.capture)} share of Nifty 100's falling months: ${pct(capture, 0)}</li><li class="note">Gold alone fell ${pct(P.G.maxDd, 0)} at worst (for reference).</li>`],
+    [R.pass4, "4 · Not much return given up, a smoother ride", `Return within ${pct(TH.giveup_vs_mid, 1)} a year of Midcap 150 (the best part over most periods), at least Nifty 100's and Nifty 500's, and dips (Ulcer index) no more than ${pct(TH.ulcer_ratio, 0)} of Nifty 100's.`,
+      `<li>${ok(R.g4.mid)} vs Midcap 150: ${pct(mix.ret)} vs ${pct(P.M.ret)} (${pts(mix.ret - P.M.ret)})</li><li>${ok(R.g4.l)} vs Nifty 100: ${pct(P.L.ret)}</li><li>${ok(R.g4.n)} vs Nifty 500: ${pct(P[B].ret)}</li>` +
+      `<li>${ok(R.g4.ulcer)} Ulcer index ${num(mix.ulcer, 1)} vs ${num(P.L.ulcer, 1)} for Nifty 100 (${pct(mix.ulcer / P.L.ulcer, 0)}); volatility ${pct(mix.vol)} vs ${pct(P.L.vol)}; losing months ${pct(mix.negMonths, 0)} vs ${pct(P.L.negMonths, 0)}</li>`],
+  ];
+  $("goals").innerHTML = goals.map(([p, t, d, li]) => `<div class="goal"><h3>${chip(p)} ${t}</h3><p class="note" style="margin:0">${d}</p><ul>${li}</ul></div>`).join("");
+  // side-by-side table
+  const cols = [["mix", mix, R.mixR], ["bh", bh, R.bhR], ...ALL.map(a => [a, P[a], part(a, state.i0, state.i1).r])];
+  const rows = [["Return a year (after tax)", s => pct(s.ret), 1], ["₹10 lakh became", (s, r) => inr(r.finalAfterTax), 1], ["Volatility", s => pct(s.vol), -1], ["Return ÷ volatility", s => num(s.perVol), 1],
+    ["Worst fall", s => pct(s.maxDd, 0), 1, s => s.maxDd], ["Return ÷ worst fall", s => num(s.perDd), 1], ["Worst 12 months", s => pct(s.worst12, 0), 1, s => s.worst12],
+    ["Longest below a previous peak", s => `${s.underwater} mo`, -1, s => s.underwater], ["Losing months", s => pct(s.negMonths, 0), -1, s => s.negMonths], ["Ulcer index", s => num(s.ulcer, 1), -1, s => s.ulcer],
+    ["Tax paid in total", (s, r) => inr(r.totalTax), 0], ["Rebalances", (s, r) => String(r.trades), 0]];
+  const keyOf = { "Return a year (after tax)": s => s.ret, "Volatility": s => s.vol, "Return ÷ volatility": s => s.perVol, "Return ÷ worst fall": s => s.perDd };
+  let h = `<thead><tr><th></th>${cols.map(([a]) => `<th class="${a === "mix" ? "mixcol" : ""}"><span class="sw" style="background:${COL(a)}"></span>${esc(NAME(a))}</th>`).join("")}</tr></thead><tbody>`;
+  for (const [l, f, dir, k] of rows) {
+    const g = k || keyOf[l]; let bestIdx = -1;
+    if (dir && g) { const v = cols.map(([, s]) => g(s)); const tgt = dir > 0 ? Math.max(...v) : Math.min(...v); bestIdx = v.indexOf(tgt); }
+    h += `<tr class="pick" data-metric="${esc(l)}" tabindex="0"><td>${l}</td>${cols.map(([a, s, r], i) => `<td class="${a === "mix" ? "mixcol " : ""}${i === bestIdx ? "win" : ""}">${f(s, r)}</td>`).join("")}</tr>`;
+  }
+  $("cmp").innerHTML = h + `</tbody>`;
+  $("cmp").querySelectorAll("tr.pick").forEach(tr => { const go = () => { state.metric = tr.dataset.metric; renderMetricBar(cols); };
+    tr.onclick = go; tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+  renderMetricBar(cols);
+  // charts
+  const lab = LAB.slice(state.i0, state.i1 + 1), keys = ["mix", ...A, "bh"];
+  legend("mixLegend", keys, "mix"); legend("mixDdLegend", keys, "mix");
+  const series = { mix: R.mixR, bh: R.bhR }; A.forEach(a => series[a] = part(a, state.i0, state.i1).r);
+  const extra = a => a === "bh" ? { borderDash: [5, 4] } : a === "mix" ? {} : { borderWidth: 1.2 };
+  state.lastSeries = series; renderMixMetric(series);
+  lineChart("mixDd", lab, keys.map(a => ds(a, E.drawdowns(series[a].navs), extra(a))), { offset: state.i0, ymax: 0 });
+  // rolling wins table
+  $("winNote").textContent = `Every month-end start in the selected period with a fresh ₹10 lakh, held ${R.Ys.join(" or ")} years. "Return per risk" compares return ÷ volatility within each window; "Return" compares the after-tax return alone.`;
+  let t = `<thead><tr><th>Mix vs</th>${R.Ys.map(y => `<th class="lead">${y}-yr: return per risk</th><th>${y}-yr: return</th>`).join("")}</tr></thead><tbody>`;
+  for (const a of ALL) t += `<tr><td><span class="sw" style="background:${COL(a)}"></span>${esc(DATA.names[a])}</td>${R.Ys.map(y => { const x = R.wins[y][a];
+    return `<td class="lead ${x.riskWin >= TH.beat_share ? "win" : "lose"}">${pct(x.riskWin, 0)}</td><td>${pct(x.retWin, 0)}</td>`; }).join("")}</tr>`;
+  t += `<tr class="ref"><td>Windows</td>${R.Ys.map(y => `<td class="lead">${R.wins[y].n}</td><td></td>`).join("")}</tr>`;
+  $("wins").innerHTML = t + "</tbody>";
+}
+
+// ---------------------------------------------------------------- selectable metrics
+const MIX_METRICS = {
+  growth: ["Growth of ₹10 lakh", "Portfolio value before the final sale's tax (taxes paid along the way come from your pocket)."],
+  rel: ["Value relative to Nifty 100", "Each line divided by Nifty 100's value: above 1 = ahead of Nifty 100 since the start."],
+  r12: ["Rolling 1-year return", "Return over the previous 12 months, before tax."],
+  r36: ["Rolling 3-year return (a year)", "Return a year over the previous 36 months, before tax."],
+  v36: ["Rolling 3-year volatility", "How much monthly values swung over the previous 36 months, a year."],
+  rr36: ["Rolling 3-year return ÷ volatility", "Return per unit of volatility over the previous 36 months: higher is better."],
+  dd: ["Fall from the previous peak", "How far below its previous high each holding was."],
+};
+function metricData(metric, navs, values) {
+  const k = { r12: 12, r36: 36, v36: 36, rr36: 36 }[metric] || 0;
+  const roll = (v, i, n) => Math.pow(v[i] / v[i - n], 12 / n) - 1;
+  const vol = (v, i, n) => { const r = []; for (let j = i - n + 1; j <= i; j++) r.push(v[j] / v[j - 1] - 1); return E.std(r) * Math.sqrt(12); };
+  const f = {
+    growth: (v, i) => values[i], dd: null,
+    r12: (v, i) => roll(v, i, 12), r36: (v, i) => roll(v, i, 36), v36: (v, i) => vol(v, i, 36), rr36: (v, i) => roll(v, i, 36) / vol(v, i, 36),
+  }[metric];
+  if (metric === "dd") return { k: 0, data: E.drawdowns(navs) };
+  if (metric === "growth") return { k: 0, data: values };
+  const out = []; for (let i = k; i < navs.length; i++) out.push(f(navs, i)); return { k, data: out };
+}
+const METRIC_FMT = { growth: inr, rel: v => v.toFixed(2) + "×", r12: v => pct(v, 0), r36: v => pct(v, 0), v36: v => pct(v, 0), rr36: v => v.toFixed(1), dd: v => pct(v, 0) };
+const METRIC_TIP = { growth: inr, rel: v => v.toFixed(3) + "×", r12: v => pct(v, 1), r36: v => pct(v, 1), v36: v => pct(v, 1), rr36: v => v.toFixed(2), dd: v => pct(v, 1) };
+function renderMixMetric(series) {
+  const m = state.mixMetric, keys = ["mix", ...A, "bh"], lab = LAB.slice(state.i0, state.i1 + 1);
+  $("mixMetricTitle").textContent = `${MIX_METRICS[m][0]}: the mix vs its parts`;
+  $("mixMetricNote").textContent = MIX_METRICS[m][1];
+  const extra = a => a === "bh" ? { borderDash: [5, 4] } : a === "mix" ? {} : { borderWidth: 1.2 };
+  let data;
+  if (m === "rel") { const base = series.L.values; data = keys.map(a => ({ k: 0, data: series[a].values.map((v, i) => v / base[i]) })); }
+  else data = keys.map(a => metricData(m, series[a].navs, series[a].values));
+  const k = data[0].k;
+  lineChart("mixGrowth", lab.slice(k), keys.map((a, n) => ds(a, data[n].data, extra(a))),
+    { logToggle: m === "growth", yfmt: METRIC_FMT[m], tipfmt: METRIC_TIP[m], offset: state.i0 + k, ymax: m === "dd" ? 0 : undefined });
+}
+
+// side-by-side table rows that can be charted
+const TABLE_METRICS = {
+  "Return a year (after tax)": [(s) => s.ret, v => pct(v, 1)], "₹10 lakh became": [(s, r) => r.finalAfterTax, inr], "Volatility": [(s) => s.vol, v => pct(v, 1)],
+  "Return ÷ volatility": [(s) => s.perVol, v => v.toFixed(2)], "Worst fall": [(s) => s.maxDd, v => pct(v, 0)], "Return ÷ worst fall": [(s) => s.perDd, v => v.toFixed(2)],
+  "Worst 12 months": [(s) => s.worst12, v => pct(v, 0)], "Longest below a previous peak": [(s) => s.underwater, v => v + " months"], "Losing months": [(s) => s.negMonths, v => pct(v, 0)],
+  "Ulcer index": [(s) => s.ulcer, v => v.toFixed(1)], "Tax paid in total": [(s, r) => r.totalTax, inr], "Rebalances": [(s, r) => r.trades, v => String(v)],
+};
+function renderMetricBar(cols) {
+  const name = state.metric, [get, fmt] = TABLE_METRICS[name];
+  $("barTitle").textContent = `${name}: every holding`;
+  document.querySelectorAll("#cmp tbody tr").forEach(tr => tr.classList.toggle("sel", tr.dataset.metric === name));
+  const spec = { id: "metricBar", kind: "bar", labels: cols.map(([a]) => NAME(a)), values: cols.map(([, s, r]) => get(s, r)), colors: cols.map(([a]) => COL(a)), fmt };
+  specs.metricBar = spec; charts.metricBar && charts.metricBar.destroy(); charts.metricBar = makeBar($("metricBar"), spec);
+  if (zoom.id === "metricBar") openZoom("metricBar");
+}
+function makeBar(canvas, spec, big = false) {
+  const txt = css("--text-secondary");
+  return new Chart(canvas, { type: "bar", data: { labels: spec.labels, datasets: [{ data: spec.values, backgroundColor: spec.colors, borderRadius: 3, barPercentage: .8 }] },
+    options: { indexAxis: "y", animation: false, responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => " " + spec.fmt(c.parsed.x) } } },
+      scales: { x: { grid: { color: css("--grid") }, ticks: { color: txt, callback: v => spec.fmt(v), font: { size: big ? 13 : 11 } } },
+        y: { grid: { display: false }, ticks: { color: css("--text-primary"), font: { size: big ? 14 : 12 } } } } },
+    plugins: [{ id: "barValues", afterDatasetsDraw(chart) { const { ctx } = chart, meta = chart.getDatasetMeta(0);
+      ctx.save(); ctx.font = `600 ${big ? 13 : 11}px system-ui, sans-serif`; ctx.fillStyle = css("--text-primary"); ctx.textBaseline = "middle";
+      meta.data.forEach((bar, i) => { const v = spec.values[i], x = v >= 0 ? bar.x + 6 : bar.x - 6; ctx.textAlign = v >= 0 ? "left" : "right"; ctx.fillText(spec.fmt(v), x, bar.y); }); ctx.restore(); } }] });
+}
+
+// ---------------------------------------------------------------- scenarios (stress version only)
+let scenKey = "", scenRows = [];
+function renderScenCmp() {
+  if (!DATA.scenarios) return;
+  const key = [state.i0, state.i1, state.w.join(","), state.rule].join("|"), cur = SCEN;
+  if (key !== scenKey) {
+    scenRows = Object.keys(DATA.scenarios).map(k => { useScenario(k); const R = evaluate(); return { k, R }; });
+    useScenario(cur); scenKey = key;
+  }
+  const ok = b => b ? '<td class="win">✓</td>' : '<td class="lose">✗</td>';
+  $("scenCmpNote").textContent = `The selected mix (${weights().map((x, i) => `${DATA.names[A[i]]} ${Math.round(x * 100)}%`).join(" · ")}, ${DATA.rules[state.rule][0].toLowerCase()}), ${MON(state.i0)} – ${MON(state.i1)}, under each scenario. Return a year after all tax. Click a scenario name to switch the whole page to it.`;
+  let h = `<thead><tr class="grp"><th></th><th colspan="4" class="lead">The mix</th><th colspan="4" class="lead">Return a year of each part</th><th colspan="5" class="lead">Goals</th></tr>
+    <tr><th>Scenario</th><th class="lead">Return</th><th>Worst fall</th><th>Return ÷ volatility</th><th>vs Nifty 100</th>${A.map((a, i) => `<th class="${i ? "" : "lead"}">${esc(DATA.names[a])}</th>`).join("")}<th class="lead">1</th><th>2</th><th>3</th><th>4</th><th>Verdict</th></tr></thead><tbody>`;
+  for (const { k, R } of scenRows) {
+    const n = [R.pass1, R.pass2, R.pass3, R.pass4].filter(Boolean).length;
+    h += `<tr class="${k === SCEN ? "hl" : ""}"><td><button type="button" class="lg" data-scen="${k}" style="padding:0">${esc(DATA.scenarios[k].name)}</button></td><td class="lead">${pct(R.mix.ret)}</td><td>${pct(R.mix.maxDd, 0)}</td><td>${num(R.mix.perVol)}</td>
+      <td class="${R.mix.ret >= R.P.L.ret ? "win" : "lose"}">${pts(R.mix.ret - R.P.L.ret)}</td>${A.map((a, i) => `<td class="${i ? "" : "lead"}">${pct(R.P[a].ret)}</td>`).join("")}
+      ${[R.pass1, R.pass2, R.pass3, R.pass4].map((b, i) => i ? ok(b) : ok(b).replace("<td", '<td style="border-left:1px solid var(--grid)"')).join("")}
+      <td class="${n === 4 ? "win" : n === 3 ? "" : "lose"}">${n === 4 ? "Approved" : n === 3 ? "With caveats" : "Rejected"} (${n}/4)</td></tr>`;
+  }
+  $("scenCmp").innerHTML = h + "</tbody>";
+  $("scenCmp").querySelectorAll("[data-scen]").forEach(b => b.onclick = () => setScenario(b.dataset.scen));
+}
+function renderScenBtns() {
+  if (!DATA.scenarios) return;
+  $("scenRow").hidden = $("scenDesc").hidden = $("scenCard").hidden = false;
+  $("scenBtns").innerHTML = Object.entries(DATA.scenarios).map(([k, v]) => `<button type="button" aria-pressed="${k === SCEN}" data-k="${k}">${esc(v.name)}</button>`).join("");
+  $("scenBtns").querySelectorAll("button").forEach(b => b.onclick = () => setScenario(b.dataset.k));
+  $("scenDesc").textContent = DATA.scenarios[SCEN].desc;
+}
+function setScenario(k) { useScenario(k); renderScenBtns(); renderData(); }
+
+// ---------------------------------------------------------------- controls
+function renderControls() {
+  $("presetBtns").innerHTML = Object.entries(DATA.presets).map(([k, [n, w]]) => `<button type="button" aria-pressed="${state.preset === k}" data-k="${k}">${esc(n)} · ${w.join("/")}</button>`).join("")
+    + `<button type="button" aria-pressed="${state.preset === "custom"}" disabled>Custom</button>`;
+  $("presetBtns").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { state.preset = b.dataset.k; state.w = [...DATA.presets[b.dataset.k][1]]; renderControls(); renderScore(); renderScenCmp(); drawTools(); });
+  $("weights").innerHTML = A.map((a, i) => `<label><span><span class="sw" style="background:${COL(a)}"></span>${esc(DATA.names[a])}</span><b id="wv${i}">${state.w[i]}%</b><input type="range" min="0" max="70" step="5" value="${state.w[i]}" data-i="${i}" aria-label="${esc(DATA.names[a])} weight"></label>`).join("");
+  $("weights").querySelectorAll("input").forEach(inp => inp.oninput = () => { state.w[+inp.dataset.i] = +inp.value; state.preset = "custom"; $("wv" + inp.dataset.i).textContent = inp.value + "%"; updateTotal(); schedule(() => { renderScore(); renderScenCmp(); });
+    $("presetBtns").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.textContent === "Custom")); });
+  $("ruleSel").innerHTML = Object.entries(DATA.rules).map(([k, [n]]) => `<option value="${k}" ${k === state.rule ? "selected" : ""}>${esc(n)}</option>`).join("");
+  $("ruleSel").onchange = e => { state.rule = e.target.value; renderScore(); renderScenCmp(); };
+  updateTotal();
+}
+function updateTotal() {
+  const t = state.w.reduce((a, b) => a + b, 0);
+  $("total").className = "total" + (t === 100 ? "" : " off");
+  $("total").textContent = t === 100 ? "Total 100%" : t === 0 ? "Total 0%: set at least one weight" : `Total ${t}%: weights are scaled to 100% (${weights().map(x => Math.round(x * 100)).join("/")})`;
+}
+function renderPeriod() {
+  $("startR").max = $("endR").max = DATES.length - 1; $("startR").value = state.i0; $("endR").value = state.i1;
+  $("periodLabel").textContent = `${MON(state.i0)} → ${MON(state.i1)} · ${((state.i1 - state.i0) / 12).toFixed(1)} years`;
+  $("periodBtns").innerHTML = Object.entries(DATA.periods).map(([k, [n, s, e]]) => { const [a, b] = periodIdx(s, e);
+    return `<button type="button" aria-pressed="${a === state.i0 && b === state.i1}" data-k="${k}">${esc(n)}</button>`; }).join("");
+  $("periodBtns").querySelectorAll("button").forEach(b => b.onclick = () => { const [, s, e] = DATA.periods[b.dataset.k]; [state.i0, state.i1] = periodIdx(s, e); renderAll(); });
+}
+function periodIdx(s, e) {
+  const i0 = s ? LAB.findIndex(l => l >= s) : 0;
+  let i1 = DATES.length - 1; if (e) { for (let i = DATES.length - 1; i >= 0; i--) if (LAB[i] <= e) { i1 = i; break; } }
+  return [Math.max(0, i0), i1];
+}
+let pending = null;
+function schedule(fn) { if (pending) cancelAnimationFrame(pending); pending = requestAnimationFrame(() => { pending = null; fn(); }); }
+function onRange(which) {
+  let s = +$("startR").value, e = +$("endR").value;
+  if (e - s < MIN_SPAN) { if (which === "s") s = Math.max(0, e - MIN_SPAN); else e = Math.min(DATES.length - 1, s + MIN_SPAN); if (e - s < MIN_SPAN) { s = 0; e = Math.max(e, MIN_SPAN); } }
+  state.i0 = s; state.i1 = e; renderPeriod(); schedule(renderData);
+}
+function renderData() { renderParts(); renderCorr(); renderScore(); renderScenCmp(); drawTools(); }
+function renderAll() { renderPeriod(); renderData(); }
+
+function init() {
+  const T = DATA.thresholds;
+  $("goalRules").innerHTML = [
+    `<b>Maximise return per unit of risk.</b> The mix's return ÷ volatility and return ÷ worst fall must both beat every one of the four parts.`,
+    `<b>Be better than the parts.</b> Rebalancing must beat holding the same weights untouched, and in at least ${pct(T.beat_share, 0)} of rolling windows the mix must have better return per risk than each part.`,
+    `<b>A real cushion in falls.</b> Smaller worst fall, milder worst 12 months and quicker recovery than each equity part (Nifty 100, Midcap 150, S&amp;P 500), and no more than ${pct(T.capture, 0)} of Nifty 100's falling months.`,
+    `<b>Not much return given up, a smoother curve.</b> Return no more than ${pct(T.giveup_vs_mid, 1)} a year below Midcap 150, at least Nifty 100's and Nifty 500's, with dips (Ulcer index) at most ${pct(T.ulcer_ratio, 0)} of Nifty 100's.`,
+  ].map(x => `<li>${x}</li>`).join("") + `<p class="note">Verdict: all four met = approved; three = approved with caveats; fewer = rejected. Thresholds are a starting proposal and can be changed in <code>mixlab/build.py</code>.</p>`;
+  $("startR").oninput = () => onRange("s"); $("endR").oninput = () => onRange("e");
+  $("method").innerHTML = [
+    "Prices: total-return indices (dividends reinvested) at month-end, after typical index-fund costs a year: Nifty 100 and Midcap 150 0.2%, gold 0.4%, S&P 500 0.5%, Nifty 500 0.2%. Gold and the S&P 500 are converted to rupees at the daily USD/INR rate; gold is COMEX gold, so it leaves out Indian import duty.",
+    "Engine: the same rules as the Python engine used across these reports, ported to JavaScript and checked against it to the paisa on 53 runs: ₹10 lakh at target weights, the chosen rebalancing rule checked each December, FIFO tax lots, current Indian capital-gains tax (equity 20% within a year, 12.5% after with the ₹1.25 lakh yearly exemption; gold and S&P 500 at a 30% slab within one and two years, 12.5% after), tax paid from your pocket each March, everything sold and taxed at the end.",
+    "Return = XIRR on every cash flow: the investment, each year's tax bill and the final after-tax value. Volatility, falls, the Ulcer index and losing months use month-end values (daily falls were a few points deeper).",
+    "Rolling windows start every month-end inside the selected period with a fresh ₹10 lakh. Periods are at least 5 years; 7-year windows are used when the period is 7 years or longer.",
+    "One history (2005–2026), in which mid caps, gold and the S&P 500 in rupees all did unusually well. See the rupee stress test and the goal-probability reports for what a different future might look like.",
+  ].map(x => `<li>${esc(x)}</li>`).join("");
+  $("mixMetric").innerHTML = Object.entries(MIX_METRICS).map(([k, [n]]) => `<option value="${k}">${esc(n)}</option>`).join("");
+  $("mixMetric").onchange = e => { state.mixMetric = e.target.value; renderMixMetric(state.lastSeries); drawTools(); };
+  setupChartChrome();
+  if (DATA.scenarios) {
+    useScenario(SCEN); renderScenBtns();
+    document.title = DATA.title; document.querySelector("h1").textContent = DATA.title;
+    document.querySelector(".sub").textContent = "The same page as Mix Lab, but you can switch the history: actual, without the gold rally after 2024, with the rupee falling half as fast, or both. Everything is recalculated in your browser with real Indian tax and index-fund costs (₹10 lakh lump sum).";
+  }
+  renderControls(); renderAll();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderData);
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>

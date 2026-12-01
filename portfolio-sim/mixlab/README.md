@@ -25,6 +25,19 @@ line ends. The scorecard's first chart has a **Show** picker (growth, value rela
 return, rolling 3-year return, volatility and return ÷ volatility, fall from peak), and clicking any row of the
 side-by-side table charts that measure for every holding.
 
+## Stress version
+
+`reports/mixlab-stress/report.html` is the same page with a scenario switch and a side-by-side table:
+
+- **Actual history.**
+- **No gold rally after 2024:** from January 2025 gold keeps its real month-to-month moves but grows at its median
+  calendar-year return of 2006–2024 (12.3% a year in rupees) instead of its actual 22.6%.
+- **Rupee depreciation halved:** the same rupee ups and downs, but half the long-run fall (1.8% a year instead of
+  3.6%) over the whole period; gold and the S&P 500 in rupees are repriced.
+- **Both:** the rupee change first, then gold's post-2024 trend set to the median of that scenario's own history (10.3%).
+
+Built by the same `build.py` (`scenario_set()`), from the same template.
+
 ## Files
 
 | File | What it does |

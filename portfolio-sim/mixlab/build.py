@@ -97,6 +97,64 @@ def parity(payload: dict) -> None:
         raise SystemExit("JavaScript engine does not match the Python engine")
 
 
+# ---------------------------------------------------------------- stress scenarios (second report)
+GOLD_FROM = "2025-01"                         # "the gold rally": everything after December 2024
+FX_SHARE = 0.5                                # keep half of the rupee's long-run fall
+
+
+def halve_rupee(pm: pd.DataFrame, share: float = FX_SHARE) -> pd.DataFrame:
+    """Same month-to-month rupee moves, but only `share` of its long-run fall; gold and S&P 500 repriced."""
+    out = pm.copy()
+    t = (pm.index - pm.index[0]).days.to_numpy() / 365.25
+    trend = np.log(pm.FX.iloc[-1] / pm.FX.iloc[0]) / t[-1]
+    adj = np.exp(-(1 - share) * trend * t)
+    for c in ("G", "U"):
+        out[c] = pm[c] * adj
+    out["FX"] = pm.FX * adj
+    return out
+
+
+def no_gold_rally(pm: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """From January 2025 gold keeps its month-to-month moves but grows at its median calendar-year return of
+    2006–2024 (in rupees, in this scenario's own history) instead of its actual trend."""
+    out = pm.copy()
+    yr = pm.G.resample("YE").last().pct_change().dropna()
+    median = float(yr[(yr.index.year >= 2006) & (yr.index.year <= 2024)].median())
+    base = pm.index[pm.index < GOLD_FROM][-1]
+    after = pm.index > base
+    t = (pm.index[after] - base).days.to_numpy() / 365.25
+    yrs = t[-1]
+    actual = float(np.log(pm.G.iloc[-1] / pm.G.loc[base]) / yrs)
+    out.loc[after, "G"] = pm.G[after] * np.exp((np.log1p(median) - actual) * t)
+    return out, {"median": median, "actual": float(np.exp(actual) - 1), "from": str(base.date())}
+
+
+def scenario_set(pm: pd.DataFrame) -> dict:
+    half = halve_rupee(pm)
+    ng, ng_info = no_gold_rally(pm)
+    both, both_info = no_gold_rally(half)
+    t = (pm.index - pm.index[0]).days.to_numpy() / 365.25
+    fx_actual = float((pm.FX.iloc[-1] / pm.FX.iloc[0]) ** (1 / t[-1]) - 1)
+    fx_half = float((half.FX.iloc[-1] / half.FX.iloc[0]) ** (1 / t[-1]) - 1)
+    pack = lambda df: {"prices": {a: [round(float(x), 6) for x in df[a]] for a in ASSETS + [BENCH]},
+                       "fx": [round(float(x), 4) for x in df["FX"]]}
+    g = lambda d: f"gold grows {d['median']:.1%} a year after Dec 2024 instead of {d['actual']:.1%}"
+    return {
+        "actual": {"name": "Actual history", "desc": f"What really happened: the rupee fell {fx_actual:.1%} a year; gold rose {ng_info['actual']:.1%} a year after Dec 2024.", **pack(pm)},
+        "nogold": {"name": "No gold rally after 2024", "desc": f"From Jan 2025 gold keeps its real month-to-month moves but grows at its 2006–2024 median: {g(ng_info)}.", **pack(ng)},
+        "halfinr": {"name": "Rupee depreciation halved", "desc": f"Same rupee ups and downs, but it falls {fx_half:.1%} a year instead of {fx_actual:.1%} (whole period); gold and the S&P 500 in rupees are lower accordingly.", **pack(half)},
+        "both": {"name": "Both", "desc": f"Rupee falls {fx_half:.1%} a year, and {g(both_info)} (the median in this scenario's own history).", **pack(both)},
+    }
+
+
+def build_template() -> Path:
+    engine = (HERE / "engine.js").read_text(encoding="utf-8")
+    tmp_tpl = OUT.parent.parent / "build" / "mixlab_template.html"
+    tmp_tpl.parent.mkdir(parents=True, exist_ok=True)
+    tmp_tpl.write_text((HERE / "template.html").read_text(encoding="utf-8").replace("/*__ENGINE__*/", engine, 1), encoding="utf-8")
+    return tmp_tpl
+
+
 def main():
     pm = monthly_prices(tuple(ASSETS + [BENCH, "FX"]))
     payload = {
@@ -113,11 +171,14 @@ def main():
     payload["reference"] = reference(pm)
     parity(payload)
     payload.pop("reference")
-    template = HERE / "template.html"
-    engine = (HERE / "engine.js").read_text(encoding="utf-8")
-    tmp_tpl = OUT.parent.parent / "build" / "mixlab_template.html"
-    tmp_tpl.write_text(template.read_text(encoding="utf-8").replace("/*__ENGINE__*/", engine, 1), encoding="utf-8")
-    render(tmp_tpl, payload, "reports/mixlab/report.html")
+    tpl = build_template()
+    render(tpl, payload, "reports/mixlab/report.html")
+    # second version: the same page with stress scenarios to switch between
+    sc = scenario_set(pm)
+    stress = {**payload, "scenarios": sc, "scenario": "nogold", "title": "Mix Lab · stress scenarios"}
+    for k, v in sc.items():
+        print(f"  scenario {k}: {v['desc']}")
+    render(tpl, stress, "reports/mixlab-stress/report.html")
 
 
 if __name__ == "__main__":
