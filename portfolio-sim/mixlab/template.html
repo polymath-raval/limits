@@ -43,6 +43,21 @@ td.win { color: var(--pass); font-weight: 600; } td.lose { color: var(--fail); }
 .sev { display: inline-block; min-width: 64px; text-align: center; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-right: 6px; color: #fff; }
 .sev.major { background: var(--fail); } .sev.minor { background: var(--warn); color: #191919; } .sev.note { background: var(--c-ref); }
 th.mixcol, td.mixcol { background: color-mix(in srgb, var(--accent) 8%, var(--surface-1)); }
+.tools { display: flex; justify-content: flex-end; gap: 6px; margin: 2px 0 4px; }
+.tools button, .zhead button { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.tools button:hover, .zhead button:hover { border-color: var(--accent); }
+.legend .lg { font: inherit; font-size: 12px; color: var(--text-secondary); background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; cursor: pointer; display: inline-flex; align-items: center; }
+.legend .lg:hover { border-color: var(--border); color: var(--text-primary); }
+.legend .lg[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+.legend .lg.all { color: var(--accent); }
+.lg-hint { font-size: 11px; color: var(--text-secondary); opacity: .8; align-self: center; }
+.chart-box canvas { cursor: crosshair; }
+dialog#zoomDlg { width: min(1500px, 96vw); height: 92vh; max-width: none; max-height: none; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-1); color: var(--text-primary); padding: 14px 16px; }
+dialog#zoomDlg::backdrop { background: rgba(0, 0, 0, .6); }
+.zhead { display: flex; gap: 10px; align-items: center; } .zhead h2 { flex: 1; margin: 0; font-size: 17px; }
+.zbox { position: relative; height: calc(92vh - 130px); }
+tr.pick { cursor: pointer; } tr.pick:hover td { background: color-mix(in srgb, var(--accent) 7%, var(--surface-1)); }
+tr.sel td { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)) !important; font-weight: 600; }
 @media (max-width: 700px) {
   .verdict { font-size: 17px; }
   #periodBtns { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
@@ -116,9 +131,13 @@ th.mixcol, td.mixcol { background: color-mix(in srgb, var(--accent) 8%, var(--su
     <div class="flaws" id="flaws" aria-live="polite"></div>
     <div class="goals" id="goals"></div>
     <h3 class="sub-h">Everything side by side</h3>
+    <p class="note">Click any row to chart that measure for every holding.</p>
     <div class="table-wrap"><table id="cmp"></table></div>
+    <div style="margin-top:10px"><h3 class="sub-h" id="barTitle"></h3><div class="chart-box" style="height:300px"><canvas id="metricBar" aria-label="Selected measure for every holding"></canvas></div></div>
     <div class="charts" style="margin-top:12px">
-      <div><h3 class="sub-h">Growth of ₹10 lakh: the mix vs its parts</h3><div class="legend" id="mixLegend"></div><div class="chart-box" style="height:340px"><canvas id="mixGrowth" aria-label="Mix growth against its parts"></canvas></div></div>
+      <div><h3 class="sub-h" id="mixMetricTitle">The mix vs its parts</h3>
+        <div class="ctrl" style="margin:2px 0 4px"><label>Show <select id="mixMetric" aria-label="Metric to chart"></select></label></div>
+        <div class="legend" id="mixLegend"></div><div class="chart-box" style="height:340px"><canvas id="mixGrowth" aria-label="The mix against its parts, selected metric"></canvas></div><p class="note" id="mixMetricNote"></p></div>
       <div><h3 class="sub-h">Falls from the previous peak: the mix vs its parts</h3><div class="legend" id="mixDdLegend"></div><div class="chart-box" style="height:340px"><canvas id="mixDd" aria-label="Mix drawdown against its parts"></canvas></div></div>
     </div>
     <h3 class="sub-h">Rolling windows: how often the mix wins</h3>
@@ -138,6 +157,13 @@ th.mixcol, td.mixcol { background: color-mix(in srgb, var(--accent) 8%, var(--su
     <p class="note">A mix chosen by looking at the full history can look better than it is. Here the same weights and rule are judged on each stretch of history separately.</p>
     <div class="table-wrap"><table id="robust"></table></div>
   </section>
+
+  <dialog id="zoomDlg" aria-labelledby="zoomTitle">
+    <div class="zhead"><h2 id="zoomTitle"></h2><button type="button" id="zoomScale" hidden></button><button type="button" id="zoomClose">✕ Close</button></div>
+    <div class="legend" id="zoomLegend"></div>
+    <div class="zbox"><canvas id="zoomCanvas" aria-label="Chart, full screen"></canvas></div>
+    <p class="note" style="margin:6px 0 0">Hover for values; click names to hide or show lines; Esc closes.</p>
+  </dialog>
 
   <section class="card"><details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details></section>
 </main>
@@ -160,7 +186,7 @@ const MON = i => DATES[i].toLocaleString("en-GB", { month: "short", year: "numer
 const COL = a => a === "mix" ? css("--mix") : a === "bh" ? css("--bh") : a === B ? css("--c-ref") : css("--a-" + a);
 const NAME = a => a === "mix" ? "The mix" : a === "bh" ? "Same mix, never rebalanced" : DATA.names[a];
 const TH = DATA.thresholds;
-const state = { i0: 0, i1: DATES.length - 1, w: [...Object.values(DATA.presets)[0][1]], rule: "band5", preset: Object.keys(DATA.presets)[0], roll: 5, rcy: 5 };
+const state = { i0: 0, i1: DATES.length - 1, w: [...Object.values(DATA.presets)[0][1]], rule: "band5", preset: Object.keys(DATA.presets)[0], roll: 5, rcy: 5, mixMetric: "growth", metric: "Return ÷ volatility" };
 const MIN_SPAN = 60;                                   // months
 
 // ---------------------------------------------------------------- engine helpers
@@ -209,20 +235,133 @@ const eventsPlugin = {
 const evTip = (offset) => items => { const i = items[0].dataIndex + offset; const e = evIndex.find(e => e.i === i); return e ? `${e.k}. ${e.t}` : ""; };
 
 // ---------------------------------------------------------------- charts
-const charts = {};
-function lineChart(id, labels, datasets, { log = false, yfmt = v => pct(v, 0), offset = 0, events = true, ymax, tipfmt } = {}) {
-  charts[id] && charts[id].destroy();
-  const txt = css("--text-secondary"), grid = css("--grid");
-  charts[id] = new Chart($(id), { type: "line", data: { labels, datasets },
+// Every chart is built from a stored spec so it can be redrawn full screen. Series are toggled per group from any
+// legend of that group (and stay hidden across period/weight changes). Plugins: event markers, hover crosshair,
+// names at the line ends.
+const charts = {}, specs = {};
+const GROUP = { growth: "parts", dd: "parts", roll: "parts", rcorr: "corr", mixGrowth: "mix", mixDd: "mix", rcmp: "mix" };
+const hidden = { parts: new Set(), corr: new Set(), mix: new Set() };
+const scaleLog = { growth: true, mixGrowth: true };
+const crosshair = {
+  id: "crosshair",
+  afterDatasetsDraw(chart) {
+    const act = chart.tooltip && chart.tooltip.getActiveElements(); if (!act || !act.length) return;
+    const { ctx, chartArea: ca } = chart, x = act[0].element.x;
+    ctx.save(); ctx.strokeStyle = css("--text-primary"); ctx.globalAlpha = .35; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, ca.top); ctx.lineTo(x, ca.bottom); ctx.stroke(); ctx.restore();
+  },
+};
+const endLabels = {
+  id: "endLabels",
+  afterDatasetsDraw(chart, _, opts) {
+    if (!opts || !opts.on) return;
+    const { ctx, chartArea: ca } = chart, pts = [];
+    chart.data.datasets.forEach((d, k) => {
+      const meta = chart.getDatasetMeta(k); if (meta.hidden || !chart.isDatasetVisible(k)) return;
+      for (let i = meta.data.length - 1; i >= 0; i--) { const v = d.data[i]; if (v != null && isFinite(v)) { pts.push({ y: meta.data[i].y, t: d.short || d.label, c: d.borderColor }); break; } }
+    });
+    pts.sort((a, b) => a.y - b.y);
+    for (let k = 1; k < pts.length; k++) if (pts[k].y - pts[k - 1].y < 13) pts[k].y = pts[k - 1].y + 13;
+    const over = pts.length ? pts[pts.length - 1].y - ca.bottom : 0; if (over > 0) pts.forEach(p => p.y -= over);
+    ctx.save(); ctx.font = "600 11px system-ui, sans-serif"; ctx.textBaseline = "middle";
+    for (const p of pts) { ctx.fillStyle = p.c; ctx.fillText(p.t, ca.right + 6, p.y); }
+    ctx.restore();
+  },
+};
+const monthName = l => /^\d{4}-\d{2}$/.test(l) ? new Date(l + "-01T00:00:00Z").toLocaleString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }) : l;
+function makeChart(canvas, spec, big = false) {
+  const { labels, datasets, opts: o } = spec, txt = css("--text-secondary"), grid = css("--grid");
+  const wide = (canvas.parentElement.clientWidth || 800) >= 560 && !o.noEnd;
+  const log = o.logToggle ? scaleLog[spec.id] : o.log;
+  const yfmt = o.yfmt || (v => pct(v, 0)), group = GROUP[spec.id];
+  const ds = datasets.map(d => ({ ...d, hidden: group ? hidden[group].has(d.key) : false, borderWidth: (d.borderWidth || 1.5) * (big ? 1.25 : 1) }));
+  return new Chart(canvas, { type: "line", data: { labels, datasets: ds },
     options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
-      plugins: { legend: { display: false }, events: { on: events, offset },
-        tooltip: { callbacks: { label: c => `${c.dataset.label}: ${(tipfmt || yfmt)(c.parsed.y)}`, footer: evTip(offset) } } },
-      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 9, maxRotation: 0 } },
-        y: { type: log ? "logarithmic" : "linear", max: ymax, grid: { color: grid }, ticks: { color: txt, callback: yfmt, maxTicksLimit: 7 } } } },
-    plugins: [eventsPlugin] });
+      layout: { padding: { right: wide ? (big ? 130 : 96) : 4, top: 4 } },
+      plugins: { legend: { display: false }, events: { on: o.events !== false, offset: o.offset || 0 }, endLabels: { on: wide },
+        tooltip: { itemSort: (a, b) => b.parsed.y - a.parsed.y, bodyFont: { size: big ? 13 : 12 },
+          callbacks: { title: it => monthName(it[0].label), label: c => ` ${c.dataset.label}: ${(o.tipfmt || (o.yfmt ? yfmt : v => pct(v, 1)))(c.parsed.y)}`, footer: evTip(o.offset || 0) } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: big ? 16 : wide ? 9 : 5, maxRotation: 0, font: { size: big ? 12 : 11 },
+          callback: function (v) { const l = this.getLabelForValue(v); return /^\d{4}-\d{2}$/.test(l) ? (wide || big ? monthName(l) : l.slice(0, 4)) : l; } } },
+        y: { type: log ? "logarithmic" : "linear", max: o.ymax, grid: { color: grid }, ticks: { color: txt, callback: yfmt, maxTicksLimit: big ? 10 : 7, font: { size: big ? 12 : 11 } } } } },
+    plugins: [eventsPlugin, crosshair, endLabels] });
 }
-const ds = (a, data, extra = {}) => ({ label: NAME(a), data, borderColor: COL(a), backgroundColor: COL(a), borderWidth: a === "mix" ? 2.6 : 1.5, pointRadius: 0, ...extra });
-const legend = (id, keys) => $(id).innerHTML = keys.map(a => `<span><span class="line-key${a === B || a === "bh" ? " dash" : ""}" style="border-color:${COL(a)}${a === "mix" ? ";border-top-width:3px" : ""}"></span>${esc(NAME(a))}</span>`).join("");
+function lineChart(id, labels, datasets, opts = {}) {
+  specs[id] = { id, labels, datasets, opts };
+  charts[id] && charts[id].destroy();
+  charts[id] = makeChart($(id), specs[id]);
+  if (zoom.id === id) openZoom(id);                      // keep the full-screen copy in step
+}
+const ds = (a, data, extra = {}) => ({ key: a, label: NAME(a), short: a === "bh" ? "Never rebal." : a === "mix" ? "Mix" : DATA.names[a] || NAME(a), data, borderColor: COL(a), backgroundColor: COL(a), borderWidth: a === "mix" ? 2.8 : 1.5, pointRadius: 0, pointHoverRadius: 3, ...extra });
+
+// clickable legends: one per group can appear several times; all copies stay in sync
+const legendKeys = {};
+function legend(id, keys, group) {
+  legendKeys[id] = { keys, group };
+  drawLegend(id);
+}
+function drawLegend(id) {
+  const { keys, group } = legendKeys[id], H = hidden[group], el = $(id); if (!el) return;
+  el.innerHTML = keys.map(a => `<button type="button" class="lg" data-k="${a}" aria-pressed="${!H.has(a)}" title="Show or hide ${esc(NAME(a))}"><span class="line-key${a === B || a === "bh" ? " dash" : ""}" style="border-color:${COL(a)}${a === "mix" ? ";border-top-width:3px" : ""}"></span>${esc(NAME(a))}</button>`).join("")
+    + (H.size ? `<button type="button" class="lg all" data-all="1">Show all</button>` : `<span class="lg-hint">Click a name to hide or show it</span>`);
+  el.querySelectorAll("button").forEach(b => b.onclick = () => {
+    if (b.dataset.all) H.clear(); else if (H.has(b.dataset.k)) H.delete(b.dataset.k); else H.add(b.dataset.k);
+    for (const [cid, g] of Object.entries(GROUP)) if (g === group && charts[cid]) setVisibility(charts[cid], H);
+    if (zoom.chart && GROUP[zoom.id] === group) setVisibility(zoom.chart, H);
+    for (const lid of Object.keys(legendKeys)) if (legendKeys[lid].group === group) drawLegend(lid);
+  });
+}
+function setVisibility(chart, H) { chart.data.datasets.forEach((d, k) => chart.setDatasetVisibility(k, !H.has(d.key))); chart.update("none"); }
+
+// full screen
+const zoom = { id: null, chart: null };
+function openZoom(id) {
+  const dlg = $("zoomDlg"), spec = specs[id]; if (!spec) return;
+  zoom.id = id;
+  const head = titleFor($(id).closest(".chart-box"));
+  $("zoomTitle").textContent = head;
+  const g = GROUP[id];
+  const lid = Object.keys(legendKeys).find(l => legendKeys[l].group === g && l !== "zoomLegend");
+  if (lid) legend("zoomLegend", legendKeys[lid].keys, g); else { $("zoomLegend").innerHTML = ""; delete legendKeys.zoomLegend; }
+  $("zoomScale").hidden = !(spec.opts && spec.opts.logToggle);
+  $("zoomScale").textContent = scaleLog[id] ? "Switch to linear scale" : "Switch to log scale";
+  if (!dlg.open) dlg.showModal();
+  zoom.chart && zoom.chart.destroy();
+  zoom.chart = spec.kind === "bar" ? makeBar($("zoomCanvas"), spec, true) : makeChart($("zoomCanvas"), spec, true);
+}
+function titleFor(box) {                                   // nearest heading before the chart
+  for (let el = box; el && el !== document.body; el = el.parentElement)
+    for (let s = el.previousElementSibling; s; s = s.previousElementSibling) {
+      if (/^H[23]$/.test(s.tagName)) return s.textContent;
+      const h = s.querySelectorAll && [...s.querySelectorAll("h2, h3")].pop(); if (h) return h.textContent;
+    }
+  return "";
+}
+function closeZoom() { zoom.chart && zoom.chart.destroy(); zoom.chart = null; zoom.id = null; delete legendKeys.zoomLegend; }
+function toggleScale(id) { scaleLog[id] = !scaleLog[id]; lineChart(id, specs[id].labels, specs[id].datasets, specs[id].opts); drawTools(); }
+
+// a toolbar above each chart: full screen (and log/linear for growth charts)
+function drawTools() {
+  document.querySelectorAll(".tools[data-for]").forEach(bar => {
+    const id = bar.dataset.for;
+    const spec = specs[id];
+    bar.innerHTML = (spec && spec.opts && spec.opts.logToggle ? `<button type="button" data-scale="${id}">${scaleLog[id] ? "Log scale ✓" : "Linear scale ✓"}</button>` : "")
+      + `<button type="button" data-zoom="${id}" title="Open this chart full screen (or double-click the chart)">⤢ Full screen</button>`;
+    bar.querySelectorAll("[data-zoom]").forEach(b => b.onclick = () => openZoom(b.dataset.zoom));
+    bar.querySelectorAll("[data-scale]").forEach(b => b.onclick = () => toggleScale(b.dataset.scale));
+  });
+}
+function setupChartChrome() {
+  // wrap each chart-box (and its heading block) so the toolbar and full-screen title can find them
+  document.querySelectorAll(".chart-box").forEach(box => {
+    const bar = document.createElement("div"); bar.className = "tools"; bar.dataset.for = box.querySelector("canvas").id; box.before(bar);
+    box.querySelector("canvas").addEventListener("dblclick", e => openZoom(e.target.id));
+  });
+  $("zoomClose").onclick = () => $("zoomDlg").close();
+  $("zoomDlg").addEventListener("close", closeZoom);
+  $("zoomDlg").addEventListener("click", e => { if (e.target === $("zoomDlg")) $("zoomDlg").close(); });
+  $("zoomScale").onclick = () => { const id = zoom.id; toggleScale(id); openZoom(id); };
+}
 
 // ---------------------------------------------------------------- section 1: parts
 function renderParts() {
@@ -235,8 +374,8 @@ function renderParts() {
   h += `<tr><td>₹10 lakh became (after tax)</td>${ALL.map(a => `<td>${inr(P[a].r.finalAfterTax)}</td>`).join("")}</tr>`;
   for (const [l, f] of rows) h += `<tr><td>${l}</td>${ALL.map(a => `<td>${f(P[a].s)}</td>`).join("")}</tr>`;
   $("partsTable").innerHTML = h + "</tbody>";
-  legend("growthLegend", ALL);
-  lineChart("growth", lab, ALL.map(a => ds(a, P[a].r.values, a === B ? { borderDash: [5, 4] } : {})), { log: true, yfmt: inr, offset: i0 });
+  legend("growthLegend", ALL, "parts");
+  lineChart("growth", lab, ALL.map(a => ds(a, P[a].r.values, a === B ? { borderDash: [5, 4] } : {})), { logToggle: true, yfmt: inr, offset: i0 });
   $("eventList").innerHTML = evIndex.map(e => `<li value="${e.k}">${MON(e.i)}: ${esc(e.t)}</li>`).join("");
   lineChart("dd", lab, ALL.map(a => ds(a, P[a].s.dd, a === B ? { borderDash: [5, 4] } : {})), { offset: i0, ymax: 0 });
   renderRolling();
@@ -275,7 +414,7 @@ function renderCorr() {
   // rolling 36-month correlation with Nifty 100
   const lab = [], series = { M: [], G: [], U: [] };
   for (let i = Math.max(i0 + 36, 36); i <= i1; i++) { lab.push(LAB[i]); for (const a of ["M", "G", "U"]) series[a].push(E.correlation(MRET.L.slice(i - 35, i + 1), MRET[a].slice(i - 35, i + 1))); }
-  legend("rcLegend", ["M", "G", "U"]);
+  legend("rcLegend", ["M", "G", "U"], "corr");
   lineChart("rcorr", lab, ["M", "G", "U"].map(a => ds(a, series[a])), { yfmt: v => v.toFixed(1), tipfmt: v => v.toFixed(2), offset: Math.max(i0 + 36, 36) });
   // worst months
   const idx = []; for (let i = i0 + 1; i <= i1; i++) idx.push(i);
@@ -349,7 +488,7 @@ function renderRollCmp() {
   $("rcBtns").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { state.rcy = +b.dataset.k; renderRollCmp(); });
   const d = R[state.rcy]; if (!d) return;
   const keys = ["mix", "bh", ...ALL];
-  legend("rcmpLegend", keys);
+  legend("rcmpLegend", keys, "mix");
   lineChart("rcmp", d.W.map(([s]) => LAB[s]), keys.map(a => ds(a, d[a], a === "bh" || a === B ? { borderDash: [5, 4] } : a === "mix" ? {} : { borderWidth: 1.2 })), { offset: d.W[0][0] });
   let h = `<thead><tr><th>${d.W.length} windows of ${d.y} years</th><th class="lead">Median</th><th>Worst</th><th>Worst window started</th><th>Best</th><th class="lead">Lost money</th><th>Below 6% a year</th><th class="lead">Mix ahead of it</th><th>Mix minus it, median</th><th>Mix minus it, worst</th></tr></thead><tbody>`;
   for (const a of keys) {
@@ -483,15 +622,18 @@ function renderScore() {
   for (const [l, f, dir, k] of rows) {
     const g = k || keyOf[l]; let bestIdx = -1;
     if (dir && g) { const v = cols.map(([, s]) => g(s)); const tgt = dir > 0 ? Math.max(...v) : Math.min(...v); bestIdx = v.indexOf(tgt); }
-    h += `<tr><td>${l}</td>${cols.map(([a, s, r], i) => `<td class="${a === "mix" ? "mixcol " : ""}${i === bestIdx ? "win" : ""}">${f(s, r)}</td>`).join("")}</tr>`;
+    h += `<tr class="pick" data-metric="${esc(l)}" tabindex="0"><td>${l}</td>${cols.map(([a, s, r], i) => `<td class="${a === "mix" ? "mixcol " : ""}${i === bestIdx ? "win" : ""}">${f(s, r)}</td>`).join("")}</tr>`;
   }
   $("cmp").innerHTML = h + `</tbody>`;
+  $("cmp").querySelectorAll("tr.pick").forEach(tr => { const go = () => { state.metric = tr.dataset.metric; renderMetricBar(cols); };
+    tr.onclick = go; tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+  renderMetricBar(cols);
   // charts
   const lab = LAB.slice(state.i0, state.i1 + 1), keys = ["mix", ...A, "bh"];
-  legend("mixLegend", keys); legend("mixDdLegend", keys);
+  legend("mixLegend", keys, "mix"); legend("mixDdLegend", keys, "mix");
   const series = { mix: R.mixR, bh: R.bhR }; A.forEach(a => series[a] = part(a, state.i0, state.i1).r);
   const extra = a => a === "bh" ? { borderDash: [5, 4] } : a === "mix" ? {} : { borderWidth: 1.2 };
-  lineChart("mixGrowth", lab, keys.map(a => ds(a, series[a].values, extra(a))), { log: true, yfmt: inr, offset: state.i0 });
+  state.lastSeries = series; renderMixMetric(series);
   lineChart("mixDd", lab, keys.map(a => ds(a, E.drawdowns(series[a].navs), extra(a))), { offset: state.i0, ymax: 0 });
   // rolling wins table
   $("winNote").textContent = `Every month-end start in the selected period with a fresh ₹10 lakh, held ${R.Ys.join(" or ")} years. "Return per risk" compares return ÷ volatility within each window; "Return" compares the after-tax return alone.`;
@@ -502,11 +644,75 @@ function renderScore() {
   $("wins").innerHTML = t + "</tbody>";
 }
 
+// ---------------------------------------------------------------- selectable metrics
+const MIX_METRICS = {
+  growth: ["Growth of ₹10 lakh", "Portfolio value before the final sale's tax (taxes paid along the way come from your pocket)."],
+  rel: ["Value relative to Nifty 100", "Each line divided by Nifty 100's value: above 1 = ahead of Nifty 100 since the start."],
+  r12: ["Rolling 1-year return", "Return over the previous 12 months, before tax."],
+  r36: ["Rolling 3-year return (a year)", "Return a year over the previous 36 months, before tax."],
+  v36: ["Rolling 3-year volatility", "How much monthly values swung over the previous 36 months, a year."],
+  rr36: ["Rolling 3-year return ÷ volatility", "Return per unit of volatility over the previous 36 months: higher is better."],
+  dd: ["Fall from the previous peak", "How far below its previous high each holding was."],
+};
+function metricData(metric, navs, values) {
+  const k = { r12: 12, r36: 36, v36: 36, rr36: 36 }[metric] || 0;
+  const roll = (v, i, n) => Math.pow(v[i] / v[i - n], 12 / n) - 1;
+  const vol = (v, i, n) => { const r = []; for (let j = i - n + 1; j <= i; j++) r.push(v[j] / v[j - 1] - 1); return E.std(r) * Math.sqrt(12); };
+  const f = {
+    growth: (v, i) => values[i], dd: null,
+    r12: (v, i) => roll(v, i, 12), r36: (v, i) => roll(v, i, 36), v36: (v, i) => vol(v, i, 36), rr36: (v, i) => roll(v, i, 36) / vol(v, i, 36),
+  }[metric];
+  if (metric === "dd") return { k: 0, data: E.drawdowns(navs) };
+  if (metric === "growth") return { k: 0, data: values };
+  const out = []; for (let i = k; i < navs.length; i++) out.push(f(navs, i)); return { k, data: out };
+}
+const METRIC_FMT = { growth: inr, rel: v => v.toFixed(2) + "×", r12: v => pct(v, 0), r36: v => pct(v, 0), v36: v => pct(v, 0), rr36: v => v.toFixed(1), dd: v => pct(v, 0) };
+const METRIC_TIP = { growth: inr, rel: v => v.toFixed(3) + "×", r12: v => pct(v, 1), r36: v => pct(v, 1), v36: v => pct(v, 1), rr36: v => v.toFixed(2), dd: v => pct(v, 1) };
+function renderMixMetric(series) {
+  const m = state.mixMetric, keys = ["mix", ...A, "bh"], lab = LAB.slice(state.i0, state.i1 + 1);
+  $("mixMetricTitle").textContent = `${MIX_METRICS[m][0]}: the mix vs its parts`;
+  $("mixMetricNote").textContent = MIX_METRICS[m][1];
+  const extra = a => a === "bh" ? { borderDash: [5, 4] } : a === "mix" ? {} : { borderWidth: 1.2 };
+  let data;
+  if (m === "rel") { const base = series.L.values; data = keys.map(a => ({ k: 0, data: series[a].values.map((v, i) => v / base[i]) })); }
+  else data = keys.map(a => metricData(m, series[a].navs, series[a].values));
+  const k = data[0].k;
+  lineChart("mixGrowth", lab.slice(k), keys.map((a, n) => ds(a, data[n].data, extra(a))),
+    { logToggle: m === "growth", yfmt: METRIC_FMT[m], tipfmt: METRIC_TIP[m], offset: state.i0 + k, ymax: m === "dd" ? 0 : undefined });
+}
+
+// side-by-side table rows that can be charted
+const TABLE_METRICS = {
+  "Return a year (after tax)": [(s) => s.ret, v => pct(v, 1)], "₹10 lakh became": [(s, r) => r.finalAfterTax, inr], "Volatility": [(s) => s.vol, v => pct(v, 1)],
+  "Return ÷ volatility": [(s) => s.perVol, v => v.toFixed(2)], "Worst fall": [(s) => s.maxDd, v => pct(v, 0)], "Return ÷ worst fall": [(s) => s.perDd, v => v.toFixed(2)],
+  "Worst 12 months": [(s) => s.worst12, v => pct(v, 0)], "Longest below a previous peak": [(s) => s.underwater, v => v + " months"], "Losing months": [(s) => s.negMonths, v => pct(v, 0)],
+  "Ulcer index": [(s) => s.ulcer, v => v.toFixed(1)], "Tax paid in total": [(s, r) => r.totalTax, inr], "Rebalances": [(s, r) => r.trades, v => String(v)],
+};
+function renderMetricBar(cols) {
+  const name = state.metric, [get, fmt] = TABLE_METRICS[name];
+  $("barTitle").textContent = `${name}: every holding`;
+  document.querySelectorAll("#cmp tbody tr").forEach(tr => tr.classList.toggle("sel", tr.dataset.metric === name));
+  const spec = { id: "metricBar", kind: "bar", labels: cols.map(([a]) => NAME(a)), values: cols.map(([, s, r]) => get(s, r)), colors: cols.map(([a]) => COL(a)), fmt };
+  specs.metricBar = spec; charts.metricBar && charts.metricBar.destroy(); charts.metricBar = makeBar($("metricBar"), spec);
+  if (zoom.id === "metricBar") openZoom("metricBar");
+}
+function makeBar(canvas, spec, big = false) {
+  const txt = css("--text-secondary");
+  return new Chart(canvas, { type: "bar", data: { labels: spec.labels, datasets: [{ data: spec.values, backgroundColor: spec.colors, borderRadius: 3, barPercentage: .8 }] },
+    options: { indexAxis: "y", animation: false, responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => " " + spec.fmt(c.parsed.x) } } },
+      scales: { x: { grid: { color: css("--grid") }, ticks: { color: txt, callback: v => spec.fmt(v), font: { size: big ? 13 : 11 } } },
+        y: { grid: { display: false }, ticks: { color: css("--text-primary"), font: { size: big ? 14 : 12 } } } } },
+    plugins: [{ id: "barValues", afterDatasetsDraw(chart) { const { ctx } = chart, meta = chart.getDatasetMeta(0);
+      ctx.save(); ctx.font = `600 ${big ? 13 : 11}px system-ui, sans-serif`; ctx.fillStyle = css("--text-primary"); ctx.textBaseline = "middle";
+      meta.data.forEach((bar, i) => { const v = spec.values[i], x = v >= 0 ? bar.x + 6 : bar.x - 6; ctx.textAlign = v >= 0 ? "left" : "right"; ctx.fillText(spec.fmt(v), x, bar.y); }); ctx.restore(); } }] });
+}
+
 // ---------------------------------------------------------------- controls
 function renderControls() {
   $("presetBtns").innerHTML = Object.entries(DATA.presets).map(([k, [n, w]]) => `<button type="button" aria-pressed="${state.preset === k}" data-k="${k}">${esc(n)} · ${w.join("/")}</button>`).join("")
     + `<button type="button" aria-pressed="${state.preset === "custom"}" disabled>Custom</button>`;
-  $("presetBtns").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { state.preset = b.dataset.k; state.w = [...DATA.presets[b.dataset.k][1]]; renderControls(); renderScore(); });
+  $("presetBtns").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { state.preset = b.dataset.k; state.w = [...DATA.presets[b.dataset.k][1]]; renderControls(); renderScore(); drawTools(); });
   $("weights").innerHTML = A.map((a, i) => `<label><span><span class="sw" style="background:${COL(a)}"></span>${esc(DATA.names[a])}</span><b id="wv${i}">${state.w[i]}%</b><input type="range" min="0" max="70" step="5" value="${state.w[i]}" data-i="${i}" aria-label="${esc(DATA.names[a])} weight"></label>`).join("");
   $("weights").querySelectorAll("input").forEach(inp => inp.oninput = () => { state.w[+inp.dataset.i] = +inp.value; state.preset = "custom"; $("wv" + inp.dataset.i).textContent = inp.value + "%"; updateTotal(); schedule(renderScore);
     $("presetBtns").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.textContent === "Custom")); });
@@ -538,7 +744,7 @@ function onRange(which) {
   if (e - s < MIN_SPAN) { if (which === "s") s = Math.max(0, e - MIN_SPAN); else e = Math.min(DATES.length - 1, s + MIN_SPAN); if (e - s < MIN_SPAN) { s = 0; e = Math.max(e, MIN_SPAN); } }
   state.i0 = s; state.i1 = e; renderPeriod(); schedule(renderData);
 }
-function renderData() { renderParts(); renderCorr(); renderScore(); }
+function renderData() { renderParts(); renderCorr(); renderScore(); drawTools(); }
 function renderAll() { renderPeriod(); renderData(); }
 
 function init() {
@@ -557,6 +763,9 @@ function init() {
     "Rolling windows start every month-end inside the selected period with a fresh ₹10 lakh. Periods are at least 5 years; 7-year windows are used when the period is 7 years or longer.",
     "One history (2005–2026), in which mid caps, gold and the S&P 500 in rupees all did unusually well. See the rupee stress test and the goal-probability reports for what a different future might look like.",
   ].map(x => `<li>${esc(x)}</li>`).join("");
+  $("mixMetric").innerHTML = Object.entries(MIX_METRICS).map(([k, [n]]) => `<option value="${k}">${esc(n)}</option>`).join("");
+  $("mixMetric").onchange = e => { state.mixMetric = e.target.value; renderMixMetric(state.lastSeries); drawTools(); };
+  setupChartChrome();
   renderControls(); renderAll();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderData);
 }

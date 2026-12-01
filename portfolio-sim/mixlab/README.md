@@ -19,6 +19,12 @@ preset with the fewest material shortcomings over the full history; B, A and C a
 You can pick any period (sliders or quick buttons), any weights and the rebalancing rule; everything is recalculated
 in the browser. Market events are marked on the charts.
 
+Charts: **⤢ Full screen** (or double-click a chart); click names in a legend to hide or show a line in every chart of
+that section; log/linear switch on growth charts; hover for a crosshair and values sorted high to low; names at the
+line ends. The scorecard's first chart has a **Show** picker (growth, value relative to Nifty 100, rolling 1-year
+return, rolling 3-year return, volatility and return ÷ volatility, fall from peak), and clicking any row of the
+side-by-side table charts that measure for every holding.
+
 ## Files
 
 | File | What it does |
