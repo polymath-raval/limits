@@ -716,6 +716,26 @@ for Nifty 100, 15.7% a year vs 16.1% for Midcap 150. Rebalancing beat the same w
   2005–2012, the S&P 500 in rupees in 2013–2019 (no losing year), mid caps in 2020–2026 (18.8% a year). The mix's
   cushion and smoothness hold in every period; "beat every part" is a hindsight test no fixed mix can pass every time.
 
+**Rolling returns and shortcomings (B two-fund, full history; the report computes these for any mix and period):**
+
+| Held for | Windows | Mix median | Mix worst | Ahead of Nifty 100 | Ahead of Midcap 150 | Ahead of Gold | Ahead of S&P 500 | Ahead of Nifty 500 |
+|---|---|---|---|---|---|---|---|---|
+| 3 years | 224 | 13.6% | 2.6% | 72% | 48% | 57% | 49% | 64% |
+| 5 years | 200 | 13.6% | 6.3% | 81% | 52% | 70% | 38% | 76% |
+| 7 years | 176 | 13.4% | 9.7% | 95% | 26% | 75% | 27% | 91% |
+| 10 years | 140 | 13.7% | 10.6% | 97% | 41% | 97% | 29% | 85% |
+| 12 years | 116 | 14.0% | 10.7% | 100% | 31% | 100% | 31% | 92% |
+
+- **It wins on risk, not on return, against the S&P 500 and Midcap 150:** behind the S&P 500 in 49–73% of windows
+  and Midcap 150 in 48–74%, although it beats both on return ÷ volatility in 76–100% of windows. The full-period
+  return (15.7% vs 13.7% for the S&P 500) flatters it, because 2005–2012 was a lost decade for the S&P 500 in rupees.
+- **It depends on a falling rupee:** with the same rupee moves but no long-run fall, B would have made 13.5% a year,
+  just below Nifty 100 (13.6%). Equal weight (25 each) is a little less exposed (13.9%) for the same return (15.8%).
+- **Rebalancing pays off slowly:** over 3-year holds it beat the same weights left alone in only 51% of windows (76–86%
+  over 5–12 years), and it roughly doubles the tax bill over 21 years (₹32 L vs ₹23 L on ₹10 lakh), still +1.6 points a
+  year ahead after tax.
+- **Not robust across sub-periods** (2/4 in each of 2005–2012, 2013–2019, 2020–2026), as above.
+
 ## 14. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have

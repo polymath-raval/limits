@@ -98,7 +98,7 @@ def parity(payload: dict) -> None:
 
 
 def main():
-    pm = monthly_prices(tuple(ASSETS + [BENCH]))
+    pm = monthly_prices(tuple(ASSETS + [BENCH, "FX"]))
     payload = {
         "dates": [str(d.date()) for d in pm.index],
         "assets": ASSETS, "bench": BENCH,
@@ -106,6 +106,7 @@ def main():
         "classes": {a: CLASS[a] for a in ASSETS + [BENCH]},
         "costs": {a: COSTS[a] for a in ASSETS + [BENCH]},
         "prices": {a: [round(float(x), 6) for x in pm[a]] for a in ASSETS + [BENCH]},
+        "fx": [round(float(x), 4) for x in pm["FX"]],
         "lump": LUMP, "presets": PRESETS, "rules": RULES, "events": EVENTS, "periods": PERIODS,
         "thresholds": THRESHOLDS,
     }

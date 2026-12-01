@@ -36,7 +36,12 @@ details.sec > .body { padding: 0 16px 16px; }
 .total { font-size: 13px; color: var(--text-secondary); }
 .total.off { color: var(--fail); }
 ol.events { columns: 2 280px; font-size: 12px; color: var(--text-secondary); margin: 6px 0 0; padding-left: 20px; }
+td .kind { display: block; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
 td.win { color: var(--pass); font-weight: 600; } td.lose { color: var(--fail); }
+.flaws { border: 1px solid var(--border); border-left: 4px solid var(--warn); border-radius: 8px; padding: 10px 14px; margin: 8px 0 14px; }
+.flaws h3 { margin: 0 0 6px; font-size: 15px; } .flaws ul { margin: 0; padding-left: 0; list-style: none; } .flaws li { margin: 6px 0; font-size: 13px; padding-left: 0; }
+.sev { display: inline-block; min-width: 64px; text-align: center; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-right: 6px; color: #fff; }
+.sev.major { background: var(--fail); } .sev.minor { background: var(--warn); color: #191919; } .sev.note { background: var(--c-ref); }
 th.mixcol, td.mixcol { background: color-mix(in srgb, var(--accent) 8%, var(--surface-1)); }
 @media (max-width: 700px) {
   .verdict { font-size: 17px; }
@@ -108,6 +113,7 @@ th.mixcol, td.mixcol { background: color-mix(in srgb, var(--accent) 8%, var(--su
     <h2>4 · Scorecard</h2>
     <p class="verdict" id="verdict"></p>
     <p class="note" id="verdictNote"></p>
+    <div class="flaws" id="flaws" aria-live="polite"></div>
     <div class="goals" id="goals"></div>
     <h3 class="sub-h">Everything side by side</h3>
     <div class="table-wrap"><table id="cmp"></table></div>
@@ -118,6 +124,19 @@ th.mixcol, td.mixcol { background: color-mix(in srgb, var(--accent) 8%, var(--su
     <h3 class="sub-h">Rolling windows: how often the mix wins</h3>
     <p class="note" id="winNote"></p>
     <div class="table-wrap"><table id="wins"></table></div>
+
+    <h3 class="sub-h">Rolling returns: the mix vs its parts, 3 to 12 years</h3>
+    <p class="note">Every month-end start in the selected period with a fresh ₹10 lakh, held for the chosen number of years and sold; return a year after all tax. A good mix should not just win on average: look at the worst windows and how often it trails each part.</p>
+    <div class="tabs" id="rcBtns" role="group" aria-label="Holding period"></div>
+    <div class="legend" id="rcmpLegend"></div>
+    <div class="chart-box" style="height:340px"><canvas id="rcmp" aria-label="Rolling returns of the mix and its parts"></canvas></div>
+    <div class="table-wrap" style="margin-top:10px"><table id="rcmpTable"></table></div>
+    <h3 class="sub-h">All holding periods at a glance</h3>
+    <div class="table-wrap"><table id="rcmpAll"></table></div>
+
+    <h3 class="sub-h">Robustness: the same mix judged in other periods</h3>
+    <p class="note">A mix chosen by looking at the full history can look better than it is. Here the same weights and rule are judged on each stretch of history separately.</p>
+    <div class="table-wrap"><table id="robust"></table></div>
   </section>
 
   <section class="card"><details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details></section>
@@ -141,7 +160,7 @@ const MON = i => DATES[i].toLocaleString("en-GB", { month: "short", year: "numer
 const COL = a => a === "mix" ? css("--mix") : a === "bh" ? css("--bh") : a === B ? css("--c-ref") : css("--a-" + a);
 const NAME = a => a === "mix" ? "The mix" : a === "bh" ? "Same mix, never rebalanced" : DATA.names[a];
 const TH = DATA.thresholds;
-const state = { i0: 0, i1: DATES.length - 1, w: [...DATA.presets.b[1]], rule: "band5", preset: "b", roll: 5 };
+const state = { i0: 0, i1: DATES.length - 1, w: [...DATA.presets.b[1]], rule: "band5", preset: "b", roll: 5, rcy: 5 };
 const MIN_SPAN = 60;                                   // months
 
 // ---------------------------------------------------------------- engine helpers
@@ -235,7 +254,7 @@ function renderParts() {
 }
 function renderRolling() {
   const { i0, i1 } = state, y = state.roll, W = windowsIn(i0, i1, y);
-  $("rollBtns").innerHTML = [3, 5, 7].map(k => `<button type="button" aria-pressed="${k === y}" data-k="${k}">${k} years</button>`).join("");
+  $("rollBtns").innerHTML = [3, 5, 7, 10, 12].map(k => `<button type="button" aria-pressed="${k === y}" data-k="${k}">${k} years</button>`).join("");
   $("rollBtns").querySelectorAll("button").forEach(b => b.onclick = () => { state.roll = +b.dataset.k; renderRolling(); });
   $("rollNote").textContent = W.length ? `(return a year after tax, by start month; ${W.length} windows)` : "(period too short)";
   const lab = W.map(([s]) => LAB[s]);
@@ -272,8 +291,7 @@ function renderCorr() {
 }
 
 // ---------------------------------------------------------------- section 3/4: the mix and the four goals
-function evaluate() {
-  const { i0, i1, rule } = state, w = weights();
+function evaluate(i0 = state.i0, i1 = state.i1, w = weights(), rule = state.rule) {
   const mixR = runRange(A, w, i0, i1, rule), bhR = runRange(A, w, i0, i1, "never");
   const mix = E.stats(mixR.navs, mixR.xirr), bh = E.stats(bhR.navs, bhR.xirr);
   const P = Object.fromEntries(ALL.map(a => [a, part(a, i0, i1).s]));
@@ -306,11 +324,138 @@ function evaluate() {
   return { mixR, bhR, mix, bh, P, wins, Ys, capture, g1, pass1, bhOk, g2, pass2, g3, pass3, g4, pass4 };
 }
 
+// ---------------------------------------------------------------- rolling comparison, 3 to 12 years
+const HORIZONS = [3, 5, 7, 10, 12], FD = 0.06;
+let rollKey = "", rollData = {};
+function rollingAll() {
+  const key = [state.i0, state.i1, state.w.join(","), state.rule].join("|");
+  if (key === rollKey) return rollData;
+  const w = weights(); rollData = {};
+  for (const y of HORIZONS) {
+    const W = windowsIn(state.i0, state.i1, y); if (!W.length) continue;
+    const d = { y, W, mix: [], bh: [] };
+    for (const [s, e] of W) { d.mix.push(runRange(A, w, s, e, state.rule).xirr); d.bh.push(runRange(A, w, s, e, "never").xirr); }
+    for (const a of ALL) d[a] = W.map(([s, e]) => part(a, s, e).r.xirr);
+    rollData[y] = d;
+  }
+  rollKey = key; return rollData;
+}
+const median = v => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const share = (v, f) => v.filter(f).length / (v.length || 1);
+function renderRollCmp() {
+  const R = rollingAll(), ys = Object.keys(R).map(Number);
+  if (!ys.includes(state.rcy)) state.rcy = ys.includes(5) ? 5 : ys[0];
+  $("rcBtns").innerHTML = HORIZONS.map(y => `<button type="button" aria-pressed="${y === state.rcy}" data-k="${y}" ${R[y] ? "" : "disabled"}>${y} years${R[y] ? "" : " (period too short)"}</button>`).join("");
+  $("rcBtns").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { state.rcy = +b.dataset.k; renderRollCmp(); });
+  const d = R[state.rcy]; if (!d) return;
+  const keys = ["mix", "bh", ...ALL];
+  legend("rcmpLegend", keys);
+  lineChart("rcmp", d.W.map(([s]) => LAB[s]), keys.map(a => ds(a, d[a], a === "bh" || a === B ? { borderDash: [5, 4] } : a === "mix" ? {} : { borderWidth: 1.2 })), { offset: d.W[0][0] });
+  let h = `<thead><tr><th>${d.W.length} windows of ${d.y} years</th><th class="lead">Median</th><th>Worst</th><th>Worst window started</th><th>Best</th><th class="lead">Lost money</th><th>Below 6% a year</th><th class="lead">Mix ahead of it</th><th>Mix minus it, median</th><th>Mix minus it, worst</th></tr></thead><tbody>`;
+  for (const a of keys) {
+    const v = d[a], wi = v.indexOf(Math.min(...v)), gap = d.mix.map((m, k) => m - v[k]);
+    const ahead = a === "mix" ? null : share(gap, g => g > 1e-9);
+    h += `<tr class="${a === "mix" ? "hl" : ""}"><td><span class="sw" style="background:${COL(a)}"></span>${esc(NAME(a))}</td><td class="lead">${pct(median(v))}</td><td>${pct(Math.min(...v))}</td><td>${MON(d.W[wi][0])}</td><td>${pct(Math.max(...v))}</td>
+      <td class="lead ${share(v, x => x < 0) > 0 ? "lose" : ""}">${pct(share(v, x => x < 0), 0)}</td><td>${pct(share(v, x => x < FD), 0)}</td>
+      <td class="lead ${ahead == null ? "" : ahead >= 0.5 ? "win" : "lose"}">${ahead == null ? "—" : pct(ahead, 0)}</td><td>${a === "mix" ? "—" : pts(median(gap))}</td><td>${a === "mix" ? "—" : pts(Math.min(...gap))}</td></tr>`;
+  }
+  $("rcmpTable").innerHTML = h + "</tbody>";
+  let s = `<thead><tr><th>Held for</th><th>Windows</th><th class="lead">Mix median</th><th>Mix worst</th><th>Mix below 6%</th>${ALL.map(a => `<th class="${a === "L" ? "lead" : ""}">Mix ahead of ${esc(DATA.names[a])}</th>`).join("")}<th class="lead">Mix ahead of never rebalancing</th></tr></thead><tbody>`;
+  for (const y of ys) { const e = R[y];
+    s += `<tr><td>${y} years</td><td>${e.W.length}</td><td class="lead">${pct(median(e.mix))}</td><td>${pct(Math.min(...e.mix))}</td><td>${pct(share(e.mix, x => x < FD), 0)}</td>` +
+      ALL.map(a => { const sh = share(e.mix.map((m, k) => m - e[a][k]), g => g > 1e-9); return `<td class="${a === "L" ? "lead " : ""}${sh >= 0.5 ? "win" : "lose"}">${pct(sh, 0)}</td>`; }).join("") +
+      `<td class="lead">${pct(share(e.mix.map((m, k) => m - e.bh[k]), g => g > 1e-9), 0)}</td></tr>`; }
+  $("rcmpAll").innerHTML = s + "</tbody>";
+}
+
+// ---------------------------------------------------------------- robustness across sub-periods
+let robKey = "", robRows = [];
+function robustness() {
+  const key = [state.w.join(","), state.rule].join("|");
+  if (key === robKey) return robRows;
+  robRows = Object.entries(DATA.periods).map(([k, [n, s, e]]) => { const [i0, i1] = periodIdx(s, e); const R = evaluate(i0, i1);
+    return { k, n, i0, i1, R, passes: [R.pass1, R.pass2, R.pass3, R.pass4] }; });
+  robKey = key; return robRows;
+}
+function renderRobust() {
+  const rows = robustness(), ok = b => b ? '<td class="win">✓</td>' : '<td class="lose">✗</td>';
+  let h = `<thead><tr><th>Period</th><th class="lead">Mix return</th><th>Best part</th><th>Worst fall: mix / worst equity part</th><th class="lead">1 · Return per risk</th><th>2 · Beats parts</th><th>3 · Cushion</th><th>4 · Little given up</th><th class="lead">Verdict</th></tr></thead><tbody>`;
+  for (const r of rows) {
+    const P = r.R.P, best = A.reduce((b, a) => P[a].ret > P[b].ret ? a : b, A[0]), worstEq = Math.min(...EQ.map(a => P[a].maxDd)), n = r.passes.filter(Boolean).length;
+    h += `<tr><td>${esc(r.n)}<span class="kind">${MON(r.i0)} – ${MON(r.i1)}</span></td><td class="lead">${pct(r.R.mix.ret)}</td><td>${esc(DATA.names[best])} ${pct(P[best].ret)}</td><td>${pct(r.R.mix.maxDd, 0)} / ${pct(worstEq, 0)}</td>` +
+      r.passes.map((p, i) => i === 0 ? ok(p).replace("<td", '<td style="border-left:1px solid var(--grid)"') : ok(p)).join("") +
+      `<td class="lead ${n === 4 ? "win" : n === 3 ? "" : "lose"}">${n === 4 ? "Approved" : n === 3 ? "With caveats" : "Rejected"} (${n}/4)</td></tr>`;
+  }
+  $("robust").innerHTML = h + "</tbody>";
+}
+
+// ---------------------------------------------------------------- where the mix falls short (computed, not hand-written)
+function flatRupee(i0, i1, w) {                    // same rupee moves, no long-run trend over the selected period
+  const T0 = DATES[i0].getTime(), yrs = (DATES[i1] - DATES[i0]) / (365.25 * 86400000), trend = Math.log(DATA.fx[i1] / DATA.fx[i0]) / yrs;
+  const px = [];
+  for (let i = i0; i <= i1; i++) { const f = Math.exp(-trend * (DATES[i] - T0) / (365.25 * 86400000));
+    px.push(A.map(a => (a === "G" || a === "U") ? DATA.prices[a][i] * f : DATA.prices[a][i])); }
+  const opts = { initial: DATA.lump, ...DATA.rules[state.rule][1] };
+  return { r: E.simulate(DATES.slice(i0, i1 + 1), px, w, A.map(a => DATA.classes[a]), opts), trend: Math.exp(trend) - 1 };
+}
+function renderFlaws(R) {
+  const items = [], add = (sev, html) => items.push([sev, html]);
+  const { mix, P } = R, w = weights(), RO = rollingAll(), ys = Object.keys(RO).map(Number);
+  // 1. return given up against the best part
+  const best = A.reduce((b, a) => P[a].ret > P[b].ret ? a : b, A[0]), gap = mix.ret - P[best].ret;
+  if (gap < 0) {
+    const y = ys.includes(5) ? 5 : ys[0], d = RO[y], g = d.mix.map((m, k) => m - d[best][k]), big = share(g, x => x < -0.02), wi = g.indexOf(Math.min(...g));
+    add(gap < -TH.giveup_vs_mid || big > 0.3 ? "major" : "minor", `<b>Gives up return to ${esc(DATA.names[best])}:</b> ${pct(-gap)} a year less over the period. In ${pct(big, 0)} of ${y}-year windows it trailed by more than 2 points a year, at worst by ${pct(-Math.min(...g))} a year (start ${MON(d.W[wi][0])}).`);
+  }
+  // 2. how often it trails each part, across holding periods
+  for (const a of ALL) {
+    if (a === best && gap < 0) continue;                         // already covered above
+    const rows = ys.map(y => [y, share(RO[y].mix.map((m, k) => m - RO[y][a][k]), x => x < -1e-9)]);
+    const most = rows.filter(([, s]) => s > 0.5), some = rows.filter(([, s]) => s > 0.2);
+    if (most.length >= Math.ceil(rows.length / 2)) add("major", `<b>Trails ${esc(DATA.names[a])} on return in most windows:</b> behind it in ${rows.map(([y, s]) => `${pct(s, 0)} of ${y}-yr`).join(", ")} windows. The mix wins on risk, not on return, against this part.`);
+    else if (some.length && (a === "L" || a === B || a === "M")) add(some.some(([, s]) => s > 0.35) ? "major" : "minor", `<b>Trails ${esc(DATA.names[a])} more often than you might expect:</b> behind it in ${some.map(([y, s]) => `${pct(s, 0)} of ${y}-year windows`).join(", ")}.`);
+  }
+  // 2b. rebalancing over short holds
+  const shortest = RO[ys[0]];
+  if (shortest) { const s = share(shortest.mix.map((m, k) => m - shortest.bh[k]), x => x > 1e-9);
+    if (s < 0.6) add("minor", `<b>Rebalancing pays off slowly:</b> over ${shortest.y}-year holds the rebalanced mix beat the same weights left alone in only ${pct(s, 0)} of windows; the gain shows up over longer holds.`); }
+  // 3. weak windows
+  const short = RO[3] || RO[ys[0]];
+  if (short) {
+    const low = share(short.mix, x => x < FD), wv = Math.min(...short.mix), wi = short.mix.indexOf(wv);
+    if (low > 0) add(low > 0.15 ? "major" : "minor", `<b>Weak stretches still happen:</b> ${pct(low, 0)} of ${short.y}-year windows earned less than 6% a year (about what a fixed deposit pays); the worst earned ${pct(wv)} a year (start ${MON(short.W[wi][0])}).`);
+  }
+  // 4. rupee dependence
+  if (w[2] + w[3] > 0 && state.i1 - state.i0 >= 36) {
+    const f = flatRupee(state.i0, state.i1, w), fr = f.r.xirr;
+    add(fr < P.L.ret ? "major" : "minor", `<b>Depends on a falling rupee:</b> the rupee fell ${pct(f.trend)} a year against the dollar in this period. With the same ups and downs but no long-run fall, the mix would have made ${pct(fr)} a year instead of ${pct(mix.ret)}${fr < P.L.ret ? `, <b>below Nifty 100's ${pct(P.L.ret)}</b>` : ` (Nifty 100: ${pct(P.L.ret)})`}.`);
+  }
+  // 5. robustness in other periods
+  const rob = robustness().filter(r => r.k !== "full"), failed = rob.filter(r => r.passes.filter(Boolean).length < 3);
+  if (failed.length) add(failed.length >= 2 ? "major" : "minor", `<b>Not robust across history:</b> rejected in ${failed.map(r => `${esc(r.n.split(":")[0])} (${r.passes.filter(Boolean).length}/4)`).join(", ")}. See the robustness table below.`);
+  // 6. rebalancing costs
+  const g = R.mixR.gains, st = (g.eq_st || 0) + (g.slab_st || 0);
+  if (R.mixR.trades) add(st > 0 ? "minor" : "note", `<b>Rebalancing has a tax cost:</b> ${R.mixR.trades} rebalances, ${inr(R.mixR.totalTax)} of tax in total vs ${inr(R.bhR.totalTax)} if never rebalanced${st > 0 ? `, including ${inr(st)} of short-term gains taxed at up to 30%` : ""}. Rebalancing still ${R.mix.ret >= R.bh.ret ? `came out ${pts(R.mix.ret - R.bh.ret)} a year ahead` : `<b>lost ${pts(R.mix.ret - R.bh.ret)} a year</b>`} after tax.`);
+  // 7. concentration
+  if (w[2] > 0.3) add("minor", `<b>Large gold position (${pct(w[2], 0)}):</b> one commodity with no earnings; gold fell about 40% in dollars from 2011 to 2015 and was flat in rupees for years.`);
+  if (w[3] > 0) add(w[3] > 0.3 ? "minor" : "note", `<b>S&amp;P 500 (${pct(w[3], 0)}) can be hard to buy:</b> Indian funds have had inflow caps and paused SIPs; the alternative (an Irish ETF via LRS) adds 20% TCS above ₹10 lakh a year and foreign-asset reporting.`);
+  if (w[0] + w[1] < 0.4) add("minor", `<b>Little Indian equity (${pct(w[0] + w[1], 0)}):</b> your spending is in rupees, and a low India share is a big bet on gold and the dollar.`);
+  // 8. limits of the data
+  add("note", `<b>One history, index data:</b> results come from 2005–2026 index values less typical fund costs, not real fund NAVs; gold is COMEX gold in rupees (no import duty); the weights were chosen after seeing this history, so expect the future to be less kind than the backtest.`);
+  const order = { major: 0, minor: 1, note: 2 }; items.sort((a, b) => order[a[0]] - order[b[0]]);
+  const lab = { major: "Material", minor: "Watch", note: "Note" };
+  const nMajor = items.filter(([s]) => s === "major").length;
+  $("flaws").innerHTML = `<h3>Where this mix falls short</h3><ul>${items.map(([s, h]) => `<li><span class="sev ${s}">${lab[s]}</span>${h}</li>`).join("")}</ul>`;
+  return nMajor;
+}
+
 function renderScore() {
-  const R = evaluate(), { mix, bh, P, capture } = R, ok = b => b ? '<span class="ok">✓</span>' : '<span class="no">✗</span>';
+  const R = evaluate(), nMajor = renderFlaws(R); renderRollCmp(); renderRobust();
+  const { mix, bh, P, capture } = R, ok = b => b ? '<span class="ok">✓</span>' : '<span class="no">✗</span>';
   const passes = [R.pass1, R.pass2, R.pass3, R.pass4].filter(Boolean).length;
   const chip = b => `<span class="chip ${b ? "pass" : "fail"}">${b ? "PASS" : "FAIL"}</span>`;
   $("verdict").innerHTML = passes === 4 ? `<span class="ok">Approved</span>: all four goals met` : passes === 3 ? `<span style="color:var(--warn)">Approved with caveats</span>: 3 of 4 goals met` : `<span class="no">Rejected</span>: ${passes} of 4 goals met`;
+  if (nMajor) $("verdict").innerHTML += ` <span style="font-size:14px;font-weight:600;color:var(--fail)">· ${nMajor} material shortcoming${nMajor > 1 ? "s" : ""} below</span>`;
   $("verdictNote").textContent = `${state.w.map((x, i) => `${DATA.names[A[i]]} ${Math.round(weights()[i] * 100)}%`).join(" · ")}; ${DATA.rules[state.rule][0].toLowerCase()}; ${MON(state.i0)} – ${MON(state.i1)}. ₹10 lakh became ${inr(R.mixR.finalAfterTax)} after all tax (${pct(mix.ret)} a year), with ${R.mixR.trades} rebalances and ${inr(R.mixR.totalTax)} tax in total.`;
   const best = a => A.filter(x => x !== a);
   const goals = [

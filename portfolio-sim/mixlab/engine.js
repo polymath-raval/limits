@@ -38,6 +38,8 @@ const MixEngine = (() => {
     const band = opts.band ?? null, calendar = opts.calendar ?? null;
     const lots = Array.from({ length: n }, () => []);          // [buyDate, units, cost]
     let realised = emptyGains();
+    const lifetime = emptyGains();
+    const book = r => { for (const k in r) lifetime[k] += r[k]; return settle(r); };
     const flows = [], values = [], navs = [], taxByFy = {};
     let invested = 0, trades = 0, nav = 1, unitsTotal = 0;
     const units = i => lots[i].reduce((s, l) => s + l[1], 0);
@@ -79,7 +81,7 @@ const MixEngine = (() => {
         }
       }
       if (d.getUTCMonth() === 2 && t < T - 1) {
-        const tax = settle(realised); realised = emptyGains();
+        const tax = book(realised); realised = emptyGains();
         if (tax > 0) { taxByFy[fyOf(d)] = (taxByFy[fyOf(d)] || 0) + tax; flows.push([d, -tax]); }
       }
       const hs = held.reduce((a, b) => a + b, 0);
@@ -88,11 +90,11 @@ const MixEngine = (() => {
     }
     const d = dates[T - 1], p = px[T - 1], finalValue = values[T - 1];
     for (let i = 0; i < n; i++) { const u = units(i); if (u > 0) sell(i, d, u * p[i], p[i]); }
-    const finalTax = settle(realised);
+    const finalTax = book(realised);
     if (finalTax > 0) taxByFy[fyOf(d)] = (taxByFy[fyOf(d)] || 0) + finalTax;
     flows.push([d, finalValue - finalTax]);
     const totalTax = Object.values(taxByFy).reduce((a, b) => a + b, 0);
-    return { values, navs, flows, invested, trades, finalValue, finalTax, totalTax, finalAfterTax: finalValue - finalTax, xirr: xirr(flows) };
+    return { values, navs, flows, invested, trades, finalValue, finalTax, totalTax, finalAfterTax: finalValue - finalTax, xirr: xirr(flows), gains: lifetime };
   }
 
   function xirr(flows) {
