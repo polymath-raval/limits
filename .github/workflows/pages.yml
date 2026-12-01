@@ -1,0 +1,53 @@
+# Publishes the portfolio-sim reports to GitHub Pages.
+# Runs when reports, FINDINGS.md or data change on the working branch, or by hand (Actions tab → Run workflow).
+# One-time setup in the repository: Settings → Pages → Source: "GitHub Actions", and Settings → Environments →
+# github-pages → allow the branch below to deploy.
+name: Publish reports to GitHub Pages
+
+on:
+  push:
+    branches: [claude/nifty-rubin-5drtwb]
+    paths:
+      - "portfolio-sim/reports/**"
+      - "portfolio-sim/FINDINGS.md"
+      - "portfolio-sim/data/**"
+      - "portfolio-sim/tools/build_pages.py"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Assemble the site from the committed reports
+        working-directory: portfolio-sim
+        run: |
+          pip install markdown
+          python tools/build_pages.py --out ../_site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
