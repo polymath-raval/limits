@@ -93,6 +93,9 @@ else
   echo "== Skipping mutual fund comparison: run 'python3 -m portfolio_sim.mf --out data/mf' first"
 fi
 
+echo "== Mix Lab (checks the browser engine against Python; needs node)"
+python3 mixlab/build.py
+
 echo "== Hub headline table (real tax, fund costs)"
 python3 analysis/headline.py
 

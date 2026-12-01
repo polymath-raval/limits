@@ -24,6 +24,8 @@ portfolio_sim/            the package
 analysis/                 one script per study + its HTML template; each writes reports/<study>/report.html and
                           reports/analysis/<study>*.csv
   headline.py             the hub's headline table (writes rows into reports/index.html)
+mixlab/                   Mix Lab: interactive four-goal scorecard (browser engine ported from flows.py, see
+                          mixlab/README.md)
 tools/build_site.py       published copy of the hub (build/site + manifest of linked files)
 tests/                    engine, data and study helpers
 ```

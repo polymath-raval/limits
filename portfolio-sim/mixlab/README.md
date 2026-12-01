@@ -1,0 +1,37 @@
+# Mix Lab
+
+An interactive check of one question: **does a rebalanced mix of Nifty 100, Midcap 150, gold and the S&P 500 (in ₹)
+do better than holding any one of them?** Open `reports/mixlab/report.html` in a browser.
+
+The report judges a mix against four goals, each a pass/fail test against the four parts:
+
+1. **Best return per unit of risk.** Return ÷ volatility and return ÷ worst fall beat every part.
+2. **Better than its parts.** Rebalancing beats the same weights left alone, and the mix has better return per risk
+   than each part in at least 60% of rolling 5- and 7-year windows.
+3. **A real cushion in falls.** Smaller worst fall, milder worst 12 months and shorter time below a previous peak
+   than every equity part, and no more than 60% of Nifty 100's falling months.
+4. **Not much return given up, a smoother ride.** Return within 1.5 points a year of Midcap 150, at least Nifty 100's
+   and Nifty 500's, and an Ulcer index (depth × length of dips) at most 55% of Nifty 100's.
+
+All four = approved, three = approved with caveats, fewer = rejected. Thresholds live in `build.py` (`THRESHOLDS`).
+
+You can pick any period (sliders or quick buttons), any weights and the rebalancing rule; everything is recalculated
+in the browser. Market events are marked on the charts.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `build.py` | Prepares month-end prices after fund costs, the presets, rules, events and periods; runs the Python engine for 53 reference cases; checks the JavaScript engine matches; writes the report |
+| `engine.js` | The browser engine: a port of `portfolio_sim/flows.py` (FIFO tax lots, current Indian tax, December band rebalancing) plus the metrics |
+| `parity.js` | Node script `build.py` runs to compare `engine.js` with the Python engine |
+| `template.html` | The report page (uses the shared stylesheet `portfolio_sim/report_base.css`) |
+
+Run from `portfolio-sim/`:
+
+```bash
+PYTHONPATH=. python3 mixlab/build.py
+```
+
+The parity check needs Node; without it the report is still built and a warning is printed.
+`tests/test_mixlab.py` runs the same check under pytest.

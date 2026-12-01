@@ -21,6 +21,9 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Done
 
+- [x] Mix Lab (`mixlab/`, `reports/mixlab/report.html`): four-goal scorecard for Nifty 100 / Midcap 150 / Gold / S&P 500,
+  period slider, events on charts, browser engine checked against Python. Full history: B two-fund approved 4/4,
+  A rejected 0/4; no fixed mix beats every part in 7-year sub-periods.
 - [x] Code cleanup: shared `portfolio_sim/study.py` (sources, costs, named mixes, runner, rolling windows, fund
   tracking, render) and `report_base.css` for the flows-based studies; mixes named once (b/a/c); hub headline table
   generated on the realistic engine (`analysis/headline.py`); site build in `tools/build_site.py`; tests for the

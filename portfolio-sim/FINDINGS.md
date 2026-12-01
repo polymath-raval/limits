@@ -13,6 +13,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
+| [`reports/mixlab/report.html`](reports/mixlab/report.html) | **Mix Lab:** the four parts, how they move together, and a live four-goal scorecard for any mix and period |
 | [`reports/rupee/report.html`](reports/rupee/report.html) | Rupee stress test: the mixes if the rupee falls slower, stays flat or strengthens |
 | [`reports/microcap/report.html`](reports/microcap/report.html) | Nifty Microcap 250 alone and as a 5–10% slice of the chosen mix, with the real fund's tracking |
 | [`reports/largemid/report.html`](reports/largemid/report.html) | India part as one fund (Nifty LargeMidcap 250) vs two (Nifty 100 + Midcap 150), with the real index funds' tracking |
@@ -688,7 +689,34 @@ history, same month-to-month rupee moves, different long-run trend:
 Tables: `reports/analysis/microcap*.csv`, `rupee*.csv` (`analysis/microcap.py`, `analysis/rupee.py`); reports:
 `reports/microcap/report.html`, `reports/rupee/report.html`.
 
-## 13. What the published research says (and it matches)
+## 13. Mix Lab: does the mix beat its parts? (four goals)
+
+Interactive report: `reports/mixlab/report.html` (code in `mixlab/`). Nifty 100 / Midcap 150 / Gold / S&P 500, ₹10 lakh,
+real tax and fund costs, return = XIRR after all tax. Four pass/fail goals: (1) best return ÷ volatility and return ÷
+worst fall of everything; (2) rebalancing beats the same weights left alone, and better return per risk than each part
+in ≥60% of rolling 5- and 7-year windows; (3) smaller worst fall, milder worst year and quicker recovery than every
+equity part, ≤60% of Nifty 100's falling months; (4) within 1.5 pts a year of Midcap 150, at least Nifty 100 and
+Nifty 500, Ulcer index ≤55% of Nifty 100's.
+
+| Mix (Nifty 100 / Mid 150 / Gold / S&P), ±5 each December | Full 2005–2026 | To Dec 2024 | 2005–2012 | 2013–2019 | 2020–2026 |
+|---|---|---|---|---|---|
+| **B two-fund 25/20/25/30** | **Approved (4/4), 15.7%** | Approved, 15.8% | 2/4 (gold's decade) | 2/4 | 2/4 |
+| A 25/35/20/20 | Rejected (0/4), 16.0% | 0/4 | 0/4 | 2/4 | 1/4 |
+| C 20/15/35/30 | Approved, 15.4% | 3/4 | 2/4 | 0/4 | 3/4 |
+| Equal 25 each | Approved, 15.8% | Approved | 2/4 | 2/4 | 1/4 |
+
+Full period, B vs its parts: return per volatility 1.25 (best part: S&P 500 0.98), worst fall −30% (Nifty 100 −57%,
+Midcap 150 −70%, S&P 500 −39%; gold −30%), longest below a peak 20 months (33–81 for the parts), Ulcer index 5.6 vs 12.9
+for Nifty 100, 15.7% a year vs 16.1% for Midcap 150. Rebalancing beat the same weights left alone by 1.6 pts a year
+(15.7% vs 14.1%, after all tax).
+
+- **Over the whole history the chosen mix meets all four goals; the growth mix A meets none** (its falls are as deep
+  as the S&P 500's, its Ulcer index is 59% of Nifty 100's, and gold alone had better return per risk).
+- **In 7-year sub-periods no fixed mix beats every part**, because one part always had an exceptional run: gold in
+  2005–2012, the S&P 500 in rupees in 2013–2019 (no losing year), mid caps in 2020–2026 (18.8% a year). The mix's
+  cushion and smoothness hold in every period; "beat every part" is a hindsight test no fixed mix can pass every time.
+
+## 14. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -703,7 +731,7 @@ Tables: `reports/analysis/microcap*.csv`, `rupee*.csv` (`analysis/microcap.py`, 
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 14. Conclusions
+## 15. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule.
@@ -724,7 +752,7 @@ Tables: `reports/analysis/microcap*.csv`, `rupee*.csv` (`analysis/microcap.py`, 
 8. **Chosen mix: B, Nifty LargeMidcap 250 45 / Gold 25 / S&P 500 30, ±5 checked each December** (see Decision at the
    top).
 
-## 15. Caveats
+## 16. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.
