@@ -13,7 +13,8 @@ The report judges a mix against four goals, each a pass/fail test against the fo
 4. **Not much return given up, a smoother ride.** Return within 1.5 points a year of Midcap 150, at least Nifty 100's
    and Nifty 500's, and an Ulcer index (depth × length of dips) at most 55% of Nifty 100's.
 
-All four = approved, three = approved with caveats, fewer = rejected. Thresholds live in `build.py` (`THRESHOLDS`).
+All four = approved, three = approved with caveats, fewer = rejected. The page opens on equal weight (25 each), the
+preset with the fewest material shortcomings over the full history; B, A and C are one click away. Thresholds live in `build.py` (`THRESHOLDS`).
 
 You can pick any period (sliders or quick buttons), any weights and the rebalancing rule; everything is recalculated
 in the browser. Market events are marked on the charts.

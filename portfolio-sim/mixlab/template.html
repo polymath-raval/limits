@@ -160,7 +160,7 @@ const MON = i => DATES[i].toLocaleString("en-GB", { month: "short", year: "numer
 const COL = a => a === "mix" ? css("--mix") : a === "bh" ? css("--bh") : a === B ? css("--c-ref") : css("--a-" + a);
 const NAME = a => a === "mix" ? "The mix" : a === "bh" ? "Same mix, never rebalanced" : DATA.names[a];
 const TH = DATA.thresholds;
-const state = { i0: 0, i1: DATES.length - 1, w: [...DATA.presets.b[1]], rule: "band5", preset: "b", roll: 5, rcy: 5 };
+const state = { i0: 0, i1: DATES.length - 1, w: [...Object.values(DATA.presets)[0][1]], rule: "band5", preset: Object.keys(DATA.presets)[0], roll: 5, rcy: 5 };
 const MIN_SPAN = 60;                                   // months
 
 // ---------------------------------------------------------------- engine helpers

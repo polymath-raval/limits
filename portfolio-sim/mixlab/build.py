@@ -24,11 +24,11 @@ ASSETS = ["L", "M", "G", "U"]                 # the four parts
 BENCH = "N"                                   # Nifty 500, shown for reference
 LUMP = 1_000_000.0
 
-PRESETS = {
+PRESETS = {                                   # first one is the default when the page opens
+    "equal": ("Equal weight (default)", [25, 25, 25, 25]),
     "b": ("B (chosen, two-fund form)", [25, 20, 25, 30]),
     "a": ("A (growth)", [25, 35, 20, 20]),
     "c": ("C (steady)", [20, 15, 35, 30]),
-    "equal": ("Equal weight", [25, 25, 25, 25]),
 }
 RULES = {
     "band5": ("±5 points, checked each December", {"band": 0.05}),

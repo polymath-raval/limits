@@ -25,7 +25,7 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
   period slider, events on charts, browser engine checked against Python. Full history: B two-fund approved 4/4,
   A rejected 0/4; no fixed mix beats every part in 7-year sub-periods. Added rolling 3/5/7/10/12-year comparison,
   robustness table and a computed "where this mix falls short" panel (B: trails the S&P 500 on return in most windows;
-  depends on a falling rupee).
+  depends on a falling rupee). Mix Lab opens on equal weight (25 each): same return as B, fewer material shortcomings.
 - [x] Code cleanup: shared `portfolio_sim/study.py` (sources, costs, named mixes, runner, rolling windows, fund
   tracking, render) and `report_base.css` for the flows-based studies; mixes named once (b/a/c); hub headline table
   generated on the realistic engine (`analysis/headline.py`); site build in `tools/build_site.py`; tests for the
