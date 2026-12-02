@@ -42,14 +42,6 @@
    ]
   },
   {
-   "id": "demo",
-   "title": "Demo · synthetic data",
-   "tier": "main",
-   "path": "demo/report.html",
-   "desc": "Random-walk prices, only for trying the tool. Not market data.",
-   "findings": []
-  },
-  {
    "id": "trend",
    "title": "Trend filter",
    "tier": "test",

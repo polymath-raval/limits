@@ -36,8 +36,6 @@ python3 -m portfolio_sim "${INDIA[@]}" \
   --debt "10y G-Sec" --debt-tax 30 \
   --short "Large,Mid,Small,Gold,S&P,Bonds" --weights 20,16,12,16,16,20 --out reports/bonds
 
-echo "== Demo (synthetic data)"
-python3 -m portfolio_sim --demo --hub ../index.html --out reports/demo > /dev/null
 
 echo "== Rolling 7-year analyses (detail)"
 mkdir -p reports/analysis

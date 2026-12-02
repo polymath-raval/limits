@@ -15,7 +15,6 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/mixlab/report.html`](reports/mixlab/report.html) | **Mix Lab:** the four parts, how they move together, and a live four-goal scorecard for any mix and period |
 | [`reports/mixlab-stress/report.html`](reports/mixlab-stress/report.html) | Mix Lab with stress scenarios: no gold rally after 2024, rupee falling half as fast, both |
 | [`reports/rupee/report.html`](reports/rupee/report.html) | Rupee stress test: the mixes if the rupee falls slower, stays flat or strengthens |
-| [`reports/demo/report.html`](reports/demo/report.html) | Synthetic data, for trying the tool only |
 
 Each report lets you change weights, band, tax rate and start year, and shows growth, drift, drawdowns, rolling
 returns, a heatmap of mixes, the rebalance log, and the Indian ETFs/index funds you could buy.

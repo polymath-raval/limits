@@ -89,7 +89,7 @@ total return from 2011; rebuilt from 10-year yields before that, corrected to ma
 Mutual fund comparison: `python -m portfolio_sim.mf --out data/mf` downloads ~430 Direct-plan funds' NAVs from
 mfapi.in (slow, cached), then `PYTHONPATH=. python analysis/funds_compare.py` writes `reports/funds/report.html`.
 
-`--demo` runs on synthetic data instead. See `data/README.md` for the data files.
+`--demo` runs on synthetic data instead (for trying the tool; no demo report is published). See `data/README.md` for the data files.
 
 Outputs in `reports/`:
 
