@@ -14,7 +14,6 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 | [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
 | [`reports/mixlab/report.html`](reports/mixlab/report.html) | **Mix Lab:** the four parts, how they move together, and a live four-goal scorecard for any mix and period |
 | [`reports/mixlab-stress/report.html`](reports/mixlab-stress/report.html) | Mix Lab with stress scenarios: no gold rally after 2024, rupee falling half as fast, both |
-| [`reports/rupee/report.html`](reports/rupee/report.html) | Rupee stress test: the mixes if the rupee falls slower, stays flat or strengthens |
 
 Each report lets you change weights, band, tax rate and start year, and shows growth, drift, drawdowns, rolling
 returns, a heatmap of mixes, the rebalance log, and the Indian ETFs/index funds you could buy.
@@ -36,10 +35,10 @@ is more than 5 points off; SIPs invested at 45 / 25 / 30.
   one India fund does the large/mid balancing with no tax to you.
 - **Against it:** A did better in most 5-year windows; 30% in the S&P 500 can be hard to buy from India; part of gold's
   and the S&P 500's rupee returns came from the rupee weakening (with a flat rupee B would have made 13.9% a year,
-  still with a −33% worst fall; section 3).
+  still with a −33% worst fall; section 3, stress scenarios).
 
 Main sections 1–2 test the original mixes on the original engine (daily prices, flat 12.5% tax, no fund costs,
-₹1 lakh), as does the interactive 5-asset report. Sections 3–4, the hub's headline table and the experiments
+₹1 lakh), as does the interactive 5-asset report. Section 3, the hub's headline table and the experiments
 use the realistic engine (month-end prices, current Indian tax rules, index-fund costs, ₹10 lakh), so figures differ
 slightly (e.g. B: 15.8% and a −37% daily worst fall on the original engine; 16.1% and −31% month-end on the realistic
 one). In code every named mix is defined once, in `portfolio_sim/study.py`: `b` chosen, `a` growth, `c` steady.
@@ -117,29 +116,7 @@ After-tax CAGR across every monthly start. "Lost money" = share of windows that 
 
 Tables: `reports/analysis/summary_windows.csv`; window-by-window values: `reports/analysis/rolling_{3,5,7}y_all.csv`.
 
-## 3. Stress test: what if the rupee stops falling?
-
-The rupee fell from ₹43.7 to ₹92.5 per dollar (≈3.5% a year), which lifted gold and the S&P 500 in rupees. Same
-history, same month-to-month rupee moves, different long-run trend:
-
-| Rupee scenario | Gold / S&P 500 in ₹ | **B** CAGR | B worst fall | A CAGR | LargeMidcap 250 alone | Nifty 500 alone |
-|---|---|---|---|---|---|---|
-| Actual (falls ≈3.5%/yr) | 13.8% / 14.4% | **16.1%** | −31% | 16.4% | 14.7%, −64% | 13.5%, −61% |
-| Falls 2%/yr | 12.1% / 12.7% | **15.0%** | −32% | 15.8% | same | same |
-| Flat on average | 9.9% / 10.5% | **13.9%** | −33% | 14.9% | same | same |
-| Strengthens 2%/yr | 7.7% / 8.3% | **12.7%** | −34% | 14.1% | same | same |
-| No currency effect at all | 9.9% / 10.4% | **13.4%** | −42% | 14.5% | same | same |
-
-- **About 0.6% a year of B's return comes from each point of rupee decline.** B beats Indian equity alone on return
-  only if the rupee keeps falling by more than ~1.5% a year, and beats Nifty 500 unless the rupee is flat or stronger.
-- **The crash protection doesn't depend on the rupee:** B's worst fall stays −31% to −34% in every re-trended case
-  (−42% even with no currency effect) vs −64% for Indian equity alone.
-- **A is less exposed to the rupee** (more India): 14.9% vs 13.9% with a flat rupee. If you expect a much steadier
-  rupee, shift some of B's gold/S&P toward India, accepting bigger falls.
-
-Tables: `reports/analysis/rupee*.csv` (`analysis/rupee.py`); report: `reports/rupee/report.html`.
-
-## 4. Mix Lab: does the mix beat its parts? (four goals)
+## 3. Mix Lab: does the mix beat its parts? (four goals)
 
 Interactive report: `reports/mixlab/report.html` (code in `mixlab/`). Nifty 100 / Midcap 150 / Gold / S&P 500, ₹10 lakh,
 real tax and fund costs, return = XIRR after all tax. Four pass/fail goals: (1) best return ÷ volatility and return ÷
@@ -186,9 +163,9 @@ for Nifty 100, 15.7% a year vs 16.1% for Midcap 150. Rebalancing beat the same w
   year ahead after tax.
 - **Not robust across sub-periods** (2/4 in each of 2005–2012, 2013–2019, 2020–2026), as above.
 
-**Stress scenarios** (`reports/mixlab-stress/report.html`): no gold rally after 2024 (gold at its 2006–2024 median,
-12.3% a year, from Jan 2025, keeping its real monthly moves), the rupee falling half as fast (1.8% instead of 3.6% a
-year, whole period), and both. Full period, ±5 each December, return a year after all tax:
+**Stress scenarios** (`reports/mixlab-stress/report.html`), two choices combined: the rupee (actual, falling half as
+fast, flat on average, strengthening 2% a year, or no currency effect at all) and gold (actual, or no rally after 2024:
+gold at its 2006–2024 median from Jan 2025, keeping its real monthly moves). Main cases: Full period, ±5 each December, return a year after all tax:
 
 | Mix | Actual | No gold rally | Rupee halved | Both |
 |---|---|---|---|---|
@@ -206,7 +183,25 @@ year, whole period), and both. Full period, ±5 each December, return a year aft
   1.5–2.3 points a year to Midcap 150. The more gold and S&P 500 a mix holds, the more it loses in these scenarios
   (C most, A least).
 
-## 5. What the published research says (and it matches)
+**The rupee cases** (same page; the rupee keeps its real month-to-month moves, only its long-run trend changes; actual
+gold; full period, ±5 each December, return a year after all tax):
+
+| Rupee (₹ per $) | Equal 25 each | B two-fund 25/20/25/30 | Worst fall (equal / B) | vs Nifty 100 13.6% (equal / B) |
+|---|---|---|---|---|
+| Actual: falls 3.6% a year | 15.8% | 15.7% | −32% / −30% | +2.2 / +2.1 pts |
+| Falls half as fast (1.8%) | 14.8% | 14.5% | −33% / −31% | +1.2 / +0.9 pts |
+| Flat on average | 13.9% | 13.5% | −34% / −32% | +0.3 / −0.1 pts |
+| Strengthens 2% a year | 12.9% | 12.3% | −35% / −33% | −0.7 / −1.3 pts |
+| No currency effect (dollar returns, no crisis cushion) | 13.6% | 13.2% | −42% / −41% | 0.0 / −0.4 pts |
+
+- **About 0.6 points a year of the mixes' return comes from each point of rupee decline.** They beat Nifty 100 on return
+  only while the rupee keeps falling; with a flat rupee equal weight is level with it and B slightly behind.
+- **The cushion doesn't depend on the rupee:** the worst fall stays −30% to −35% vs −57% for Nifty 100; only with no
+  currency effect at all (the rupee's falls in 2008 and 2020 also cushioned losses) does it reach about −41%.
+- Without the gold rally as well, everything is a further ~0.3 points lower. The earlier stand-alone rupee stress test
+  (B in its one-fund form, SIP returns) is archived in EXPERIMENTS.md.
+
+## 4. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have
   low correlation, and have similar long-run returns ([EDHEC, Maeso & Martellini 2020](https://climateimpact.edhec.edu/publications/measuring-portfolio-rebalancing-benefits);
@@ -221,7 +216,7 @@ year, whole period), and both. Full period, ±5 each December, return a year aft
 - **Survivorship bias:** Indian small-cap index history can look better than investors' real experience
   ([arXiv 2026](https://arxiv.org/pdf/2603.19380)).
 
-## 6. Conclusions
+## 5. Conclusions
 
 1. **India-only:** the ±10 band is cheap insurance against drift, but it doesn't add return. The mix (how much
    mid/small) matters ~10× more than the rule (EXPERIMENTS.md, India only).
@@ -230,13 +225,13 @@ year, whole period), and both. Full period, ±5 each December, return a year aft
    occasionally losing money (India-only) and almost never losing it (5-asset, rebalanced).
 3. **Chosen mix: B, Nifty LargeMidcap 250 45 / Gold 25 / S&P 500 30, ±5 checked each December** (see Decision at the
    top). Mix Lab opens on equal weight (25 each), which over 2005–2026 matched B's return with fewer weaknesses.
-4. **A rebalanced mix of the four parts beats each part on return per risk and cushions falls** (Mix Lab, section 4),
+4. **A rebalanced mix of the four parts beats each part on return per risk and cushions falls** (Mix Lab, section 3),
    but it wins on risk rather than return against the S&P 500 and Midcap 150, and part of its return came from the
-   falling rupee (section 3).
+   falling rupee (section 3, stress scenarios).
 5. More conclusions from finished and running studies (bonds dropped, active funds, SIPs, real tax, odds, weights,
    trend filter, volatility targeting, safe sleeve) are in [EXPERIMENTS.md](EXPERIMENTS.md).
 
-## 7. Caveats
+## 6. Caveats
 
 - Index returns, not fund returns: subtract the fund's expense ratio (~0.1–0.8%) and tracking error. See the
   fund lists in the reports.
@@ -244,7 +239,7 @@ year, whole period), and both. Full period, ±5 each December, return a year aft
   the domestic price.
 - S&P 500 access from India is restricted (the Motilal Oswal fund caps lump sums and has paused SIPs; LRS routes
   have their own rules).
-- Sections 1–2 use a flat tax per asset; sections 3–4 use real Indian rules (FIFO lots, short/long-term rates,
+- Sections 1–2 use a flat tax per asset; section 3 uses real Indian rules (FIFO lots, short/long-term rates,
   ₹1.25 L exemption). The real-tax study in EXPERIMENTS.md shows the flat assumption was within 0.2% a year.
 - One historical period (2005–2026). Midcaps did unusually well. Gold's 2025–26 figures (+72%, −14%) come
   from Yahoo Finance and weren't cross-checked against a second source.

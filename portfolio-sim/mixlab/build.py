@@ -102,15 +102,33 @@ GOLD_FROM = "2025-01"                         # "the gold rally": everything aft
 FX_SHARE = 0.5                                # keep half of the rupee's long-run fall
 
 
-def halve_rupee(pm: pd.DataFrame, share: float = FX_SHARE) -> pd.DataFrame:
-    """Same month-to-month rupee moves, but only `share` of its long-run fall; gold and S&P 500 repriced."""
+RUPEE_CASES = {                               # key: (name, how the long-run trend of rupees per dollar changes)
+    "actual": "Actual rupee",
+    "half": "Falls half as fast",
+    "flat": "Flat on average",
+    "strong": "Strengthens 2% a year",
+    "none": "No currency effect",
+}
+GOLD_CASES = {"actual": "Actual gold", "norally": "No gold rally after 2024"}
+
+
+def retrend_rupee(pm: pd.DataFrame, case: str) -> pd.DataFrame:
+    """Gold and the S&P 500 repriced for a different rupee path. The month-to-month rupee moves (including its sharp
+    falls in crises) are kept; only the long-run trend changes. "none" removes the currency entirely (dollar returns,
+    no trend and no crisis cushion)."""
     out = pm.copy()
+    if case == "actual":
+        return out
     t = (pm.index - pm.index[0]).days.to_numpy() / 365.25
-    trend = np.log(pm.FX.iloc[-1] / pm.FX.iloc[0]) / t[-1]
-    adj = np.exp(-(1 - share) * trend * t)
+    actual = np.log(pm.FX.iloc[-1] / pm.FX.iloc[0]) / t[-1]
+    if case == "none":
+        new_fx = pd.Series(pm.FX.iloc[0], index=pm.index)
+    else:
+        target = {"half": FX_SHARE * actual, "flat": 0.0, "strong": np.log1p(-0.02)}[case]
+        new_fx = pm.FX * np.exp((target - actual) * t)
     for c in ("G", "U"):
-        out[c] = pm[c] * adj
-    out["FX"] = pm.FX * adj
+        out[c] = pm[c] / pm.FX * new_fx
+    out["FX"] = new_fx
     return out
 
 
@@ -130,21 +148,29 @@ def no_gold_rally(pm: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
 
 
 def scenario_set(pm: pd.DataFrame) -> dict:
-    half = halve_rupee(pm)
-    ng, ng_info = no_gold_rally(pm)
-    both, both_info = no_gold_rally(half)
+    """Every rupee case × gold case, keyed "rupee|gold"."""
     t = (pm.index - pm.index[0]).days.to_numpy() / 365.25
-    fx_actual = float((pm.FX.iloc[-1] / pm.FX.iloc[0]) ** (1 / t[-1]) - 1)
-    fx_half = float((half.FX.iloc[-1] / half.FX.iloc[0]) ** (1 / t[-1]) - 1)
+    fx_rate = lambda df: float((df.FX.iloc[-1] / df.FX.iloc[0]) ** (1 / t[-1]) - 1)
     pack = lambda df: {"prices": {a: [round(float(x), 6) for x in df[a]] for a in ASSETS + [BENCH]},
                        "fx": [round(float(x), 4) for x in df["FX"]]}
-    g = lambda d: f"gold grows {d['median']:.1%} a year after Dec 2024 instead of {d['actual']:.1%}"
-    return {
-        "actual": {"name": "Actual history", "desc": f"What really happened: the rupee fell {fx_actual:.1%} a year; gold rose {ng_info['actual']:.1%} a year after Dec 2024.", **pack(pm)},
-        "nogold": {"name": "No gold rally after 2024", "desc": f"From Jan 2025 gold keeps its real month-to-month moves but grows at its 2006–2024 median: {g(ng_info)}.", **pack(ng)},
-        "halfinr": {"name": "Rupee depreciation halved", "desc": f"Same rupee ups and downs, but it falls {fx_half:.1%} a year instead of {fx_actual:.1%} (whole period); gold and the S&P 500 in rupees are lower accordingly.", **pack(half)},
-        "both": {"name": "Both", "desc": f"Rupee falls {fx_half:.1%} a year, and {g(both_info)} (the median in this scenario's own history).", **pack(both)},
-    }
+    out = {}
+    for rk, rname in RUPEE_CASES.items():
+        base = retrend_rupee(pm, rk)
+        r = fx_rate(base)
+        rdesc = ("the rupee fell {:.1%} a year against the dollar (what happened)".format(r) if rk == "actual" else
+                 "no currency effect: gold and the S&P 500 earn their dollar returns, with no trend and no crisis cushion" if rk == "none" else
+                 "the rupee keeps its real ups and downs but stays flat on average instead of falling {:.1%} a year".format(fx_rate(pm)) if abs(r) < 0.0005 else
+                 "the rupee keeps its real ups and downs but {} {:.1%} a year on average instead of falling {:.1%}".format(
+                     "falls" if r > 0 else "strengthens", abs(r), fx_rate(pm)))
+        for gk, gname in GOLD_CASES.items():
+            if gk == "actual":
+                df, gdesc = base, "gold as it happened"
+            else:
+                df, info = no_gold_rally(base)
+                gdesc = f"from Jan 2025 gold grows at its 2006–2024 median ({info['median']:.1%} a year in this case) instead of {info['actual']:.1%}"
+            out[f"{rk}|{gk}"] = {"name": f"{rname} · {gname}", "rupee": rk, "gold": gk,
+                                 "desc": f"{rdesc[0].upper() + rdesc[1:]}; {gdesc}.", "fx_rate": r, **pack(df)}
+    return out
 
 
 def build_template() -> Path:
@@ -175,9 +201,10 @@ def main():
     render(tpl, payload, "reports/mixlab/report.html")
     # second version: the same page with stress scenarios to switch between
     sc = scenario_set(pm)
-    stress = {**payload, "scenarios": sc, "scenario": "nogold", "title": "Mix Lab · stress scenarios"}
+    stress = {**payload, "scenarios": sc, "scenario": "actual|norally", "rupeeCases": RUPEE_CASES, "goldCases": GOLD_CASES,
+              "title": "Mix Lab · stress scenarios"}
     for k, v in sc.items():
-        print(f"  scenario {k}: {v['desc']}")
+        print(f"  {k:14s} rupee {v['fx_rate']:+.2%}/yr: {v['desc'][:110]}")
     render(tpl, stress, "reports/mixlab-stress/report.html")
 
 

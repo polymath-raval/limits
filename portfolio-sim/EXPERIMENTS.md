@@ -41,6 +41,7 @@ had before B was chosen).
 
 | Report | What's in it |
 |---|---|
+| [`reports/rupee/report.html`](reports/rupee/report.html) | Rupee stress test (now part of Mix Lab · stress scenarios): the mixes if the rupee falls slower, stays flat or strengthens |
 | [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
 | [`reports/microcap/report.html`](reports/microcap/report.html) | Nifty Microcap 250 alone and as a 5–10% slice of the chosen mix, with the real fund's tracking |
@@ -567,6 +568,28 @@ mid-cap share. Nifty LargeMidcap 250 holds them at 50/50 by design. Choice B, Ap
   index by 0–0.4% a year.
 
 Tables: `reports/analysis/largemid*.csv` (`analysis/largemid.py`), report: `reports/largemid/report.html`.
+
+### Rupee stress test (merged into Mix Lab · stress scenarios)
+
+The rupee fell from ₹43.7 to ₹92.5 per dollar (≈3.5% a year), which lifted gold and the S&P 500 in rupees. Same
+history, same month-to-month rupee moves, different long-run trend:
+
+| Rupee scenario | Gold / S&P 500 in ₹ | **B** CAGR | B worst fall | A CAGR | LargeMidcap 250 alone | Nifty 500 alone |
+|---|---|---|---|---|---|---|
+| Actual (falls ≈3.5%/yr) | 13.8% / 14.4% | **16.1%** | −31% | 16.4% | 14.7%, −64% | 13.5%, −61% |
+| Falls 2%/yr | 12.1% / 12.7% | **15.0%** | −32% | 15.8% | same | same |
+| Flat on average | 9.9% / 10.5% | **13.9%** | −33% | 14.9% | same | same |
+| Strengthens 2%/yr | 7.7% / 8.3% | **12.7%** | −34% | 14.1% | same | same |
+| No currency effect at all | 9.9% / 10.4% | **13.4%** | −42% | 14.5% | same | same |
+
+- **About 0.6% a year of B's return comes from each point of rupee decline.** B beats Indian equity alone on return
+  only if the rupee keeps falling by more than ~1.5% a year, and beats Nifty 500 unless the rupee is flat or stronger.
+- **The crash protection doesn't depend on the rupee:** B's worst fall stays −31% to −34% in every re-trended case
+  (−42% even with no currency effect) vs −64% for Indian equity alone.
+- **A is less exposed to the rupee** (more India): 14.9% vs 13.9% with a flat rupee. If you expect a much steadier
+  rupee, shift some of B's gold/S&P toward India, accepting bigger falls.
+
+Tables: `reports/analysis/rupee*.csv` (`analysis/rupee.py`); report: `reports/rupee/report.html`.
 
 ### Microcaps (Nifty Microcap 250)
 

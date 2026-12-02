@@ -16,19 +16,9 @@
    "title": "Mix Lab · stress scenarios",
    "tier": "main",
    "path": "mixlab-stress/report.html",
-   "desc": "The same page with the history changed: no gold rally after 2024 (gold at its 2006–2024 median), the rupee falling half as fast, or both. Compare all four side by side.",
+   "desc": "Mix Lab with the history changed: the rupee falling half as fast, flat, strengthening 2% a year or no currency effect, and gold with or without its rally after 2024. All rupee cases side by side, with the rupee path.",
    "findings": [
-    "<b>Mix Lab stress scenarios:</b> without the post-2024 gold rally, equal weight still makes 15.5% a year (actual 15.8%) and passes all four goals; with the rupee falling half as fast it makes 14.8% (still 4/4); with both, 14.6% and 3/4: it then gives up 1.5 points a year to Midcap 150. Its worst fall stays about −32% in every case, and it stays 1–2 points a year ahead of Nifty 100."
-   ]
-  },
-  {
-   "id": "rupee",
-   "title": "Rupee stress test",
-   "tier": "main",
-   "path": "rupee/report.html",
-   "desc": "What if the rupee stops falling? The mixes rerun with the rupee falling 2% a year, flat, or strengthening.",
-   "findings": [
-    "<b>Rupee stress test:</b> the falling rupee added a lot: with a flat rupee the chosen mix B would have made 13.9% a year instead of 16.1% (A: 14.9%; Indian equity alone 14.7%). Its worst fall stays about −33% vs −64% for India alone in every rupee scenario, so the protection holds even if the return edge doesn't."
+    "<b>Mix Lab stress scenarios:</b> the mixes' edge over Indian equity depends on the falling rupee (about 0.6 points a year per point of rupee decline): with a flat rupee equal weight is level with Nifty 100 (13.9% vs 13.6%) and B slightly behind; if the rupee strengthens 2% a year both trail it. Their worst fall stays about −32% to −35% in every rupee case (−57% for Nifty 100). Without the post-2024 gold rally, about 0.3 points a year less."
    ]
   },
   {
@@ -180,6 +170,16 @@
    "desc": "The strategies against 431 actively managed Indian funds, 2013–2026: trailing, rolling and \"do winners stay winners\".",
    "findings": [
     "<b>Against 431 active mutual funds (2013–2026):</b> a Midcap 150 index fund beat 83–87% of them over 5+ years; the 5-asset mix beat 52–95% depending on the period, with a much smaller worst fall (−28% vs −37% for the median fund). The best funds are only known in hindsight: the ten best of 2013–2019 ranked between 2nd and 137th afterwards."
+   ]
+  },
+  {
+   "id": "rupee",
+   "title": "Rupee stress test",
+   "tier": "archive",
+   "path": "rupee/report.html",
+   "desc": "B in its one-fund form, A, C and Indian equity alone with the rupee falling 2% a year, flat, strengthening, or no currency effect, including SIP returns. Now part of Mix Lab · stress scenarios.",
+   "findings": [
+    "<b>Rupee stress test:</b> the falling rupee added a lot: with a flat rupee the chosen mix B would have made 13.9% a year instead of 16.1% (A: 14.9%; Indian equity alone 14.7%). Its worst fall stays about −33% vs −64% for India alone in every rupee scenario, so the protection holds even if the return edge doesn't."
    ]
   },
   {

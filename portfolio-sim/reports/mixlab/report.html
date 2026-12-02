@@ -135,8 +135,8 @@ tr.pick { cursor: pointer; } tr.pick:hover td { background: color-mix(in srgb, v
 tr.sel td { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)) !important; font-weight: 600; }
 @media (max-width: 700px) {
   .verdict { font-size: 17px; }
-  #periodBtns, #scenBtns { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
-  #periodBtns button, #scenBtns button { flex: 0 0 auto; }
+  #periodBtns, #scenBtns, #goldBtns { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+  #periodBtns button, #scenBtns button, #goldBtns button { flex: 0 0 auto; }
   #scenDesc { font-size: 11px; }
   .bar .row { gap: 6px 12px; }
 }
@@ -150,8 +150,12 @@ tr.sel td { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)) 
 
   <div class="bar" role="region" aria-label="Period">
     <div class="row" id="scenRow" hidden>
-      <span class="periodlabel">Scenario</span>
-      <div class="tabs" id="scenBtns" role="group" aria-label="Scenario" style="margin:0"></div>
+      <span class="periodlabel">Rupee</span>
+      <div class="tabs" id="scenBtns" role="group" aria-label="Rupee scenario" style="margin:0"></div>
+    </div>
+    <div class="row" id="goldRow" hidden style="margin-top:4px">
+      <span class="periodlabel">Gold</span>
+      <div class="tabs" id="goldBtns" role="group" aria-label="Gold scenario" style="margin:0"></div>
     </div>
     <p class="note" id="scenDesc" hidden style="margin:2px 0 6px"></p>
     <div class="row">
@@ -167,9 +171,13 @@ tr.sel td { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)) 
   </div>
 
   <section class="card" id="scenCard" hidden>
-    <h2>The four scenarios side by side</h2>
+    <h2>Rupee scenarios side by side</h2>
     <p class="note" id="scenCmpNote"></p>
     <div class="table-wrap"><table id="scenCmp"></table></div>
+    <h3 class="sub-h">Rupees per dollar in each scenario</h3>
+    <div class="legend" id="fxLegend"></div>
+    <div class="chart-box" style="height:260px"><canvas id="fxChart" aria-label="Rupees per dollar in each rupee scenario"></canvas></div>
+    <p class="note">The scenarios keep the rupee's real month-to-month moves, including its sharp falls in 2008, 2013 and 2020 that cushioned losses on foreign assets, and change only the long-run trend. "No currency effect" removes the rupee altogether.</p>
   </section>
 
   <section class="card">
@@ -944,31 +952,41 @@ function makeBar(canvas, spec, big = false) {
 let scenKey = "", scenRows = [];
 function renderScenCmp() {
   if (!DATA.scenarios) return;
-  const key = [state.i0, state.i1, state.w.join(","), state.rule].join("|"), cur = SCEN;
+  const gold = DATA.scenarios[SCEN].gold;
+  const key = [state.i0, state.i1, state.w.join(","), state.rule, gold].join("|"), cur = SCEN;
   if (key !== scenKey) {
-    scenRows = Object.keys(DATA.scenarios).map(k => { useScenario(k); const R = evaluate(); return { k, R }; });
+    scenRows = Object.keys(DATA.rupeeCases).map(r => `${r}|${gold}`).map(k => { useScenario(k); const R = evaluate(); return { k, R }; });
     useScenario(cur); scenKey = key;
   }
   const ok = b => b ? '<td class="win">✓</td>' : '<td class="lose">✗</td>';
-  $("scenCmpNote").textContent = `The selected mix (${weights().map((x, i) => `${DATA.names[A[i]]} ${Math.round(x * 100)}%`).join(" · ")}, ${DATA.rules[state.rule][0].toLowerCase()}), ${MON(state.i0)} – ${MON(state.i1)}, under each scenario. Return a year after all tax. Click a scenario name to switch the whole page to it.`;
+  $("scenCmpNote").textContent = `The selected mix (${weights().map((x, i) => `${DATA.names[A[i]]} ${Math.round(x * 100)}%`).join(" · ")}, ${DATA.rules[state.rule][0].toLowerCase()}), ${MON(state.i0)} – ${MON(state.i1)}, under each rupee scenario with ${DATA.goldCases[gold].toLowerCase()}. Return a year after all tax. Click a scenario name to switch the whole page to it.`;
   let h = `<thead><tr class="grp"><th></th><th colspan="4" class="lead">The mix</th><th colspan="4" class="lead">Return a year of each part</th><th colspan="5" class="lead">Goals</th></tr>
     <tr><th>Scenario</th><th class="lead">Return</th><th>Worst fall</th><th>Return ÷ volatility</th><th>vs Nifty 100</th>${A.map((a, i) => `<th class="${i ? "" : "lead"}">${esc(DATA.names[a])}</th>`).join("")}<th class="lead">1</th><th>2</th><th>3</th><th>4</th><th>Verdict</th></tr></thead><tbody>`;
   for (const { k, R } of scenRows) {
     const n = [R.pass1, R.pass2, R.pass3, R.pass4].filter(Boolean).length;
-    h += `<tr class="${k === SCEN ? "hl" : ""}"><td><button type="button" class="lg" data-scen="${k}" style="padding:0">${esc(DATA.scenarios[k].name)}</button></td><td class="lead">${pct(R.mix.ret)}</td><td>${pct(R.mix.maxDd, 0)}</td><td>${num(R.mix.perVol)}</td>
+    h += `<tr class="${k === SCEN ? "hl" : ""}"><td><button type="button" class="lg" data-scen="${k}" style="padding:0;text-align:left">${esc(DATA.rupeeCases[DATA.scenarios[k].rupee])}<span class="kind" style="display:block;font-size:11px">${DATA.scenarios[k].rupee === "none" ? "dollar returns" : Math.abs(DATA.scenarios[k].fx_rate) < 0.0005 ? "rupee flat" : `rupee ${DATA.scenarios[k].fx_rate > 0 ? "falls" : "rises"} ${pct(Math.abs(DATA.scenarios[k].fx_rate))} a year`}</span></button></td><td class="lead">${pct(R.mix.ret)}</td><td>${pct(R.mix.maxDd, 0)}</td><td>${num(R.mix.perVol)}</td>
       <td class="${R.mix.ret >= R.P.L.ret ? "win" : "lose"}">${pts(R.mix.ret - R.P.L.ret)}</td>${A.map((a, i) => `<td class="${i ? "" : "lead"}">${pct(R.P[a].ret)}</td>`).join("")}
       ${[R.pass1, R.pass2, R.pass3, R.pass4].map((b, i) => i ? ok(b) : ok(b).replace("<td", '<td style="border-left:1px solid var(--grid)"')).join("")}
       <td class="${n === 4 ? "win" : n === 3 ? "" : "lose"}">${n === 4 ? "Approved" : n === 3 ? "With caveats" : "Rejected"} (${n}/4)</td></tr>`;
   }
   $("scenCmp").innerHTML = h + "</tbody>";
   $("scenCmp").querySelectorAll("[data-scen]").forEach(b => b.onclick = () => setScenario(b.dataset.scen));
+  // rupee path in each case, over the selected period
+  const fxKeys = Object.keys(DATA.rupeeCases), cols = ["--c1", "--c2", "--c3", "--c4", "--c-ref"];
+  const lab = LAB.slice(state.i0, state.i1 + 1);
+  $("fxLegend").innerHTML = fxKeys.map((r, i) => `<span><span class="line-key${r === "none" ? " dash" : ""}" style="border-color:${css(cols[i])}"></span>${esc(DATA.rupeeCases[r])}</span>`).join("");
+  lineChart("fxChart", lab, fxKeys.map((r, i) => ({ key: r, label: DATA.rupeeCases[r], short: DATA.rupeeCases[r], data: DATA.scenarios[`${r}|${gold}`].fx.slice(state.i0, state.i1 + 1),
+    borderColor: css(cols[i]), backgroundColor: css(cols[i]), borderWidth: r === DATA.scenarios[SCEN].rupee ? 2.6 : 1.4, borderDash: r === "none" ? [5, 4] : [], pointRadius: 0 })),
+    { offset: state.i0, yfmt: v => "₹" + v.toFixed(0), tipfmt: v => "₹" + v.toFixed(1) });
 }
 function renderScenBtns() {
   if (!DATA.scenarios) return;
-  $("scenRow").hidden = $("scenDesc").hidden = $("scenCard").hidden = false;
-  $("scenBtns").innerHTML = Object.entries(DATA.scenarios).map(([k, v]) => `<button type="button" aria-pressed="${k === SCEN}" data-k="${k}">${esc(v.name)}</button>`).join("");
-  $("scenBtns").querySelectorAll("button").forEach(b => b.onclick = () => setScenario(b.dataset.k));
-  $("scenDesc").textContent = DATA.scenarios[SCEN].desc;
+  $("scenRow").hidden = $("goldRow").hidden = $("scenDesc").hidden = $("scenCard").hidden = false;
+  const cur = DATA.scenarios[SCEN];
+  $("scenBtns").innerHTML = Object.entries(DATA.rupeeCases).map(([k, n]) => `<button type="button" aria-pressed="${k === cur.rupee}" data-k="${k}|${cur.gold}">${esc(n)}</button>`).join("");
+  $("goldBtns").innerHTML = Object.entries(DATA.goldCases).map(([k, n]) => `<button type="button" aria-pressed="${k === cur.gold}" data-k="${cur.rupee}|${k}">${esc(n)}</button>`).join("");
+  [...$("scenBtns").querySelectorAll("button"), ...$("goldBtns").querySelectorAll("button")].forEach(b => b.onclick = () => setScenario(b.dataset.k));
+  $("scenDesc").textContent = cur.desc;
 }
 function setScenario(k) { useScenario(k); renderScenBtns(); renderData(); }
 
