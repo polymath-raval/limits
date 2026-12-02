@@ -757,38 +757,6 @@ year, whole period), and both. Full period, ±5 each December, return a year aft
   1.5–2.3 points a year to Midcap 150. The more gold and S&P 500 a mix holds, the more it loses in these scenarios
   (C most, A least).
 
-### Rebalancing with new money instead of selling
-
-Option in every interactive mix report (**Rebalance by → adding new money**) and in Mix Lab (rebalancing rule):
-when the band triggers, new cash goes into the assets below target until every asset is back at target, so nothing
-is sold and no tax is due; a capped version adds at most 10% or 25% of the portfolio and sells the rest back. Returns
-are then XIRR on every rupee (after tax if sold at the end), and drawdowns use the value per unit. For a fair test,
-the interactive report gives other strategies **the same rupees on the same dates**.
-
-Original 5-asset mix 25/20/15/20/20, ±10 checked daily, flat 12.5% tax, ₹1 lakh start, Apr 2005 – Nov 2026:
-
-| Same money in, used differently | New money | Return a year (XIRR) | Worst fall |
-|---|---|---|---|
-| Top up the laggards, never sell | ₹8.6 L in 4 top-ups | 14.80% | −48.5% |
-| Same money at target weights, sell to rebalance | same | **15.52%** | −52.2% |
-| Same money at target weights, never rebalanced | same | 14.43% | −51.5% |
-| Same money into Nifty 500 | same | 12.71% | −63.7% |
-| (Selling as usual, no new money) | none | 15.34% | −48.8% |
-
-With a cap: up to 25% of the portfolio, 14.78% vs 15.39% for the same money invested normally; up to 10%, 15.02% vs
-15.15%.
-
-- **Topping up instead of selling did not pay here:** 0.1–0.7 points a year behind investing the same money at
-  target weights. The tax it saves is small next to where the money goes: all of it into whatever had lagged, at that
-  moment (here a third into gold, much of it in Sept 2014, before gold's flat years).
-- **The cash needed snowballs.** Each full top-up lifts everything to the level of the most overweight asset, so the
-  amounts grow with the portfolio: ₹8.6 L of new money on a ₹1 L start above; in Mix Lab (equal weight, ±5 each
-  December, real tax, ₹10 L start) ₹27.6 Cr, including ₹17.3 Cr in Dec 2025 alone, for 14.3% a year vs 15.8% selling.
-  A cap (10% of the portfolio) keeps it to ₹1.7 Cr, for 15.1%.
-- **Practical rule:** use new money you are adding anyway (SIPs, bonuses) to top up the laggard (section 8 found the
-  ±5 band with selling still matters), but don't hold cash back for top-ups: selling the overweight asset is cheaper
-  than it looks.
-
 ## 14. What the published research says (and it matches)
 
 - **Volatility, correlation, similar returns:** rebalancing earns a "bonus" when assets are volatile, have

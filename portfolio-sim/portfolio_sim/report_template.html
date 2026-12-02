@@ -145,13 +145,6 @@ details summary { cursor: pointer; color: var(--text-secondary); }
           <option value="0.25">±25 pts</option>
           <option value="annual">Every year (calendar)</option>
         </select></label>
-      <label>Rebalance by
-        <select id="rebalWay">
-          <option value="sell">Selling and buying back</option>
-          <option value="topup">Adding new money (never selling)</option>
-          <option value="0.25">New money up to 25% of the portfolio, then selling</option>
-          <option value="0.10">New money up to 10% of the portfolio, then selling</option>
-        </select></label>
       <label>Check drift
         <select id="check"><option value="daily">Daily</option><option value="monthly">Month-end</option><option value="quarterly">Quarter-end</option><option value="yearly">Year-end</option></select></label>
       <label><span id="taxLabel">Tax on gains %</span><input type="number" id="tax" min="0" max="50" step="0.5"></label>
@@ -163,13 +156,6 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 
   <p class="jump" id="investJump" hidden><a href="#invest">Which funds can I buy in India? ↓</a></p>
   <div class="tiles" id="tiles"></div>
-
-  <section class="card" id="fairCard" hidden>
-    <h2>New money vs selling: a fair comparison</h2>
-    <p class="note" id="fairNote"></p>
-    <div class="table-wrap"><table id="fairTable"></table></div>
-    <ul class="note" id="fairPoints" style="padding-left:18px;margin-top:10px"></ul>
-  </section>
 
   <section class="card">
     <div class="row-head">
@@ -239,7 +225,6 @@ details summary { cursor: pointer; color: var(--text-secondary); }
         <li>You invest the lump sum on the first trading day at the target weights. Index levels are <b id="kind"></b>, so if they are Total Return Indices, dividends are reinvested.</li>
         <li>Drift is checked daily, or only on the last trading day of each month, quarter or year. If any index's weight is more than the band away from its target (absolute percentage points), the whole portfolio is reset to target.</li>
         <li>Selling realizes gains at average cost. Tax = flat rate × net realized gain for that rebalance (bonds use their own rate when the mix has them; losses offset gains on the same day, no carry-forward). Tax is paid from the portfolio.</li>
-        <li><b>Rebalance by adding new money</b> (optional): instead of selling, new cash is invested in the assets below target until every asset is back at target, so nothing is sold and no tax is due. With a limit (10% or 25% of the portfolio), only that much new money goes in and the rest is sold back as usual. Returns then use XIRR, which counts every rupee when it went in, and drawdowns use the value per unit so new money doesn't hide falls. The comparison table gives other strategies the same new money on the same dates.</li>
         <li id="globalNote" hidden></li>
         <li>Not modelled: fund expense ratios and tracking error, exit loads, STT and the ₹1.25 L LTCG exemption, or separate STCG/LTCG rates. Set the tax rate to the one you expect to pay.</li>
       </ul>
@@ -286,40 +271,16 @@ function periodKey(d, check) {
   return d;
 }
 
-// rebalance by adding new money (mirrors engine._topup): returns new values/basis, the cash added, trades, and
-// whether the target was reached without selling (if not, the caller sells back the rest)
-function topup(values, basis, target, capCash, costRate) {
-  const n = values.length, total = values.reduce((a, b) => a + b, 0);
-  let needTotal = 0; for (let i = 0; i < n; i++) if (target[i] > 0) needTotal = Math.max(needTotal, values[i] / target[i]);
-  const need = Math.max(0, needTotal - total);
-  if (need <= capCash + 1e-9) {
-    const nv = target.map(w => w * needTotal), tr = nv.map((v, i) => v - values[i]);
-    const cost = costRate * tr.reduce((a, x) => a + Math.max(0, x), 0);
-    return { values: nv, basis: basis.map((b, i) => b + tr[i]), cash: need + cost, trades: tr, full: true };
-  }
-  const cash = capCash, gap = values.map((v, i) => Math.max(0, target[i] * (total + cash) - v)), gs = gap.reduce((a, b) => a + b, 0);
-  const alloc = gs >= cash ? gap.map(g => g / gs * cash) : gap.map((g, i) => g + target[i] * (cash - gs));
-  const cost = costRate * alloc.reduce((a, b) => a + b, 0);
-  return { values: values.map((v, i) => v + alloc[i]), basis: basis.map((b, i) => b + alloc[i]), cash: cash + cost, trades: alloc, full: false };
-}
-
 function simulate(px, dates, cfg) {
   const n = cfg.weights.length, T = px.length, target = cfg.weights;
   // per-asset tax rates (bonds can be taxed at the slab rate); single-asset runs pass rates: [r]
   const rates = cfg.rates && cfg.rates.length === n ? cfg.rates : target.map(() => cfg.taxRate);
   let values = target.map(w => w * cfg.initial), basis = values.slice();
   let units = values.map((v, i) => v / px[0][i]);
-  const outV = new Float64Array(T), outNav = new Float64Array(T), outW = [], events = [], flows = [[0, -cfg.initial]];
-  let navUnits = cfg.initial;                                   // units of a fund priced 1.0 on day one
+  const outV = new Float64Array(T), outW = [], events = [];
   for (let t = 0; t < T; t++) {
     let total = 0;
     for (let i = 0; i < n; i++) { values[i] = units[i] * px[t][i]; total += values[i]; }
-    const add = t > 0 && cfg.contribs ? (cfg.contribs.get(t) || 0) : 0;   // same new money given to a comparison
-    if (add > 0) {
-      navUnits += add / (total / navUnits);
-      for (let i = 0; i < n; i++) { values[i] += target[i] * add; basis[i] += target[i] * add; units[i] = values[i] / px[t][i]; }
-      total += add; flows.push([t, -add]);
-    }
     const w = values.map(v => v / total);
     if (cfg.keepWeights) outW.push(w);
     let trigger = null;
@@ -336,55 +297,29 @@ function simulate(px, dates, cfg) {
       }
     }
     if (trigger) {
-      let cash = 0, pre = null, vals = values.slice();
-      if (cfg.topup != null) {
-        const navBefore = total / navUnits;
-        pre = topup(vals, basis, target, cfg.topup * total, cfg.costRate || 0);
-        vals = pre.values; basis = pre.basis; cash = pre.cash; navUnits += cash / navBefore; flows.push([t, -cash]);
-      }
-      let r;
-      if (pre && pre.full) r = { newValues: vals, newBasis: basis, trades: pre.trades, realized: 0, tax: 0, cost: (cfg.costRate || 0) * pre.trades.reduce((a, b) => a + b, 0) };
-      else { r = rebalance(vals, basis, target, rates, cfg.costRate || 0); if (pre) r.trades = r.trades.map((x, i) => x + pre.trades[i]); }
-      events.push({ t, before: total, w, trades: r.trades, realized: r.realized, tax: r.tax, cost: r.cost, trigger, cash });
+      const r = rebalance(values.slice(), basis, target, rates, cfg.costRate || 0);
+      events.push({ t, before: total, w, trades: r.trades, realized: r.realized, tax: r.tax, cost: r.cost, trigger });
       basis = r.newBasis;
       units = r.newValues.map((v, i) => v / px[t][i]);
       total = r.newValues.reduce((a, b) => a + b, 0);
     }
-    outV[t] = total; outNav[t] = total / navUnits;
+    outV[t] = total;
   }
   const finalV = outV[T - 1];
   let owed = 0;
   for (let i = 0; i < n; i++) owed += rates[i] * (units[i] * px[T - 1][i] - basis[i]);
   const liq = finalV - Math.max(0, owed);
-  const invested = -flows.reduce((a, f) => a + f[1], 0);
-  return { values: outV, navs: outNav, weights: outW, events, final: finalV, liq, flows, invested, newMoney: invested - cfg.initial,
+  return { values: outV, weights: outW, events, final: finalV, liq,
            tax: events.reduce((a, e) => a + e.tax, 0) };
 }
 
-// money-weighted return a year after tax if sold: every rupee put in (dated) against the final after-tax value
-function xirr(res, dates) {
-  const day0 = Date.parse(dates[0]), T = dates.length - 1;
-  const cf = [...res.flows, [T, res.liq]].map(([t, a]) => [(Date.parse(dates[t]) - day0) / (365.25 * 864e5), a]);
-  const npv = r => cf.reduce((s, [y, a]) => s + a / Math.pow(1 + r, y), 0);
-  let lo = -0.99, hi = 10; if (npv(lo) * npv(hi) > 0) return NaN;
-  for (let k = 0; k < 100; k++) { const m = (lo + hi) / 2; if (npv(lo) * npv(m) <= 0) hi = m; else lo = m; }
-  return (lo + hi) / 2;
-}
-// return a year after tax: plain CAGR when no new money went in, otherwise XIRR
-function retOf(res, dates, initial) {
-  if (res.newMoney > 1e-6) return xirr(res, dates);
+function stats(values, dates, initial, liq) {
   const yrs = (Date.parse(dates[dates.length - 1]) - Date.parse(dates[0])) / (365.25 * 864e5);
-  return Math.pow(res.liq / initial, 1 / yrs) - 1;
-}
-
-function stats(res, dates, initial) {
-  const yrs = (Date.parse(dates[dates.length - 1]) - Date.parse(dates[0])) / (365.25 * 864e5);
-  const nav = res.navs || res.values;                 // per-unit value, so new money doesn't hide falls
-  let peak = nav[0], mdd = 0;
-  for (const v of nav) { if (v > peak) peak = v; mdd = Math.min(mdd, v / peak - 1); }
-  const fin = res.values[res.values.length - 1];
-  return { cagr: res.newMoney > 1e-6 ? Math.pow(nav[nav.length - 1] / nav[0], 1 / yrs) - 1 : Math.pow(fin / initial, 1 / yrs) - 1,
-           liqCagr: retOf(res, dates, initial), mdd, yrs };
+  let peak = values[0], mdd = 0;
+  for (const v of values) { if (v > peak) peak = v; mdd = Math.min(mdd, v / peak - 1); }
+  const fin = values[values.length - 1];
+  return { cagr: Math.pow(fin / initial, 1 / yrs) - 1,
+           liqCagr: liq != null ? Math.pow(liq / initial, 1 / yrs) - 1 : null, mdd, yrs };
 }
 
 // ---------- formatting ----------
@@ -425,7 +360,6 @@ function readCfg() {
     rates: IDX().map(i => (isDebt(i) ? +$("taxDebt").value || 0 : +$("tax").value || 0) / 100),
     initial: +$("initial").value || 100000,
     costRate: DATA.defaults.cost_rate || 0,
-    topup: $("rebalWay").value === "sell" ? null : $("rebalWay").value === "topup" ? Infinity : +$("rebalWay").value,
   };
 }
 
@@ -456,14 +390,12 @@ function render() {
 
   const main = simulate(px, dates, { ...cfg, keepWeights: true });
   const hold = simulate(px, dates, { ...cfg, mode: "none" });
-  const sMain = stats(main, dates, cfg.initial);
-  const sHold = stats(hold, dates, cfg.initial);
+  const sMain = stats(main.values, dates, cfg.initial, main.liq);
+  const sHold = stats(hold.values, dates, cfg.initial, hold.liq);
   const idxSeries = IDX().map(i => px.map(p => cfg.initial * p[i] / px[0][i]));
   const benchRes = bench ? simulate(bench, dates, { ...cfg, weights: [1], mode: "none" }) : null;
 
-  if (cfg.topup != null && cfg.mode !== "none") sHold.sell = stats(simulate(px, dates, { ...cfg, topup: null }), dates, cfg.initial).liqCagr;
   renderTiles(cfg, main, hold, sMain, sHold, dates);
-  renderFair(cfg, dates, px, bench, main);
   if (window.Chart) {
     renderGrowth(cfg, dates, main, hold, idxSeries, benchRes);
     renderDrift(cfg, dates, main);
@@ -476,50 +408,9 @@ function render() {
   renderInvest(cfg);
 }
 
-// the same new money, used three other ways, so every row has the same rupees in on the same dates
-function renderFair(cfg, dates, px, bench, main) {
-  const on = cfg.topup != null && cfg.mode !== "none";
-  $("fairCard").hidden = !on; if (!on) return;
-  const contribs = new Map(); main.events.forEach(e => { if (e.cash > 0) contribs.set(e.t, (contribs.get(e.t) || 0) + e.cash); });
-  const rows = [
-    ["Your rule, rebalancing with new money", main, true],
-    ["Same mix, same new money added at target weights, selling to rebalance", simulate(px, dates, { ...cfg, topup: null, contribs }), false],
-    ["Same mix, same new money added at target weights, never rebalanced", simulate(px, dates, { ...cfg, topup: null, mode: "none", contribs }), false],
-  ];
-  if (bench) rows.push([`Same money (start + new) into ${DATA.bench.name}`, simulate(bench, dates, { ...cfg, weights: [1], mode: "none", topup: null, contribs }), false]);
-  const ref = simulate(px, dates, { ...cfg, topup: null });
-  const S = rows.map(([, r]) => stats(r, dates, cfg.initial)), sRef = stats(ref, dates, cfg.initial);
-  let h = `<thead><tr><th>Strategy</th><th>Money put in</th><th>After tax if sold</th><th>Gain after tax</th><th>× money</th><th>Return a year (XIRR)</th><th>Max drawdown</th><th>Tax paid</th></tr></thead><tbody>`;
-  rows.forEach(([name, r, mine], k) => { const s = S[k];
-    h += `<tr class="${mine ? "sel" : ""}"><td style="white-space:normal">${esc(name)}</td><td>${money(r.invested)}</td><td>${money(r.liq)}</td><td>${money(r.liq - r.invested)}</td><td>${(r.liq / r.invested).toFixed(2)}×</td><td><b>${pct(s.liqCagr, 2)}</b></td><td>${pct(s.mdd)}</td><td>${money(r.tax)}</td></tr>`; });
-  h += `<tr style="border-top:2px solid var(--border);color:var(--text-secondary)"><td style="white-space:normal">For reference: your rule selling as usual, no new money</td><td>${money(ref.invested)}</td><td>${money(ref.liq)}</td><td>${money(ref.liq - ref.invested)}</td><td>${(ref.liq / ref.invested).toFixed(2)}×</td><td>${pct(sRef.liqCagr, 2)}</td><td>${pct(sRef.mdd)}</td><td>${money(ref.tax)}</td></tr>`;
-  $("fairTable").innerHTML = h + "</tbody>";
-  const tops = main.events.filter(e => e.cash > 0), best = S.slice(1).reduce((b, s, k) => s.liqCagr > b.s.liqCagr ? { s, k: k + 1 } : b, { s: S[1], k: 1 });
-  $("fairNote").textContent = `Top-ups put ${money(main.newMoney)} of new money in over ${tops.length} rebalance${tops.length > 1 ? "s" : ""} (${pct(main.newMoney / main.invested, 0)} of everything invested). To compare fairly, every row below gets exactly the same rupees on the same dates; only what is done with them differs. "Return a year" is the XIRR on every rupee, after tax if everything is sold on the last day.`;
-  const d = S[0].liqCagr - S[1].liqCagr;
-  $("fairPoints").innerHTML = [
-    `Topping up instead of selling ${d >= 0 ? "earned" : "lost"} <b>${pct(Math.abs(d), 2)} a year</b> against putting the same new money in at target weights and selling to rebalance (${money(Math.abs(rows[0][1].liq - rows[1][1].liq))} ${rows[0][1].liq >= rows[1][1].liq ? "more" : "less"} at the end). ${main.tax < rows[1][1].tax ? `It paid ${money(rows[1][1].tax - main.tax)} less tax along the way.` : ""}`,
-    `Its new money arrived only when something had fallen behind, so it all went into the laggards; the comparison row put the same amounts in across the whole mix. Where the top-ups went: ${(() => { const by = DATA.assets.map(() => 0); tops.forEach(e => e.trades.forEach((x, i) => { if (x > 0) by[i] += x; })); const tot = by.reduce((a, b) => a + b, 0) || 1;
-      return by.map((x, i) => [x, i]).filter(([x]) => x > 0).sort((a, b) => b[0] - a[0]).map(([x, i]) => `${esc(DATA.assets[i])} ${money(x)} (${pct(x / tot, 0)})`).join(", "); })()}. Timing matters: ${tops.map(e => `${dates[e.t].slice(0, 7)} ${money(e.cash)}`).join(", ")}.`,
-    bench ? `The same money in ${DATA.bench.name} alone would have earned ${pct(S[S.length - 1].liqCagr, 2)} a year, with a worst fall of ${pct(S[S.length - 1].mdd)}.` : "",
-    `Top-ups need spare cash at awkward times: the largest was ${money(Math.max(...tops.map(e => e.cash)))}, and they cluster after big rallies or crashes. If you wouldn't have that money ready, the capped options (new money up to 10% or 25% of the portfolio, then selling) are more realistic.`,
-  ].filter(Boolean).map(x => `<li>${x}</li>`).join("");
-}
-
 function tile(k, v, d, cls = "") { return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d ${cls}">${d}</div></div>`; }
 
 function renderTiles(cfg, m, h, sm, sh, dates) {
-  if (m.newMoney > 1e-6) {
-    const tops = m.events.filter(e => e.cash > 0), big = tops.reduce((b, e) => e.cash > b.cash ? e : b, tops[0]);
-    $("tiles").innerHTML =
-      tile("Money put in", money(m.invested), `${money(cfg.initial)} at the start + ${money(m.newMoney)} in ${tops.length} top-up${tops.length > 1 ? "s" : ""}`) +
-      tile("After tax if sold", money(m.liq), `${(m.liq / m.invested).toFixed(2)}× the money put in`) +
-      tile("Return a year (XIRR, after tax)", pct(sm.liqCagr, 2), `selling instead: ${pct(sh.sell, 2)} on ${money(cfg.initial)}`, sm.liqCagr >= sh.sell ? "up" : "down") +
-      tile("Max drawdown", pct(sm.mdd), "per unit, new money taken out") +
-      tile("Largest top-up", money(big.cash), `${dates[big.t]} · ${pct(big.cash / big.before, 0)} of the portfolio then`) +
-      tile("Tax paid on rebalances", money(m.tax), m.tax > 0 ? "on the part sold after the top-up limit" : "nothing sold, so no tax");
-    return;
-  }
   const isHold = cfg.mode === "none";
   const vs = (a, b, fmt) => isHold ? "Buy &amp; hold baseline" : `${fmt(a - b)} vs buy &amp; hold`;
   const cls = (a, b) => isHold ? "" : (a >= b ? "up" : "down");
@@ -633,7 +524,7 @@ function ddSeries(v) { let p = -Infinity; return Array.from(v, x => { p = Math.m
 
 function renderDD(dates, m, h, b) {
   const sIdx = sampleIdx(dates), labels = sIdx.map(t => dates[t]);
-  const dm = ddSeries(m.navs), dh = ddSeries(h.navs);
+  const dm = ddSeries(m.values), dh = ddSeries(h.values);
   // sample the minimum within each week so troughs aren't lost
   const pick = (d) => sIdx.map((t, j) => { const s = j ? sIdx[j - 1] + 1 : 0; let mn = 0; for (let k = s; k <= t; k++) mn = Math.min(mn, d[k]); return mn; });
   const ds = [line("Your rule", pick(dm), css("--ink-strong")), line("Buy & hold", pick(dh), css("--ink-muted"), { borderDash: [5, 4] })];
@@ -652,7 +543,7 @@ function rollingCagr(px, cfg, years) {
     let e = s; while (e < dates.length - 1 && dates[e + 1] <= endKey) e++;  // last day on or before the anniversary
     const r = simulate(px.slice(s, e + 1), dates.slice(s, e + 1), cfg);
     const yrs = (Date.parse(dates[e]) - Date.parse(dates[s])) / (365.25 * 864e5);
-    out.labels.push(dates[s]); out.values.push(r.newMoney > 1e-6 ? xirr(r, dates.slice(s, e + 1)) : Math.pow(r.liq / cfg.initial, 1 / yrs) - 1);
+    out.labels.push(dates[s]); out.values.push(Math.pow(r.liq / cfg.initial, 1 / yrs) - 1);
   }
   return out;
 }
@@ -707,17 +598,17 @@ const RULES = [
 ];
 
 function renderBandTable(cfg, dates, px, bench) {
-  let html = `<thead><tr><th>Rule</th><th>Final value</th><th>After tax if sold</th><th>CAGR${cfg.topup != null ? " (per unit)" : ""}</th><th>${cfg.topup != null ? "Return a year after tax (XIRR)" : "After-tax CAGR"}</th><th>Max drawdown</th><th>Rebalances</th><th>Tax paid</th>${cfg.topup != null ? "<th>New money added</th>" : ""}</tr></thead><tbody>`;
+  let html = "<thead><tr><th>Rule</th><th>Final value</th><th>After tax if sold</th><th>CAGR</th><th>After-tax CAGR</th><th>Max drawdown</th><th>Rebalances</th><th>Tax paid</th></tr></thead><tbody>";
   const sel = $("band").value;
   for (const r of RULES) {
     const res = simulate(px, dates, { ...cfg, mode: r.mode, band: r.band ?? null });
-    const s = stats(res, dates, cfg.initial);
-    html += `<tr class="${r.key === sel ? "sel" : ""}"><td>${r.name}</td><td>${money(res.final)}</td><td>${money(res.liq)}</td><td>${pct(s.cagr, 2)}</td><td>${pct(s.liqCagr, 2)}</td><td>${pct(s.mdd)}</td><td>${res.events.length}</td><td>${money(res.tax)}</td>${cfg.topup != null ? `<td>${money(res.newMoney)}</td>` : ""}</tr>`;
+    const s = stats(res.values, dates, cfg.initial, res.liq);
+    html += `<tr class="${r.key === sel ? "sel" : ""}"><td>${r.name}</td><td>${money(res.final)}</td><td>${money(res.liq)}</td><td>${pct(s.cagr, 2)}</td><td>${pct(s.liqCagr, 2)}</td><td>${pct(s.mdd)}</td><td>${res.events.length}</td><td>${money(res.tax)}</td></tr>`;
   }
   if (bench) {
     const res = simulate(bench, dates, { ...cfg, weights: [1], mode: "none" });
-    const s = stats(res, dates, cfg.initial);
-    html += `<tr style="border-top:2px solid var(--border)"><td><span class="swatch" style="background:var(${BENCH()})"></span>${DATA.bench.name} buy &amp; hold</td><td>${money(res.final)}</td><td>${money(res.liq)}</td><td>${pct(s.cagr, 2)}</td><td>${pct(s.liqCagr, 2)}</td><td>${pct(s.mdd)}</td><td>—</td><td>${money(0)}</td>${cfg.topup != null ? "<td>—</td>" : ""}</tr>`;
+    const s = stats(res.values, dates, cfg.initial, res.liq);
+    html += `<tr style="border-top:2px solid var(--border)"><td><span class="swatch" style="background:var(${BENCH()})"></span>${DATA.bench.name} buy &amp; hold</td><td>${money(res.final)}</td><td>${money(res.liq)}</td><td>${pct(s.cagr, 2)}</td><td>${pct(s.liqCagr, 2)}</td><td>${pct(s.mdd)}</td><td>—</td><td>${money(0)}</td></tr>`;
   }
   $("bandTable").innerHTML = html + "</tbody>";
 }
@@ -741,7 +632,7 @@ function renderHeat(cfg, dates, px) {
   for (let a = 0; a <= 10; a++) for (let b = 0; a + b <= 10; b++) {
     const w = heatWeights(cfg, xa, ya, a, b);
     const res = simulate(px, dates, { ...cfg, weights: w });
-    const s = { liqCagr: retOf(res, dates, cfg.initial) };
+    const s = stats(res.values, dates, cfg.initial, res.liq);
     vals[a + "," + b] = s.liqCagr; lo = Math.min(lo, s.liqCagr); hi = Math.max(hi, s.liqCagr);
   }
   const steps = 8, seq = [...Array(steps).keys()].map(i => css("--seq-" + i));
@@ -798,9 +689,9 @@ function renderInvest(cfg) {
 
 function renderEvents(dates, m) {
   if (!m.events.length) { $("eventTable").innerHTML = "<tbody><tr><td>No rebalances with this rule.</td></tr></tbody>"; return; }
-  let html = `<thead><tr><th>Date</th><th>Trigger</th><th>Portfolio</th>${DATA.short.map(s => `<th>${s} weight</th>`).join("")}${DATA.short.map(s => `<th>${s} trade</th>`).join("")}<th>Gain realized</th><th>Tax</th>${m.events.some(e => e.cash > 0) ? "<th>New money</th>" : ""}</tr></thead><tbody>`;
+  let html = `<thead><tr><th>Date</th><th>Trigger</th><th>Portfolio</th>${DATA.short.map(s => `<th>${s} weight</th>`).join("")}${DATA.short.map(s => `<th>${s} trade</th>`).join("")}<th>Gain realized</th><th>Tax</th></tr></thead><tbody>`;
   for (const e of m.events) {
-    html += `<tr><td>${dates[e.t]}</td><td>${e.trigger}</td><td>${money(e.before)}</td>${e.w.map(w => `<td>${pct(w)}</td>`).join("")}${e.trades.map(x => `<td>${x >= 0 ? "+" : "−"}${money(Math.abs(x))}</td>`).join("")}<td>${money(e.realized)}</td><td>${money(e.tax)}</td>${m.events.some(x => x.cash > 0) ? `<td>${money(e.cash)}</td>` : ""}</tr>`;
+    html += `<tr><td>${dates[e.t]}</td><td>${e.trigger}</td><td>${money(e.before)}</td>${e.w.map(w => `<td>${pct(w)}</td>`).join("")}${e.trades.map(x => `<td>${x >= 0 ? "+" : "−"}${money(Math.abs(x))}</td>`).join("")}<td>${money(e.realized)}</td><td>${money(e.tax)}</td></tr>`;
   }
   $("eventTable").innerHTML = html + "</tbody>";
 }
@@ -840,7 +731,7 @@ function init() {
   const warn = [DATA.warning, window.Chart ? null : "Charts unavailable: the Chart.js library could not be loaded (offline?). Tables below still work."].filter(Boolean);
   if (warn.length) { $("banner").hidden = false; $("banner").textContent = warn.join(" "); }
   [...IDX().map(i => "w" + i), "tax", "taxDebt", "initial"].forEach(id => $(id).addEventListener("change", render));
-  ["band", "rebalWay", "check", "start", "logscale", "rollYears"].forEach(id => $(id).addEventListener("change", render));
+  ["band", "check", "start", "logscale", "rollYears"].forEach(id => $(id).addEventListener("change", render));
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
   render();
 }

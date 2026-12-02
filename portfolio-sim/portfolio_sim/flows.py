@@ -59,9 +59,6 @@ class FlowConfig:
     st_eq: float = ST_EQ                     # short-term rate on Indian equity
     lt: float = LT                           # long-term rate (all classes)
     flat: bool = False                       # True: ignore holding periods, every gain taxed at `lt`, no exemption
-    topup: float | None = None               # rebalance by adding new money to underweight assets instead of selling:
-                                             # at most this fraction of the portfolio per rebalance (1e12 = no limit);
-                                             # anything still off target is then sold back as usual
     label: str = ""
 
     def __post_init__(self):
@@ -268,25 +265,6 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig, schedule: pd.DataFrame
             trigger = (cfg.calendar == "annual" and d.month == 12) or (
                 cfg.band is not None and _is_check(d, cfg) and np.abs(w - target).max() > cfg.band + 1e-12)
             if trigger:
-                if cfg.topup is not None:
-                    tot = held.sum()
-                    pos = target > 0
-                    need_total = float((held[pos] / target[pos]).max())
-                    need = max(0.0, need_total - tot)
-                    cap = cfg.topup * tot
-                    if need <= cap + 1e-9:
-                        cash, alloc = need, target * need_total - held
-                    else:
-                        cash = cap
-                        gap = np.clip(target * (tot + cash) - held, 0, None)
-                        alloc = gap / gap.sum() * cash if gap.sum() >= cash else gap + target * (cash - gap.sum())
-                    if cash > 1e-9:
-                        for i in range(n):
-                            book.buy(i, d, alloc[i], p[i])
-                        flows.append((d, -cash))
-                        invested += cash
-                        units_total += cash / nav
-                        held = held + alloc
                 want = target * held.sum()
                 for i in range(n):
                     if held[i] > want[i]:
