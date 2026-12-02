@@ -3,7 +3,7 @@
 **Live reports:** https://polymath-raval.github.io/limits/ (published from this branch by `.github/workflows/pages.yml`)
 
 
-**Results: [FINDINGS.md](FINDINGS.md).** Interactive reports: [`reports/index.html`](reports/index.html) (download the
+**Results: [FINDINGS.md](FINDINGS.md)** (main) and [EXPERIMENTS.md](EXPERIMENTS.md) (tests and archive). Interactive reports: [`reports/index.html`](reports/index.html) (download the
 folder and open it in a browser). Regenerate everything with `./make_reports.sh`.
 
 Backtests a lump-sum portfolio split across three Nifty indices. The portfolio is
@@ -32,6 +32,8 @@ mixlab/                   Mix Lab: interactive four-goal scorecard (browser engi
 analysis/trend.py, voltarget.py, sleeve.py
                           experiments kept outside the hub: reports/experiments/ (shared code in
                           analysis/experiments.py, page in analysis/experiment_template.html)
+catalog.json              every report with its tier: main (hub), test or archive (experiments page);
+                          tools/build_indexes.py builds both pages from it
 tools/build_site.py       published copy of the hub (build/site + manifest of linked files)
 tools/build_pages.py      GitHub Pages site (_site: reports + findings.html + data); deployed by
                           .github/workflows/pages.yml on every push that changes reports, FINDINGS.md or data

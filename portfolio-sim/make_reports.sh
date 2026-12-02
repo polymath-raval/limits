@@ -102,6 +102,9 @@ python3 analysis/trend.py
 python3 analysis/voltarget.py
 python3 analysis/sleeve.py
 
+echo "== Hub cards and the experiments page (from catalog.json)"
+python3 tools/build_indexes.py
+
 echo "== Hub headline table (real tax, fund costs)"
 python3 analysis/headline.py
 

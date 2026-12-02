@@ -80,19 +80,115 @@ tr.hl td { font-weight: 600; } tr.ref td { color: var(--text-secondary); }
 th button.sort { all: unset; cursor: pointer; display: inline; } th button.sort:focus-visible { outline: 2px solid var(--accent); }
 th .arrow::after { content: ""; } th[aria-sort="descending"] .arrow::after { content: " ↓"; } th[aria-sort="ascending"] .arrow::after { content: " ↑"; }
 
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.card h2 { font-size: 16px; } .card p { color: var(--text-secondary); font-size: 13px; } .card a.open { font-weight: 600; text-decoration: none; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 0 0 20px; }
+.card h3 { font-size: 15px; margin: 0 0 6px; } .card p { color: var(--text-secondary); font-size: 13px; margin: 0 0 8px; }
+.card p.finding { color: var(--text-primary); font-size: 12.5px; border-left: 3px solid var(--border); padding-left: 8px; }
+.card a.open { font-weight: 600; text-decoration: none; font-size: 13px; }
+h2 { margin: 18px 0 4px; }
 </style>
 </head>
 <body>
 <main>
-  <p class="back"><a href="../index.html">← All reports</a></p>
-  <h1>Experiments: strategies that target falls directly</h1>
-  <p class="sub">Three tests kept apart from the main reports until we decide whether to merge them. Each starts from the equal-weight mix of Nifty 100, Midcap 150, gold and the S&amp;P 500, ₹10 lakh lump sum, July 2006 – November 2026, real Indian tax.</p>
+  <p class="back"><a href="../index.html">← Main reports</a></p>
+  <h1>Experiments</h1>
+  <p class="sub">Ideas being tested, and finished studies kept for reference, apart from the main reports. Anything here can be moved to the main hub (and back) by changing its tier in <code>catalog.json</code>. Write-up: <a href="../../EXPERIMENTS.md">EXPERIMENTS.md</a>.</p>
+  <h2>Under test</h2>
+  <p class="note">Open questions: we haven't decided whether these belong in the main approach.</p>
   <div class="cards">
-    <div class="card"><h2>1 · Trend filter</h2><p>Hold each part only while it is above its 10-month average; otherwise park that slice in a liquid fund (or arbitrage fund). Aims to sidestep long crashes; costs are whipsaws and short-term tax.</p><a class="open" href="trend/report.html">Open report →</a></div>
-    <div class="card"><h2>2 · Volatility targeting</h2><p>Scale the share invested so the portfolio's volatility stays near 10% (also 8% and 12%), with the rest in an arbitrage fund. Aims at a smoother curve with fewer dips.</p><a class="open" href="voltarget/report.html">Open report →</a></div>
-    <div class="card"><h2>3 · A safe sleeve</h2><p>10% or 20% in an arbitrage fund (taxed as equity) vs a liquid fund (slab rate), with 10-year government bonds and extra gold for comparison.</p><a class="open" href="sleeve/report.html">Open report →</a></div>
+    <div class="card">
+      <h3>Trend filter</h3>
+      <p>Hold each part only while it is above its 10-month average; otherwise park that slice in a liquid fund (or arbitrage fund). Aims to sidestep long crashes; costs are whipsaws and short-term tax.</p>
+      <p class="finding"><b>Trend filter:</b> parking a part in a liquid fund while it is below its 10-month average more than halved the worst fall (−15% vs −32%) and cut the 2008 loss to −3% (vs −26%), but cost about 3 points a year after tax (12.3% vs 15.3%): 115 trades, 53 whipsaws and ₹13.5 L of short-term gains.</p>
+      <a class="open" href="../experiments/trend/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Volatility targeting</h3>
+      <p>Scale the share invested so the portfolio's volatility stays near 10% (also 8% and 12%), with the rest in an arbitrage fund. Aims at a smoother curve with fewer dips.</p>
+      <p class="finding"><b>Volatility targeting:</b> keeping volatility near 10% gave 9.7% volatility (vs 13.0%) and a −17% worst fall (vs −32%), for about 2.5 points a year less (12.8% vs 15.3%); 8% is smoother still, 12% costs less.</p>
+      <a class="open" href="../experiments/voltarget/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>A safe sleeve</h3>
+      <p>10% or 20% in an arbitrage fund (taxed as equity) vs a liquid fund (slab rate), with 10-year government bonds and extra gold for comparison.</p>
+      <p class="finding"><b>Safe sleeve:</b> arbitrage beat liquid by only ~0.1 point a year after tax; a 20% cash-like sleeve cut the worst fall to −24% (from −32%) for about 1.5 points a year; 20% more gold did the same for 0.3 points, helped by gold's run.</p>
+      <a class="open" href="../experiments/sleeve/report.html">Open report →</a>
+    </div>
+  </div>
+  <h2>Archive</h2>
+  <p class="note">Finished or parked studies. They built the case for the current approach or were tried and set aside; kept for reference.</p>
+  <div class="cards">
+    <div class="card">
+      <h3>Goal probability</h3>
+      <p>₹25,000 a month for 15 years: the chance of reaching ₹1.5 crore per mix, the range of outcomes, and the SIP needed for an 80% chance.</p>
+      <p class="finding"><b>Goal probability:</b> ₹25,000 a month for 15 years reached ₹1.5 crore in about 58% of 3,000 simulated futures for the chosen mix B (24% if returns are 3% a year lower; growth mix A 60% / 33%), vs 45% for Nifty 500 alone. For an 80% chance, invest about ₹31,500–41,000 a month or stay 20 years. Saving more and staying longer matter far more than fine-tuning the mix.</p>
+      <a class="open" href="../goal/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Lump sum: return odds</h3>
+      <p>₹10 lakh invested once: the chance of earning at least 0, 6, 8, 10, 12, 15 or 20% a year after tax over 3 to 15 years, per mix.</p>
+      <p class="finding"><b>Lump sum odds:</b> ₹10 lakh in the chosen mix B for 10 years earned a median 15.3% a year after tax in simulation; 12%+ in 78% of futures, 15%+ in 53%, 20%+ in 12%, and almost never lost money (growth mix A: 15.8%, 76%, 55%, 19%). Nifty 500 alone: median 13.6%, 12%+ in 59%, lost money in 4%.</p>
+      <a class="open" href="../lumpsum/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Choosing the weights</h3>
+      <p>Six textbook allocation methods (risk parity, minimum variance, max Sharpe…) tested walk-forward on Nifty 100, Midcap 150, gold and the S&amp;P 500, against the growth mix A and our chosen B.</p>
+      <p class="finding"><b>Choosing the weights:</b> tested walk-forward from 2010, risk-based methods (inverse volatility, risk parity, max diversification) matched or beat our 25/35/20/20 mix (14.8–15.4% vs 14.2% a year) with worst falls of −13% to −17% vs −20%. The main mix earned more in most 5-year windows because it leans on mid caps. Forecasting returns didn't help. The weights are a risk dial, not a right answer.</p>
+      <a class="open" href="../walkforward/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>One India fund or two</h3>
+      <p>Nifty LargeMidcap 250 (one fund, 50% large / 50% mid) vs Nifty 100 + Midcap 150, inside the 45 / 25 / 30 mix, plus how the real index funds track.</p>
+      <p class="finding"><b>One India fund or two:</b> Nifty LargeMidcap 250 (50% large, 50% mid) in place of Nifty 100 + Midcap 150 gave the same result for the 45 / 25 / 30 mix (16.08% vs 16.09% a year after tax, worst fall −31% vs −30%). It's simpler, but fixes mid caps at half the India part.</p>
+      <a class="open" href="../largemid/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Real tax rules</h3>
+      <p>Current Indian capital-gains rules vs the flat 12.5% assumption, and harvesting the ₹1.25 lakh exemption each March.</p>
+      <p class="finding"><b>Real tax rules:</b> the flat 12.5% assumption was within 0.2% a year, and the rule ranking holds. Harvesting the ₹1.25 lakh exemption each March always helped, but modestly (+0.1–0.2% a year; at most ₹15,625 tax saved a year per person).</p>
+      <a class="open" href="../tax/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>SIP rebalancing</h3>
+      <p>₹25,000 a month with real Indian tax rules: rebalance by selling, or by sending new money to the underweight asset?</p>
+      <p class="finding"><b>Monthly SIPs (real tax rules):</b> invest the SIP at target weights and rebalance at ±5 each December. That made 14.89% a year after tax (₹25k/month → ₹4.3 Cr since 2005) vs 14.38% for sending the SIP to the underweight asset without selling; the band won in 84–98% of 10- and 15-year SIP windows. The extra tax from selling was small.</p>
+      <a class="open" href="../sip/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Allocation scenarios</h3>
+      <p>Five mixes for different investors (preserver to aggressive, plus a global tilt): returns by horizon, risk, stress tests and the research.</p>
+      <p class="finding"><b>Choosing a mix:</b> long-run returns barely differ across five sensible mixes (15.3–16.5% a year), but the worst fall ranges from −31% to −58%. Pick by horizon and how much fall you can sit through; see the Allocation scenarios report.</p>
+      <a class="open" href="../scenarios/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Factor indices</h3>
+      <p>Momentum, quality, low volatility, value and multi-factor indices: alone, before vs after launch, and inside the 5-asset mix.</p>
+      <p class="finding"><b>Factor indices:</b> most look great in back-calculated history, but after launch quality and low volatility only matched Nifty 100. Momentum (Alpha 50, Midcap150 Momentum 50) kept a real lead, with the deepest falls. Low volatility reliably cut falls.</p>
+      <a class="open" href="../factors/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Refined mix</h3>
+      <p>Low Volatility 30 + Midcap150 Momentum 50 (no small caps) with gold and the S&amp;P 500, tested as published, with pessimistic history and on live data. Tested, not recommended.</p>
+      <p class="finding"><b>Refined mix:</b> Low Volatility 30 for large caps and Midcap150 Momentum 50 for mid caps (no small caps) beat the Balanced mix by about 0.9% a year even with pessimistic history, and by 0.3% on live data since 2022, with a smaller worst fall (−41% vs −45%). Modest and plausible, not proven.</p>
+      <a class="open" href="../refined/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Strategies vs mutual funds</h3>
+      <p>The strategies against 431 actively managed Indian funds, 2013–2026: trailing, rolling and "do winners stay winners".</p>
+      <p class="finding"><b>Against 431 active mutual funds (2013–2026):</b> a Midcap 150 index fund beat 83–87% of them over 5+ years; the 5-asset mix beat 52–95% depending on the period, with a much smaller worst fall (−28% vs −37% for the median fund). The best funds are only known in hindsight: the ten best of 2013–2019 ranked between 2nd and 137th afterwards.</p>
+      <a class="open" href="../funds/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Microcaps</h3>
+      <p>Nifty Microcap 250 alone and as a 5–10% slice of the chosen mix, with the only index fund's real tracking.</p>
+      <p class="finding"><b>Microcaps:</b> alone the riskiest Indian index (−80% in 2008) and not the best. A 5–10% slice added 0.1–0.4% a year in back-calculated history but only ~0.1 point on live data, and the only fund trails its index by 1.5% a year. Skip, or keep it to 5%.</p>
+      <a class="open" href="../microcap/report.html">Open report →</a>
+    </div>
+    <div class="card">
+      <h3>Government bonds (tested, dropped)</h3>
+      <p>20% in 10-year government bonds next to the 5-asset mix, bonds taxed at the 30% slab. Gold did the same job better.</p>
+      <p class="finding"><b>Government bonds were dropped.</b> They reduced crashes, but the same 20% in gold reduced them as much with far higher returns, so bonds added nothing this mix needed.</p><p class="finding">20% in 10-year G-Secs cut the worst fall from about −45% to −34%, but putting the same 20% into gold cut it just as much (−33%) for about 1.5–2% a year more return. Gold held the edge before its 2025 rally and on real bond data only (2011–2026). Bonds earned 4.6% a year after slab-rate tax. Details: FINDINGS.md, analysis/bonds_vs_gold.csv; the bond report stays in the repo.</p>
+      <a class="open" href="../bonds/report.html">Open report →</a>
+    </div>
   </div>
 </main>
 </body>

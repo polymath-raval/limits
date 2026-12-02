@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 from pathlib import Path
 
@@ -41,13 +42,24 @@ def build(out: Path, branch: str) -> dict:
         return f'href="{github_url(rel, branch)}" target="_blank" rel="noopener"'
     html = re.sub(r'href="(\.\./[^"]*)"', outside, html)
 
-    files = {}
-    for href in sorted(set(re.findall(r'href="([^"#:]+)"', html))):
-        src = REPORTS / href
-        if src.is_file():
-            files[href] = str(src)
-        elif not href.startswith("http"):
-            raise SystemExit(f"hub links to a missing file: {href}")
+    # every file the hub links to inside reports/, and (one level down) what those pages link to, e.g. the
+    # experiments page and its reports
+    files, queue = {}, [(href, Path(".")) for href in re.findall(r'href="([^"#:]+)"', html)]
+    while queue:
+        href, base = queue.pop()
+        if href.startswith("http"):
+            continue
+        rel = os.path.normpath((base / href).as_posix()).replace("\\", "/")
+        if rel.startswith("..") or rel == "index.html":           # outside reports/, or the hub itself
+            continue
+        src = (REPORTS / rel).resolve()
+        if not src.is_file():
+            raise SystemExit(f"broken link: {href} (from {base})")
+        if rel in files:
+            continue
+        files[rel] = str(REPORTS / rel)
+        if rel.endswith("index.html") and rel != "index.html":
+            queue += [(h, Path(rel).parent) for h in re.findall(r'href="([^"#:]+)"', src.read_text(encoding="utf-8"))]
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.html").write_text(html, encoding="utf-8")
     (out / "manifest.json").write_text(json.dumps(files, indent=1), encoding="utf-8")

@@ -2,6 +2,7 @@
 
   _site/                     reports/ as is (hub at the root, every report in its folder, analysis CSVs)
   _site/findings.html        FINDINGS.md rendered as a page (links to reports rewritten)
+  _site/experiments-writeup.html  EXPERIMENTS.md rendered the same way
   _site/data/                the index data and instruments.json, with an index page
 
 Links in the hub that pointed outside reports/ ("../FINDINGS.md", "../data/...") are rewritten to these copies, so
@@ -62,11 +63,18 @@ def add_noindex(path: Path) -> None:
         path.write_text(text, encoding="utf-8")
 
 
+DOCS = {"FINDINGS.md": ("findings.html", "Findings"), "EXPERIMENTS.md": ("experiments-writeup.html", "Experiments")}
+
+
 def findings(out: Path) -> None:
-    md = (ROOT / "FINDINGS.md").read_text(encoding="utf-8")
-    md = re.sub(r"\]\(reports/", "](", md)                       # report links are relative to the site root
-    body = markdown.markdown(md, extensions=["tables", "fenced_code", "toc"])
-    (out / "findings.html").write_text(PAGE.format(noindex=NOINDEX, title="Findings", home="index.html", body=body), encoding="utf-8")
+    """Render FINDINGS.md and EXPERIMENTS.md as pages; links between them and to reports point inside the site."""
+    for src, (dst, title) in DOCS.items():
+        md = (ROOT / src).read_text(encoding="utf-8")
+        md = re.sub(r"\]\(reports/", "](", md)                   # report links are relative to the site root
+        for other, (page, _) in DOCS.items():
+            md = md.replace(f"]({other})", f"]({page})")
+        body = markdown.markdown(md, extensions=["tables", "fenced_code", "toc"])
+        (out / dst).write_text(PAGE.format(noindex=NOINDEX, title=title, home="index.html", body=body), encoding="utf-8")
 
 
 def data(out: Path) -> None:
@@ -95,6 +103,9 @@ def build(out: Path) -> int:
     if re.search(r'href="\.\./', text):
         raise SystemExit("hub still links outside the site: " + ", ".join(set(re.findall(r'href="(\.\./[^"]*)"', text))))
     hub.write_text(text, encoding="utf-8")
+    exp = out / "experiments" / "index.html"
+    if exp.exists():
+        exp.write_text(exp.read_text(encoding="utf-8").replace('href="../../EXPERIMENTS.md"', 'href="../experiments-writeup.html"'), encoding="utf-8")
     findings(out)
     data(out)
     (out / ".nojekyll").write_text("")

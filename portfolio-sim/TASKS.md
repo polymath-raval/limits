@@ -5,8 +5,7 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Next
 
-- [ ] Decide whether to merge the three experiments (reports/experiments/: trend filter, volatility targeting, safe
-  sleeve) into the hub and FINDINGS.
+- [ ] Decide whether to promote any experiment under test (trend filter, volatility targeting, safe sleeve) to main.
 - [ ] US index choice inside B: S&P 500 vs Nasdaq 100 vs MSCI World, and correct S&P 500 returns for dividend
   withholding (~0.2–0.4%/yr).
 - [ ] Real fund NAVs for the chosen mix B (LargeMidcap 250 fund, gold ETF domestic price, S&P 500 fund).
@@ -19,10 +18,13 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 ## Decided not to do
 
 - Valuation-based timing (P/E bands): easy to overfit, weak evidence.
-- More factor or index variants: second-order (see FINDINGS section 7).
+- More factor or index variants: second-order (see EXPERIMENTS.md, Factor indices).
 
 ## Done
 
+- [x] Main vs experiments: `catalog.json` lists every report with a tier (main / test / archive);
+  `tools/build_indexes.py` builds the hub cards and findings and the experiments page from it. FINDINGS.md keeps the
+  main topics; EXPERIMENTS.md holds tests under way and the archive. Moving a report = change its tier, rebuild.
 - [x] Mix Lab stress version (`reports/mixlab-stress/report.html`): no gold rally after 2024, rupee depreciation
   halved, both. Equal weight 15.8% → 15.5% / 14.8% / 14.6% (4/4, 4/4, 4/4, 3/4); worst fall ~−32% throughout.
 - [x] Mix Lab (`mixlab/`, `reports/mixlab/report.html`): four-goal scorecard for Nifty 100 / Midcap 150 / Gold / S&P 500,
