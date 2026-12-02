@@ -41,6 +41,7 @@ had before B was chosen).
 
 | Report | What's in it |
 |---|---|
+| [`reports/india/report.html`](reports/india/report.html) | Nifty 100 / Midcap 150 / Smallcap 250 at 33/33/33, ±10 pts, Nifty 500 benchmark |
 | [`reports/scenarios/report.html`](reports/scenarios/report.html) | Five allocation scenarios for different investors, by horizon, with risk, stress tests and research |
 | [`reports/microcap/report.html`](reports/microcap/report.html) | Nifty Microcap 250 alone and as a 5–10% slice of the chosen mix, with the real fund's tracking |
 | [`reports/largemid/report.html`](reports/largemid/report.html) | India part as one fund (Nifty LargeMidcap 250) vs two (Nifty 100 + Midcap 150), with the real index funds' tracking |
@@ -53,6 +54,47 @@ had before B was chosen).
 | [`reports/factors/report.html`](reports/factors/report.html) | NSE factor indices (momentum, quality, low volatility, value, alpha, multi-factor) alone and inside the 5-asset mix |
 | [`reports/funds/report.html`](reports/funds/report.html) | The strategies against 431 actively managed mutual funds, 2013–2026 |
 | [`reports/bonds/report.html`](reports/bonds/report.html) | Same plus 20% in 10-year government bonds (20/16/12/16/16/20), bonds taxed at 30%. Tested and dropped (see Government bonds) |
+
+### India only: rebalancing barely matters
+
+| Strategy (33/33/33 unless noted) | Final value | After tax if sold | After-tax CAGR | Max drawdown | Rebalances |
+|---|---|---|---|---|---|
+| Buy & hold | ₹22.9 L | ₹20.2 L | 14.89% | −70.3% | 0 |
+| ±5 pts band | ₹22.9 L | ₹20.5 L | 14.97% | −70.1% | 10 |
+| **±10 pts band** | ₹22.8 L | ₹20.3 L | 14.92% | −70.3% | **1** |
+| ±15 pts or wider | same as buy & hold | | | | 0 |
+| Every year | ₹22.7 L | ₹20.4 L | 14.94% | −69.9% | 21 |
+| 100% Nifty 100 | ₹17.0 L | ₹15.0 L | 13.33% | −61.1% | — |
+| 100% Midcap 150 | ₹29.0 L | ₹25.5 L | 16.13% | −72.9% | — |
+| 100% Smallcap 250 | ₹22.8 L | ₹20.1 L | 14.86% | −75.6% | — |
+| **Nifty 500 buy & hold** | ₹17.1 L | ₹15.1 L | 13.36% | −63.7% | — |
+
+- **Why it barely matters:** the three indices move almost in lockstep (monthly correlation: large–mid 0.92,
+  large–small 0.86, mid–small **0.97**). The theoretical maximum rebalancing bonus at 33/33/33 is ≈0.22%/yr, and we
+  measured 0.03–0.08%/yr.
+- **How far the mix drifts:** buying 33/33/33 and never trading drifted only to 25/42/33 by 2026. No index ever
+  went above 44% or below 23%, which is why ±10 triggered once (May 2026).
+- **Mix beats rule:** the 33/33/33 split beat the Nifty 500 by ≈1.5%/yr because it holds more mid and small
+  caps. The Nifty 500 is ~73% large caps and behaved almost exactly like the Nifty 100.
+
+#### 7-year rolling windows (after-tax CAGR)
+
+| Strategy | Median | Worst | Best | 10th pct | Windows < 8% | Beats Nifty 500 |
+|---|---|---|---|---|---|---|
+| 100% Midcap 150 | **15.10%** | 4.78% | 25.00% | 8.22% | 10% | 86% |
+| 33/33/33 ±5 | 13.11% | 4.38% | 22.02% | 8.02% | 10% | 89% |
+| 33/33/33 every year | 13.11% | 4.30% | 21.91% | 8.07% | 10% | 89% |
+| 33/33/33 ±10 | 13.01% | 4.37% | 21.98% | 7.82% | 11% | 86% |
+| 33/33/33 buy & hold | 12.96% | 4.07% | 21.98% | 7.82% | 11% | 86% |
+| 50/30/20 ±10 | 12.85% | 4.87% | 21.23% | 8.16% | 9% | **94%** |
+| 100% Smallcap 250 | 12.18% | **1.97%** | 22.25% | 6.02% | 17% | 56% |
+| Nifty 500 buy & hold | 11.71% | 4.06% | 18.23% | 7.51% | 11% | — |
+| 100% Nifty 100 | 11.57% | **5.27%** | 18.10% | 8.21% | 7% | 41% |
+
+- **Midcap 150 alone** was the top strategy in 146 of 176 windows (hindsight: it also fell 73%).
+- **The rule barely matters here either:** ±10 vs buy & hold had a median difference of +0.00%/yr (range −0.16 to
+  +0.83).
+- **Start date matters most:** every strategy's worst window started in January 2008.
 
 ### Government bonds (tested, dropped)
 

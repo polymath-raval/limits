@@ -32,17 +32,6 @@
    ]
   },
   {
-   "id": "india",
-   "title": "India only · 33/33/33",
-   "tier": "main",
-   "path": "india/report.html",
-   "desc": "Nifty 100, Midcap 150, Smallcap 250, rebalanced at ±10 pts, Nifty 500 benchmark.",
-   "findings": [
-    "<b>Within Indian equities, rebalancing hardly matters.</b> Large, mid and small caps move together (correlation 0.86–0.97), so ±10 pts triggered once in 21 years. The mix matters far more: the 33/33/33 split beat the Nifty 500 by about 1.5%/yr because it holds more mid and small caps.",
-    "<b>The ±10 band keeps tax low:</b> 4 trades and ₹10k of tax in 21 years. Rebalancing every year did a bit better but trades 21 times."
-   ]
-  },
-  {
    "id": "global",
    "title": "India + gold + S&amp;P 500 · 25/20/15/20/20",
    "tier": "main",
@@ -88,6 +77,17 @@
    "desc": "10% or 20% in an arbitrage fund (taxed as equity) vs a liquid fund (slab rate), with 10-year government bonds and extra gold for comparison.",
    "findings": [
     "<b>Safe sleeve:</b> arbitrage beat liquid by only ~0.1 point a year after tax; a 20% cash-like sleeve cut the worst fall to −24% (from −32%) for about 1.5 points a year; 20% more gold did the same for 0.3 points, helped by gold's run."
+   ]
+  },
+  {
+   "id": "india",
+   "title": "India only · 33/33/33",
+   "tier": "archive",
+   "path": "india/report.html",
+   "desc": "Nifty 100, Midcap 150, Smallcap 250, rebalanced at ±10 pts, Nifty 500 benchmark.",
+   "findings": [
+    "<b>Within Indian equities, rebalancing hardly matters.</b> Large, mid and small caps move together (correlation 0.86–0.97), so ±10 pts triggered once in 21 years. The mix matters far more: the 33/33/33 split beat the Nifty 500 by about 1.5%/yr because it holds more mid and small caps.",
+    "<b>The ±10 band keeps tax low:</b> 4 trades and ₹10k of tax in 21 years. Rebalancing every year did a bit better but trades 21 times."
    ]
   },
   {
