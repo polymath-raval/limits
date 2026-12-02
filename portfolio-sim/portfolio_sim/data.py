@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 LEVEL_COLUMNS = ["total returns index", "totalreturnsindex", "tri", "close",
-                 "adj close", "value", "level"]
+                 "adj close", "value", "level", "nav"]
 
 
 def _find_column(cols: list[str], candidates: list[str]) -> str:

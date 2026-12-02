@@ -92,7 +92,13 @@ def main(argv=None):
     p.add_argument("--cached", action="store_true", help="with --gsec: reuse downloaded index/yield files")
     p.add_argument("--global", dest="glob", action="store_true",
                    help="fetch S&P 500 TR and gold in INR from Yahoo Finance instead of Nifty indices")
+    p.add_argument("--cash", action="store_true",
+                   help="fetch liquid- and arbitrage-fund NAV histories (mfapi.in) used as cash-like sleeves")
     a = p.parse_args(argv)
+    if a.cash:
+        out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+        fetch_cash_funds(out)
+        return
     if a.gsec:
         from .bonds import build_gsec
         build_gsec(date.fromisoformat(a.start), date.fromisoformat(a.end), Path(a.out), refresh=not a.cached)
@@ -166,5 +172,34 @@ def fetch_global(start: date, end: date, out: Path) -> None:
         print(f"{desc}: {len(df)} days, {df.Date.iloc[0].date()} → {df.Date.iloc[-1].date()} → {out / slug}.csv")
 
 
+# ---------------------------------------------------------------------------
+# Cash-like funds (mfapi.in NAVs): parking places for the trend, volatility and safe-sleeve studies
+# ---------------------------------------------------------------------------
+CASH_FUNDS = {
+    # slug: (mfapi scheme code, description)
+    "liquid_fund": (100868, "HDFC Liquid Fund - Regular Plan - Growth"),
+    "arbitrage_fund": (104075, "UTI Arbitrage Fund - Regular Plan - Growth"),
+}
+
+
+def fetch_cash_funds(out: Path) -> None:
+    for slug, (code, name) in CASH_FUNDS.items():
+        r = requests.get(f"https://api.mfapi.in/mf/{code}", timeout=60)
+        r.raise_for_status()
+        rows = [(pd.to_datetime(d["date"], dayfirst=True), float(d["nav"])) for d in r.json()["data"]]
+        df = pd.DataFrame(rows, columns=["Date", "NAV"]).sort_values("Date").drop_duplicates("Date")
+        df = df[df.NAV > 0].reset_index(drop=True)
+        # unit restructurings (e.g. a face-value change that multiplies the NAV ~100x overnight) are not returns:
+        # rescale the earlier history so the series is continuous
+        ratio = df.NAV / df.NAV.shift(1)
+        for k in df.index[(ratio > 1.5) | (ratio < 1 / 1.5)]:
+            print(f"  {name}: NAV x{ratio[k]:.2f} on {df.Date[k].date()}, treated as a unit change and rescaled")
+            df.loc[:k - 1, "NAV"] *= ratio[k]
+        path = out / f"{slug}.csv"
+        df.to_csv(path, index=False, date_format="%Y-%m-%d")
+        print(f"{name}: {len(df)} days, {df.Date.iloc[0].date()} -> {df.Date.iloc[-1].date()} -> {path}")
+
+
 if __name__ == "__main__":
     main()
+

@@ -12,6 +12,7 @@ if [[ "${1:-}" == "--fetch" ]]; then
   python3 -m portfolio_sim.fetch "NIFTY MICROCAP 250"
   python3 -m portfolio_sim.fetch --global
   python3 -m portfolio_sim.fetch --gsec
+  python3 -m portfolio_sim.fetch --cash      # liquid and arbitrage fund NAVs (mfapi.in)
   python3 -m portfolio_sim.fetch --out data/factors "NIFTY200 MOMENTUM 30" "NIFTY MIDCAP150 MOMENTUM 50" \
     "NIFTY200 QUALITY 30" "NIFTY MIDCAP150 QUALITY 50" "NIFTY100 LOW VOLATILITY 30" "NIFTY200 VALUE 30" \
     "NIFTY ALPHA 50" "NIFTY ALPHA LOW-VOLATILITY 30" "NIFTY QUALITY LOW-VOLATILITY 30" \
@@ -95,6 +96,11 @@ fi
 
 echo "== Mix Lab (checks the browser engine against Python; needs node)"
 python3 mixlab/build.py
+
+echo "== Experiments (separate pages under reports/experiments/)"
+python3 analysis/trend.py
+python3 analysis/voltarget.py
+python3 analysis/sleeve.py
 
 echo "== Hub headline table (real tax, fund costs)"
 python3 analysis/headline.py

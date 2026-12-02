@@ -29,6 +29,9 @@ analysis/                 one script per study + its HTML template; each writes 
   headline.py             the hub's headline table (writes rows into reports/index.html)
 mixlab/                   Mix Lab: interactive four-goal scorecard (browser engine ported from flows.py, see
                           mixlab/README.md)
+analysis/trend.py, voltarget.py, sleeve.py
+                          experiments kept outside the hub: reports/experiments/ (shared code in
+                          analysis/experiments.py, page in analysis/experiment_template.html)
 tools/build_site.py       published copy of the hub (build/site + manifest of linked files)
 tools/build_pages.py      GitHub Pages site (_site: reports + findings.html + data); deployed by
                           .github/workflows/pages.yml on every push that changes reports, FINDINGS.md or data

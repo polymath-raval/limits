@@ -5,6 +5,8 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Next
 
+- [ ] Decide whether to merge the three experiments (reports/experiments/: trend filter, volatility targeting, safe
+  sleeve) into the hub and FINDINGS.
 - [ ] US index choice inside B: S&P 500 vs Nasdaq 100 vs MSCI World, and correct S&P 500 returns for dividend
   withholding (~0.2–0.4%/yr).
 - [ ] Real fund NAVs for the chosen mix B (LargeMidcap 250 fund, gold ETF domestic price, S&P 500 fund).

@@ -40,7 +40,7 @@ import numpy as np
 import pandas as pd
 
 ST_EQ, LT, LT_EXEMPT = 0.20, 0.125, 125_000.0
-HOLD_DAYS = {"eq": 365, "gold": 365, "intl": 730}
+HOLD_DAYS = {"eq": 365, "gold": 365, "intl": 730, "debt": 10**9}   # debt funds (since Apr 2023): slab rate at any holding period
 
 
 @dataclass(frozen=True)
@@ -59,6 +59,7 @@ class FlowConfig:
     st_eq: float = ST_EQ                     # short-term rate on Indian equity
     lt: float = LT                           # long-term rate (all classes)
     flat: bool = False                       # True: ignore holding periods, every gain taxed at `lt`, no exemption
+    on_target_change: bool = False           # with a schedule: also rebalance (any month) whenever the target changes
     label: str = ""
 
     def __post_init__(self):
@@ -242,8 +243,11 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig, schedule: pd.DataFrame
 
     for t, d in enumerate(idx):
         p = px[t]
+        changed = False
         if d in sched:
-            target = sched[d] / sched[d].sum()
+            new_target = sched[d] / sched[d].sum()
+            changed = not np.allclose(new_target, target)
+            target = new_target
         held = np.array([book.units(i) * p[i] for i in range(n)])
         total = held.sum()
         if units_total > 0:
@@ -262,7 +266,7 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig, schedule: pd.DataFrame
         # rebalancing by selling
         if t > 0 and t < len(idx) - 1 and held.sum() > 0:
             w = held / held.sum()
-            trigger = (cfg.calendar == "annual" and d.month == 12) or (
+            trigger = (cfg.on_target_change and changed) or (cfg.calendar == "annual" and d.month == 12) or (
                 cfg.band is not None and _is_check(d, cfg) and np.abs(w - target).max() > cfg.band + 1e-12)
             if trigger:
                 want = target * held.sum()

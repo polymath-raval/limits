@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>/*__BASE_CSS__*/</style>
+<style>
+.tools { display: flex; justify-content: flex-end; gap: 6px; margin: 2px 0 4px; }
+.tools button, .zhead button { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.legend .lg { font: inherit; font-size: 12px; color: var(--text-secondary); background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; cursor: pointer; display: inline-flex; align-items: center; }
+.legend .lg:hover { border-color: var(--border); color: var(--text-primary); }
+.legend .lg[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+.lg-hint { font-size: 11px; color: var(--text-secondary); align-self: center; }
+td.win { color: var(--good); font-weight: 600; } td.lose { color: var(--bad); }
+.banner { border-left: 4px solid var(--c4); background: var(--surface-1); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: 0 0 14px; border: 1px solid var(--border); border-left-width: 4px; }
+dialog#zoomDlg { width: min(1500px, 96vw); height: 92vh; max-width: none; max-height: none; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-1); color: var(--text-primary); padding: 14px 16px; }
+dialog#zoomDlg::backdrop { background: rgba(0, 0, 0, .6); }
+.zhead { display: flex; gap: 10px; align-items: center; } .zhead h2 { flex: 1; margin: 0; font-size: 17px; }
+.zbox { position: relative; height: calc(92vh - 110px); }
+td.name { white-space: normal; min-width: 220px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← Experiments</a></p>
+  <h1 id="title"></h1>
+  <p class="sub" id="sub"></p>
+  <p class="banner">Experiment: kept separate from the main reports until we decide whether to merge it.</p>
+
+  <section class="card"><h2>Verdict</h2><ul class="takeaways" id="verdict"></ul></section>
+
+  <section class="card">
+    <h2>All strategies</h2>
+    <p class="note">₹10 lakh lump sum, after all tax. Click a heading to sort; green = best in the column. Grey rows are references.</p>
+    <div class="table-wrap"><table id="summary"></table></div>
+  </section>
+
+  <section class="card">
+    <div class="legend" id="legend"></div>
+    <div class="charts">
+      <div><h3>Growth of ₹10 lakh (log scale)</h3><div class="tools" data-for="growth"></div><div class="chart-box" style="height:340px"><canvas id="growth" aria-label="Growth of 10 lakh"></canvas></div></div>
+      <div><h3>Falls from the previous peak</h3><div class="tools" data-for="dd"></div><div class="chart-box" style="height:340px"><canvas id="dd" aria-label="Drawdowns"></canvas></div></div>
+    </div>
+    <h3 id="expTitle" style="margin-top:14px"></h3>
+    <div class="ctrl"><label>Strategy <select id="expSel" aria-label="Strategy to show"></select></label></div><div class="tools" data-for="exp"></div>
+    <div class="chart-box" style="height:240px"><canvas id="exp" aria-label="Share invested over time"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Rolling returns</h2>
+    <p class="note">Every month-end start with a fresh ₹10 lakh, held for the chosen number of years and sold; return a year after all tax.</p>
+    <div class="tabs" id="rollBtns" role="group" aria-label="Holding period"></div>
+    <div class="tools" data-for="roll"></div>
+    <div class="chart-box" style="height:320px"><canvas id="roll" aria-label="Rolling returns"></canvas></div>
+    <div class="table-wrap" style="margin-top:10px"><table id="rollTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>In the big falls</h2>
+    <p class="note">Change in value per unit from the month-end before each window to its last month-end (before tax). Green = the smallest loss.</p>
+    <div class="table-wrap"><table id="crash"></table></div>
+  </section>
+
+  <section class="card"><details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details></section>
+
+  <dialog id="zoomDlg" aria-labelledby="zoomTitle">
+    <div class="zhead"><h2 id="zoomTitle"></h2><button type="button" id="zoomClose">✕ Close</button></div>
+    <div class="zbox"><canvas id="zoomCanvas" aria-label="Chart, full screen"></canvas></div>
+  </dialog>
+</main>
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => x == null || !isFinite(x) ? "—" : (x < 0 ? "−" : "") + Math.abs(x * 100).toFixed(d) + "%";
+const inr = x => x >= 1e7 ? "₹" + (x / 1e7).toFixed(2) + " Cr" : "₹" + (x / 1e5).toFixed(1) + " L";
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const S = DATA.strategies, R = k => DATA.rows.find(r => r.key === k);
+const PALETTE = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6", "--c7"];
+const COL = (s, i) => s.color ? css(s.color) : s.key === "base" ? css("--text-primary") : s.key === "n500" ? css("--c-ref") : css(PALETTE[(i - 1) % PALETTE.length]);
+const DASHED = s => s.key === "n500" || s.dash;
+const hidden = new Set();
+const monthName = l => new Date(l + "-01T00:00:00Z").toLocaleString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+let roll = 5;
+
+function summary() {
+  const cols = [["Return a year", r => r.cagr, 1, v => pct(v, 2)], ["Volatility", r => r.vol, -1, pct], ["Return ÷ volatility", r => r.per_vol, 1, v => v.toFixed(2)],
+    ["Worst fall", r => r.max_dd, 1, v => pct(v, 0)], ["Worst 12 months", r => r.worst_12m, 1, v => pct(v, 0)], ["Ulcer index", r => r.ulcer, -1, v => v.toFixed(1)],
+    ["Longest below a peak", r => r.underwater, -1, v => v + " mo"], ["Average invested", r => r.exposure, 0, v => pct(v, 0)], ["Rebalances", r => r.trades, -1, v => String(v)],
+    ["Tax paid", r => r.tax, -1, inr], ["Short-term gains", r => r.st_gains, -1, inr], ["₹10 lakh became", r => r.final, 1, inr]];
+  const best = cols.map(([, g, dir]) => { if (!dir) return null; const v = S.filter(s => !s.ref || s.key === "base").map(s => g(R(s.key))); return dir > 0 ? Math.max(...v) : Math.min(...v); });
+  let h = `<thead><tr><th>Strategy</th>${cols.map(([n]) => `<th>${n}</th>`).join("")}</tr></thead><tbody>`;
+  S.forEach((s, i) => { const r = R(s.key);
+    h += `<tr class="${s.key === "base" ? "hl" : s.ref ? "ref" : ""}"><td class="name"><span class="sw" style="background:${COL(s, i)}"></span>${esc(s.name)}</td>` +
+      cols.map(([, g, dir, f], k) => `<td class="${best[k] != null && g(r) === best[k] && (!s.ref || s.key === "base") ? "win" : ""}">${f(g(r))}</td>`).join("") + "</tr>"; });
+  $("summary").innerHTML = h + "</tbody>";
+  sortable($("summary"));
+}
+function sortable(table) {
+  const body = table.tBodies[0]; [...body.rows].forEach((r, i) => r.dataset.order = i);
+  const heads = [...table.tHead.rows[0].cells];
+  const val = c => { const t = c.textContent.trim().replace(/−/g, "-").replace(/[%,₹\s]|mo|Cr|L/g, ""); return /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) * (c.textContent.includes("Cr") ? 100 : 1) : null; };
+  heads.forEach((th, col) => { if (!col) return;
+    th.innerHTML = `<button type="button" class="sort">${th.innerHTML}<span class="arrow" aria-hidden="true"></span></button>`;
+    th.querySelector("button").onclick = () => {
+      const next = { none: "descending", descending: "ascending", ascending: "none" }[th.getAttribute("aria-sort") || "none"];
+      heads.forEach(h => h.removeAttribute("aria-sort")); if (next !== "none") th.setAttribute("aria-sort", next);
+      [...body.rows].sort((a, b) => { if (next === "none") return a.dataset.order - b.dataset.order; const x = val(a.cells[col]), y = val(b.cells[col]);
+        if (x == null) return 1; if (y == null) return -1; return next === "descending" ? y - x : x - y; }).forEach(r => body.appendChild(r)); }; });
+}
+
+const charts = {}, specs = {};
+function chart(id, labels, datasets, { log = false, yfmt = v => pct(v, 0), ymin, ymax, step = false } = {}, canvas = null) {
+  const txt = css("--text-secondary"), grid = css("--grid"), big = !!canvas;
+  if (!canvas) { specs[id] = { labels, datasets, opt: { log, yfmt, ymin, ymax, step } }; charts[id] && charts[id].destroy(); }
+  const c = new Chart(canvas || $(id), { type: "line", data: { labels, datasets: datasets.map(d => ({ ...d, hidden: hidden.has(d.key), stepped: step ? "before" : false })) },
+    options: { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { itemSort: (a, b) => b.parsed.y - a.parsed.y, callbacks: { title: it => monthName(it[0].label), label: c => ` ${c.dataset.label}: ${yfmt(c.parsed.y)}` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: big ? 14 : 8, maxRotation: 0, callback: function (v) { return this.getLabelForValue(v).slice(0, 4); } } },
+        y: { type: log ? "logarithmic" : "linear", min: ymin, max: ymax, grid: { color: grid }, ticks: { color: txt, callback: yfmt, maxTicksLimit: big ? 10 : 7 } } } } });
+  if (!canvas) charts[id] = c; return c;
+}
+const ds = (s, i, data) => ({ key: s.key, label: s.name, data, borderColor: COL(s, i), backgroundColor: COL(s, i), borderWidth: s.key === "base" ? 2.6 : 1.6, borderDash: s.key === "n500" ? [5, 4] : s.dash ? [3, 3] : [], pointRadius: 0 });
+function legend() {
+  $("legend").innerHTML = S.map((s, i) => `<button type="button" class="lg" data-k="${s.key}" aria-pressed="${!hidden.has(s.key)}"><span class="line-key${DASHED(s) ? " dash" : ""}" style="border-color:${COL(s, i)}${s.key === "base" ? ";border-top-width:3px" : ""}"></span>${esc(s.name)}</button>`).join("") + `<span class="lg-hint">Click a name to hide or show it in every chart</span>`;
+  $("legend").querySelectorAll("button").forEach(b => b.onclick = () => { hidden.has(b.dataset.k) ? hidden.delete(b.dataset.k) : hidden.add(b.dataset.k);
+    Object.entries(charts).forEach(([id, c]) => { if (id === "exp") return; c.data.datasets.forEach((d, k) => c.setDatasetVisibility(k, !hidden.has(d.key))); c.update("none"); }); legend(); });
+}
+function dd(nav) { let p = -Infinity; return nav.map(x => { p = Math.max(p, x); return x / p - 1; }); }
+function charts1() {
+  chart("growth", DATA.dates, S.map((s, i) => ds(s, i, DATA.series[s.key].values)), { log: true, yfmt: inr });
+  chart("dd", DATA.dates, S.map((s, i) => ds(s, i, dd(DATA.series[s.key].nav))), { ymax: 0 });
+  $("expTitle").textContent = DATA.exposure_label;
+  const opts = S.filter(s => !s.ref);
+  if (!$("expSel").options.length) { $("expSel").innerHTML = opts.map(s => `<option value="${s.key}">${esc(s.name)}</option>`).join(""); $("expSel").onchange = charts1; }
+  const k = $("expSel").value, s = S.find(x => x.key === k), i = S.indexOf(s);
+  chart("exp", DATA.dates, [{ ...ds(s, i, DATA.exposure[k]), fill: "origin", backgroundColor: COL(s, i) + "33" }], { ymin: 0, ymax: 1, step: true });
+}
+function rolling() {
+  $("rollBtns").innerHTML = DATA.horizons.map(y => `<button type="button" aria-pressed="${y === roll}" data-y="${y}">${y} years</button>`).join("");
+  $("rollBtns").querySelectorAll("button").forEach(b => b.onclick = () => { roll = +b.dataset.y; rolling(); });
+  const d = DATA.rolling[String(roll)];
+  chart("roll", d.starts, S.map((s, i) => ds(s, i, d[s.key])));
+  const med = v => { const a = [...v].sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+  const b = d.base;
+  let h = `<thead><tr><th>${d.starts.length} windows of ${roll} years</th><th>Median</th><th>Worst</th><th>Worst started</th><th>Best</th><th>Lost money</th><th>Ahead of base</th></tr></thead><tbody>`;
+  S.forEach((s, i) => { const v = d[s.key], wi = v.indexOf(Math.min(...v)), ahead = v.filter((x, k) => x > b[k] + 1e-9).length / v.length;
+    h += `<tr class="${s.key === "base" ? "hl" : s.ref ? "ref" : ""}"><td class="name"><span class="sw" style="background:${COL(s, i)}"></span>${esc(s.name)}</td><td>${pct(med(v))}</td><td>${pct(Math.min(...v))}</td><td>${monthName(d.starts[wi])}</td><td>${pct(Math.max(...v))}</td><td>${pct(v.filter(x => x < 0).length / v.length, 0)}</td><td class="${s.key === "base" ? "" : ahead >= .5 ? "win" : "lose"}">${s.key === "base" ? "—" : pct(ahead, 0)}</td></tr>`; });
+  $("rollTable").innerHTML = h + "</tbody>";
+}
+function crashes() {
+  let h = `<thead><tr><th>Window</th>${S.map((s, i) => `<th><span class="sw" style="background:${COL(s, i)}"></span>${esc(s.name)}</th>`).join("")}</tr></thead><tbody>`;
+  for (const c of DATA.crashes) { const best = Math.max(...S.map(s => c.ret[s.key]));
+    h += `<tr><td class="name">${esc(c.name)}<span class="kind" style="display:block;font-size:11px;color:var(--text-secondary)">${monthName(c.from)} – ${monthName(c.to)}</span></td>${S.map(s => `<td class="${c.ret[s.key] === best ? "win" : ""}">${pct(c.ret[s.key], 0)}</td>`).join("")}</tr>`; }
+  $("crash").innerHTML = h + "</tbody>";
+}
+function tools() {
+  document.querySelectorAll(".tools[data-for]").forEach(t => { t.innerHTML = `<button type="button">⤢ Full screen</button>`; t.querySelector("button").onclick = () => zoom(t.dataset.for); });
+  ["growth", "dd", "exp", "roll"].forEach(id => $(id).addEventListener("dblclick", () => zoom(id)));
+  $("zoomClose").onclick = () => $("zoomDlg").close();
+  $("zoomDlg").addEventListener("click", e => { if (e.target === $("zoomDlg")) $("zoomDlg").close(); });
+  $("zoomDlg").addEventListener("close", () => { zc && zc.destroy(); zc = null; });
+}
+let zc = null;
+function zoom(id) {
+  const sp = specs[id]; if (!sp) return;
+  $("zoomTitle").textContent = $(id).closest(".chart-box").parentElement.querySelector("h3, h2")?.textContent || "";
+  $("zoomDlg").showModal(); zc && zc.destroy(); zc = chart(id, sp.labels, sp.datasets, sp.opt, $("zoomCanvas"));
+}
+function init() {
+  document.title = DATA.title.split(":")[0];
+  $("title").textContent = DATA.title;
+  $("sub").textContent = `${DATA.question} ${monthName(DATA.start.slice(0, 7))} – ${monthName(DATA.end.slice(0, 7))}, ₹10 lakh lump sum, real Indian tax.`;
+  $("verdict").innerHTML = DATA.verdict.map(x => `<li>${x}</li>`).join("");
+  $("method").innerHTML = DATA.method.map(x => `<li>${esc(x)}</li>`).join("");
+  summary(); crashes(); tools();
+  if (window.Chart) { legend(); charts1(); rolling(); }
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (window.Chart) { charts1(); rolling(); legend(); } });
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>
