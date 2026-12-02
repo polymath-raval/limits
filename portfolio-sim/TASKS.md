@@ -21,6 +21,9 @@ Assumptions for planning analyses (change any time): **₹25,000 monthly SIP, 15
 
 ## Done
 
+- [x] Rebalance with new money instead of selling (toggle in interactive reports and Mix Lab; Python engine, JS
+  engines, parity and tests): fair comparison with the same rupees on the same dates; topping up trailed investing
+  the same money normally by 0.1–0.7 pts a year, and full top-ups need snowballing cash.
 - [x] Mix Lab stress version (`reports/mixlab-stress/report.html`): no gold rally after 2024, rupee depreciation
   halved, both. Equal weight 15.8% → 15.5% / 14.8% / 14.6% (4/4, 4/4, 4/4, 3/4); worst fall ~−32% throughout.
 - [x] Mix Lab (`mixlab/`, `reports/mixlab/report.html`): four-goal scorecard for Nifty 100 / Midcap 150 / Gold / S&P 500,

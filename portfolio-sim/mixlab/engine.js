@@ -40,7 +40,7 @@ const MixEngine = (() => {
     let realised = emptyGains();
     const lifetime = emptyGains();
     const book = r => { for (const k in r) lifetime[k] += r[k]; return settle(r); };
-    const flows = [], values = [], navs = [], taxByFy = {};
+    const flows = [], values = [], navs = [], taxByFy = {}, topups = [];
     let invested = 0, trades = 0, nav = 1, unitsTotal = 0;
     const units = i => lots[i].reduce((s, l) => s + l[1], 0);
     const buy = (i, d, amount, price) => { if (amount > 1e-9) lots[i].push([d, amount / price, price]); };
@@ -74,7 +74,24 @@ const MixEngine = (() => {
         const trigger = (calendar === "annual" && dec) ||
           (band !== null && dec && Math.max(...w.map((x, i) => Math.abs(x - weights[i]))) > band + 1e-12);
         if (trigger) {
-          const want = weights.map(x => x * sum);
+          if (opts.topup != null) {                     // new money to the underweight assets first (no selling)
+            const tot = held.reduce((a, b) => a + b, 0);
+            let needTotal = 0; for (let i = 0; i < n; i++) if (weights[i] > 0) needTotal = Math.max(needTotal, held[i] / weights[i]);
+            const need = Math.max(0, needTotal - tot), cap = opts.topup * tot;
+            let cash, alloc;
+            if (need <= cap + 1e-9) { cash = need; alloc = weights.map((x, i) => x * needTotal - held[i]); }
+            else {
+              cash = cap; const gap = held.map((h, i) => Math.max(0, weights[i] * (tot + cash) - h)), gs = gap.reduce((a, b) => a + b, 0);
+              alloc = gs >= cash ? gap.map(g => g / gs * cash) : gap.map((g, i) => g + weights[i] * (cash - gs));
+            }
+            if (cash > 1e-9) {
+              for (let i = 0; i < n; i++) buy(i, d, alloc[i], p[i]);
+              flows.push([d, -cash]); invested += cash; unitsTotal += cash / nav; topups.push([d, cash, tot]);
+              held = held.map((h, i) => h + alloc[i]);
+            }
+          }
+          const sum2 = held.reduce((a, b) => a + b, 0);
+          const want = weights.map(x => x * sum2);
           for (let i = 0; i < n; i++) if (held[i] > want[i]) sell(i, d, held[i] - want[i], p[i]);
           for (let i = 0; i < n; i++) if (held[i] < want[i]) buy(i, d, want[i] - held[i], p[i]);
           held = want; trades++;
@@ -94,7 +111,7 @@ const MixEngine = (() => {
     if (finalTax > 0) taxByFy[fyOf(d)] = (taxByFy[fyOf(d)] || 0) + finalTax;
     flows.push([d, finalValue - finalTax]);
     const totalTax = Object.values(taxByFy).reduce((a, b) => a + b, 0);
-    return { values, navs, flows, invested, trades, finalValue, finalTax, totalTax, finalAfterTax: finalValue - finalTax, xirr: xirr(flows), gains: lifetime };
+    return { values, navs, flows, invested, trades, finalValue, finalTax, totalTax, finalAfterTax: finalValue - finalTax, xirr: xirr(flows), gains: lifetime, topups, newMoney: invested - initial };
   }
 
   function xirr(flows) {

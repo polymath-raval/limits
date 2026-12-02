@@ -588,7 +588,14 @@ function renderFlaws(R) {
   // 5. robustness in other periods
   const rob = robustness().filter(r => r.k !== "full"), failed = rob.filter(r => r.passes.filter(Boolean).length < 3);
   if (failed.length) add(failed.length >= 2 ? "major" : "minor", `<b>Not robust across history:</b> rejected in ${failed.map(r => `${esc(r.n.split(":")[0])} (${r.passes.filter(Boolean).length}/4)`).join(", ")}. See the robustness table below.`);
-  // 6. rebalancing costs
+  // 5b. rebalancing with new money
+  if (R.mixR.newMoney > 1) {
+    const tp = R.mixR.topups, big = tp.reduce((b, x) => x[1] > b[1] ? x : b, tp[0]);
+    const sellRule = state.rule.startsWith("band5") ? "band5" : "band5";
+    const sell = runRange(A, w, state.i0, state.i1, sellRule);
+    add(R.mixR.xirr >= sell.xirr ? "note" : "minor", `<b>Needs new money at awkward times:</b> ${inr(R.mixR.newMoney)} in ${tp.length} top-up${tp.length > 1 ? "s" : ""} on top of the ₹10 lakh; the largest was ${inr(big[1])} (${pct(big[1] / big[2], 0)} of the portfolio) in ${big[0].toLocaleString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })}. Return a year on every rupee: ${pct(R.mixR.xirr)} vs ${pct(sell.xirr)} for selling to rebalance with no new money. For a like-for-like test with the same new money used other ways, see the interactive mix reports (Rebalance by → adding new money).`);
+  }
+
   const g = R.mixR.gains, st = (g.eq_st || 0) + (g.slab_st || 0);
   if (R.mixR.trades) add(st > 0 ? "minor" : "note", `<b>Rebalancing has a tax cost:</b> ${R.mixR.trades} rebalances, ${inr(R.mixR.totalTax)} of tax in total vs ${inr(R.bhR.totalTax)} if never rebalanced${st > 0 ? `, including ${inr(st)} of short-term gains taxed at up to 30%` : ""}. Rebalancing still ${R.mix.ret >= R.bh.ret ? `came out ${pts(R.mix.ret - R.bh.ret)} a year ahead` : `<b>lost ${pts(R.mix.ret - R.bh.ret)} a year</b>`} after tax.`);
   // 7. concentration
@@ -611,7 +618,7 @@ function renderScore() {
   const chip = b => `<span class="chip ${b ? "pass" : "fail"}">${b ? "PASS" : "FAIL"}</span>`;
   $("verdict").innerHTML = passes === 4 ? `<span class="ok">Approved</span>: all four goals met` : passes === 3 ? `<span style="color:var(--warn)">Approved with caveats</span>: 3 of 4 goals met` : `<span class="no">Rejected</span>: ${passes} of 4 goals met`;
   if (nMajor) $("verdict").innerHTML += ` <span style="font-size:14px;font-weight:600;color:var(--fail)">· ${nMajor} material shortcoming${nMajor > 1 ? "s" : ""} below</span>`;
-  $("verdictNote").textContent = `${state.w.map((x, i) => `${DATA.names[A[i]]} ${Math.round(weights()[i] * 100)}%`).join(" · ")}; ${DATA.rules[state.rule][0].toLowerCase()}; ${MON(state.i0)} – ${MON(state.i1)}. ₹10 lakh became ${inr(R.mixR.finalAfterTax)} after all tax (${pct(mix.ret)} a year), with ${R.mixR.trades} rebalances and ${inr(R.mixR.totalTax)} tax in total.`;
+  $("verdictNote").textContent = `${state.w.map((x, i) => `${DATA.names[A[i]]} ${Math.round(weights()[i] * 100)}%`).join(" · ")}; ${DATA.rules[state.rule][0].toLowerCase()}; ${MON(state.i0)} – ${MON(state.i1)}. ${R.mixR.newMoney > 1 ? `₹10 lakh plus ${inr(R.mixR.newMoney)} of new money in ${R.mixR.topups.length} top-up${R.mixR.topups.length > 1 ? "s" : ""} became` : "₹10 lakh became"} ${inr(R.mixR.finalAfterTax)} after all tax (${pct(mix.ret)} a year${R.mixR.newMoney > 1 ? ", XIRR on every rupee" : ""}), with ${R.mixR.trades} rebalances and ${inr(R.mixR.totalTax)} tax in total.`;
   const best = a => A.filter(x => x !== a);
   const goals = [
     [R.pass1, "1 · Best return per unit of risk", `The mix's return ÷ volatility (${num(mix.perVol)}) and return ÷ worst fall (${num(mix.perDd)}) must beat every part.`,
@@ -629,7 +636,7 @@ function renderScore() {
   $("goals").innerHTML = goals.map(([p, t, d, li]) => `<div class="goal"><h3>${chip(p)} ${t}</h3><p class="note" style="margin:0">${d}</p><ul>${li}</ul></div>`).join("");
   // side-by-side table
   const cols = [["mix", mix, R.mixR], ["bh", bh, R.bhR], ...ALL.map(a => [a, P[a], part(a, state.i0, state.i1).r])];
-  const rows = [["Return a year (after tax)", s => pct(s.ret), 1], ["₹10 lakh became", (s, r) => inr(r.finalAfterTax), 1], ["Volatility", s => pct(s.vol), -1], ["Return ÷ volatility", s => num(s.perVol), 1],
+  const rows = [["Return a year (after tax)", s => pct(s.ret), 1], ["Money put in", (s, r) => inr(r.invested), 0], ["Final value after tax", (s, r) => inr(r.finalAfterTax), 0], ["Volatility", s => pct(s.vol), -1], ["Return ÷ volatility", s => num(s.perVol), 1],
     ["Worst fall", s => pct(s.maxDd, 0), 1, s => s.maxDd], ["Return ÷ worst fall", s => num(s.perDd), 1], ["Worst 12 months", s => pct(s.worst12, 0), 1, s => s.worst12],
     ["Longest below a previous peak", s => `${s.underwater} mo`, -1, s => s.underwater], ["Losing months", s => pct(s.negMonths, 0), -1, s => s.negMonths], ["Ulcer index", s => num(s.ulcer, 1), -1, s => s.ulcer],
     ["Tax paid in total", (s, r) => inr(r.totalTax), 0], ["Rebalances", (s, r) => String(r.trades), 0]];
@@ -699,7 +706,7 @@ function renderMixMetric(series) {
 
 // side-by-side table rows that can be charted
 const TABLE_METRICS = {
-  "Return a year (after tax)": [(s) => s.ret, v => pct(v, 1)], "₹10 lakh became": [(s, r) => r.finalAfterTax, inr], "Volatility": [(s) => s.vol, v => pct(v, 1)],
+  "Return a year (after tax)": [(s) => s.ret, v => pct(v, 1)], "Money put in": [(s, r) => r.invested, inr], "Final value after tax": [(s, r) => r.finalAfterTax, inr], "Volatility": [(s) => s.vol, v => pct(v, 1)],
   "Return ÷ volatility": [(s) => s.perVol, v => v.toFixed(2)], "Worst fall": [(s) => s.maxDd, v => pct(v, 0)], "Return ÷ worst fall": [(s) => s.perDd, v => v.toFixed(2)],
   "Worst 12 months": [(s) => s.worst12, v => pct(v, 0)], "Longest below a previous peak": [(s) => s.underwater, v => v + " months"], "Losing months": [(s) => s.negMonths, v => pct(v, 0)],
   "Ulcer index": [(s) => s.ulcer, v => v.toFixed(1)], "Tax paid in total": [(s, r) => r.totalTax, inr], "Rebalances": [(s, r) => r.trades, v => String(v)],

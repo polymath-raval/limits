@@ -35,6 +35,8 @@ RULES = {
     "band10": ("±10 points, checked each December", {"band": 0.10}),
     "yearly": ("Back to target every December", {"calendar": "annual"}),
     "never": ("Never rebalance", {}),
+    "band5_new": ("±5 each December, by adding new money (never selling)", {"band": 0.05, "topup": 1e12}),
+    "band5_new10": ("±5 each December, new money up to 10% of the portfolio, then selling", {"band": 0.05, "topup": 0.10}),
 }
 # Market events marked on the charts (month they started or peaked).
 EVENTS = [
@@ -70,10 +72,10 @@ def reference(pm: pd.DataFrame) -> list:
         for rk, (_, kw) in RULES.items():
             for s, e in periods:
                 mix = dict(zip(ASSETS, w))
-                r = run_mix(pm, mix, s, e, initial=LUMP, band=kw.get("band"), calendar=kw.get("calendar"))
+                r = run_mix(pm, mix, s, e, initial=LUMP, band=kw.get("band"), calendar=kw.get("calendar"), topup=kw.get("topup"))
                 out.append({"preset": key, "rule": rk, "start": str(r.dates[0].date()), "end": str(r.dates[-1].date()),
                             "xirr": r.xirr, "final_after_tax": r.final_after_tax, "total_tax": r.total_tax,
-                            "trades": r.trades, "max_dd": r.max_drawdown})
+                            "trades": r.trades, "max_dd": r.max_drawdown, "invested": r.invested})
     for a in ASSETS + [BENCH]:
         r = run_mix(pm, {a: 100}, initial=LUMP)
         out.append({"preset": a, "rule": "never", "start": str(r.dates[0].date()), "end": str(r.dates[-1].date()),
