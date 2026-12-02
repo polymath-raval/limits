@@ -1,5 +1,8 @@
 # portfolio-sim: does band rebalancing across Nifty large/mid/small caps pay off?
 
+**Live reports:** https://polymath-raval.github.io/limits/ (published from this branch by `.github/workflows/pages.yml`)
+
+
 **Results: [FINDINGS.md](FINDINGS.md).** Interactive reports: [`reports/index.html`](reports/index.html) (download the
 folder and open it in a browser). Regenerate everything with `./make_reports.sh`.
 
