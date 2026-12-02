@@ -32,6 +32,13 @@ td.name { white-space: normal; min-width: 220px; }
   <section class="card"><h2>Verdict</h2><ul class="takeaways" id="verdict"></ul></section>
 
   <section class="card">
+    <h2>The four goals</h2>
+    <p class="note">The same pass/fail tests as the main reports (Mix Lab): (1) better return ÷ volatility and return ÷ worst fall than every part; (2) better than the equal-weight mix left untouched, and better return per risk than each part in at least 60% of rolling 5- and 7-year windows; (3) smaller worst fall, milder worst 12 months and quicker recovery than every equity part, and no more than 60% of Nifty 100's falling months; (4) return within 1.5 points a year of Midcap 150, at least Nifty 100's and Nifty 500's, and dips (Ulcer index) at most 55% of Nifty 100's. <b>Promotion rule:</b> an experiment moves to main if it meets more goals than the lead mix (equal weight, always invested), or as many with better return per risk while giving up no more than 1.5 points a year.</p>
+    <div class="table-wrap"><table id="goals"></table></div>
+    <p id="promo" style="margin:10px 0 0"></p>
+  </section>
+
+  <section class="card">
     <h2>All strategies</h2>
     <p class="note">₹10 lakh lump sum, after all tax. Click a heading to sort; green = best in the column. Grey rows are references.</p>
     <div class="table-wrap"><table id="summary"></table></div>
@@ -150,6 +157,15 @@ function rolling() {
     h += `<tr class="${s.key === "base" ? "hl" : s.ref ? "ref" : ""}"><td class="name"><span class="sw" style="background:${COL(s, i)}"></span>${esc(s.name)}</td><td>${pct(med(v))}</td><td>${pct(Math.min(...v))}</td><td>${monthName(d.starts[wi])}</td><td>${pct(Math.max(...v))}</td><td>${pct(v.filter(x => x < 0).length / v.length, 0)}</td><td class="${s.key === "base" ? "" : ahead >= .5 ? "win" : "lose"}">${s.key === "base" ? "—" : pct(ahead, 0)}</td></tr>`; });
   $("rollTable").innerHTML = h + "</tbody>";
 }
+function goals() {
+  const G = DATA.goals, base = S[0].key, ok = b => b ? '<td class="win">✓</td>' : '<td class="lose">✗</td>';
+  let h = `<thead><tr><th>Strategy</th><th>1 · Return per risk</th><th>2 · Beats parts</th><th>3 · Cushion</th><th>4 · Little given up</th><th>Goals met</th><th>Return a year</th><th>Return ÷ volatility</th><th>Worst fall</th><th>Promote?</th></tr></thead><tbody>`;
+  S.forEach((s, i) => { const g = G[s.key]; if (!g) return;
+    h += `<tr class="${s.key === base ? "hl" : ""}"><td class="name"><span class="sw" style="background:${COL(s, i)}"></span>${esc(s.name)}</td>${g.passes.map(ok).join("")}<td><b>${g.n_pass}/4</b> ${g.verdict === "Approved" ? "" : `<span class="note">${g.verdict.toLowerCase()}</span>`}</td><td>${pct(g.mix.ret, 2)}</td><td>${g.mix.per_vol.toFixed(2)}</td><td>${pct(g.mix.max_dd, 0)}</td><td class="${s.key === base ? "" : g.promote ? "win" : "lose"}">${s.key === base ? "lead mix" : g.promote ? "Yes" : "No"}</td></tr>`; });
+  $("goals").innerHTML = h + "</tbody>";
+  const cands = S.filter(s => G[s.key] && s.key !== base), yes = cands.filter(s => G[s.key].promote);
+  $("promo").innerHTML = yes.length ? `<b>Meets the promotion rule:</b> ${yes.map(s => esc(s.name)).join("; ")}.` : `<b>None of these meets the promotion rule</b>: the lead mix met ${G[base].n_pass}/4 goals; the best experiment met ${Math.max(...cands.map(s => G[s.key].n_pass))}/4.`;
+}
 function crashes() {
   let h = `<thead><tr><th>Window</th>${S.map((s, i) => `<th><span class="sw" style="background:${COL(s, i)}"></span>${esc(s.name)}</th>`).join("")}</tr></thead><tbody>`;
   for (const c of DATA.crashes) { const best = Math.max(...S.map(s => c.ret[s.key]));
@@ -175,7 +191,7 @@ function init() {
   $("sub").textContent = `${DATA.question} ${monthName(DATA.start.slice(0, 7))} – ${monthName(DATA.end.slice(0, 7))}, ₹10 lakh lump sum, real Indian tax.`;
   $("verdict").innerHTML = DATA.verdict.map(x => `<li>${x}</li>`).join("");
   $("method").innerHTML = DATA.method.map(x => `<li>${esc(x)}</li>`).join("");
-  summary(); crashes(); tools();
+  goals(); summary(); crashes(); tools();
   if (window.Chart) { legend(); charts1(); rolling(); }
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (window.Chart) { charts1(); rolling(); legend(); } });
 }

@@ -33,6 +33,8 @@ def load() -> list[dict]:
 
 def card(r: dict, prefix: str = "", findings: bool = False, extra_style: str = "") -> str:
     f = "".join(f"<p class=\"finding\">{x}</p>" for x in r["findings"]) if findings else ""
+    if r.get("goal"):
+        f = f"<p class=\"goalline\"><b>Goal:</b> {r['goal']}</p>" + f
     style = ' style="border-color: var(--accent)"' if r["id"].startswith("mixlab") else extra_style
     return (f'    <div class="card"{style}>\n      <h3>{r["title"]}</h3>\n      <p>{r["desc"]}</p>\n{("      " + f + chr(10)) if f else ""}'
             f'      <a class="open" href="{prefix}{r["path"]}">Open report →</a>\n    </div>\n')
@@ -74,6 +76,7 @@ def build_experiments(reports: list[dict]) -> None:
 <style>{css}
 .cards {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 0 0 20px; }}
 .card h3 {{ font-size: 15px; margin: 0 0 6px; }} .card p {{ color: var(--text-secondary); font-size: 13px; margin: 0 0 8px; }}
+.card p.goalline {{ color: var(--text-primary); font-size: 12.5px; border-left: 3px solid var(--accent); padding-left: 8px; }}
 .card p.finding {{ color: var(--text-primary); font-size: 12.5px; border-left: 3px solid var(--border); padding-left: 8px; }}
 .card a.open {{ font-weight: 600; text-decoration: none; font-size: 13px; }}
 h2 {{ margin: 18px 0 4px; }}
@@ -83,7 +86,7 @@ h2 {{ margin: 18px 0 4px; }}
 <main>
   <p class="back"><a href="../index.html">← Main reports</a></p>
   <h1>Experiments</h1>
-  <p class="sub">Ideas being tested, and finished studies kept for reference, apart from the main reports. Anything here can be moved to the main hub (and back) by changing its tier in <code>catalog.json</code>. Write-up: <a href="../../EXPERIMENTS.md">EXPERIMENTS.md</a>.</p>
+  <p class="sub">Everything here is judged against the same goal as the main reports: better return per unit of risk than the parts, a real cushion in falls, and little return given up for a smoother curve. Ideas being tested, and finished studies kept for reference, apart from the main reports. Anything here can be moved to the main hub (and back) by changing its tier in <code>catalog.json</code>. Write-up: <a href="../../EXPERIMENTS.md">EXPERIMENTS.md</a>.</p>
   <h2>Under test</h2>
   <p class="note">Open questions: we haven't decided whether these belong in the main approach.</p>
   <div class="cards">

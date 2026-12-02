@@ -1,7 +1,7 @@
-# Findings: does rebalancing a large/mid/small-cap portfolio pay in India?
+# Findings: a rebalanced mix for an Indian investor: better return per risk, smaller falls?
 
-All figures: ₹1,00,000 lump sum, **1 Apr 2005 → 27 Nov 2026** (21.6 years), Total Return Indices (dividends
-reinvested), flat **12.5% tax** on gains realized when rebalancing. "After tax if sold" also taxes remaining gains on
+Sections 1–2 (the original studies): ₹1,00,000 lump sum, **1 Apr 2005 → 27 Nov 2026** (21.6 years), Total Return Indices
+(dividends reinvested), flat **12.5% tax** on gains realized when rebalancing. "After tax if sold" also taxes remaining gains on
 the last day, which is the fair comparison with buy & hold (it postpones tax rather than avoiding it).
 Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or 7 years (224, 200 and 176 windows).
 
@@ -20,28 +20,54 @@ returns, a heatmap of mixes, the rebalance log, and the Indian ETFs/index funds 
 
 ---
 
-## Decision: the chosen mix (B)
+## The goal
 
-**Nifty LargeMidcap 250 45% · Gold 25% · S&P 500 30%**, rebalanced back to target each December only if any holding
-is more than 5 points off; SIPs invested at 45 / 25 / 30.
+For an Indian investor (returns in rupees, after Indian tax), a rebalanced mix of Nifty 100, Midcap 150, gold and the
+S&P 500 should:
 
-- **What to buy:** a Nifty LargeMidcap 250 index fund (Direct, Growth: Zerodha CASE, Edelweiss, ICICI Prudential,
-  HDFC or Mirae Asset), a low-cost gold ETF (e.g. Zerodha GOLDCASE, Mirae Asset), and S&P 500 exposure (Motilal Oswal
-  S&P 500 fund when it accepts money, or the Irish iShares CSPX via LRS). See `data/instruments.json`.
-- **What it did, Apr 2005 – Nov 2026** (real Indian tax, index-fund costs, sold at the end): 16.1% a year on a lump
-  sum, 14.8% XIRR on a ₹25,000 monthly SIP; worst fall about −37% in 2008 (Nifty 500: −64%).
-- **Why:** almost the return of the growth mix A (Nifty 100 25 / Midcap 150 35 / Gold 20 / S&P 20: 16.4%) with a
-  worst fall about 8 points smaller; weights close to what risk-based methods chose out of sample (EXPERIMENTS.md, Choosing the weights);
-  one India fund does the large/mid balancing with no tax to you.
-- **Against it:** A did better in most 5-year windows; 30% in the S&P 500 can be hard to buy from India; part of gold's
-  and the S&P 500's rupee returns came from the rupee weakening (with a flat rupee B would have made 13.9% a year,
-  still with a −33% worst fall; section 3, stress scenarios).
+1. **maximise return per unit of risk**, better than any of its parts;
+2. **be better than its parts** (and than the same mix left untouched);
+3. **cushion falls** better than holding any one of the equity parts;
+4. **not give up much return** for a smoother curve with significantly smaller dips.
+
+Each is a pass/fail test (`portfolio_sim/goals.py`, the same rules as Mix Lab): (1) return ÷ volatility and return ÷
+worst fall beat every part; (2) beats the mix left untouched and has better return per risk than each part in ≥60% of
+rolling 5- and 7-year windows; (3) smaller worst fall, milder worst 12 months and quicker recovery than every equity
+part, and ≤60% of Nifty 100's falling months; (4) within 1.5 points a year of Midcap 150, at least Nifty 100 and Nifty
+500, and an Ulcer index ≤55% of Nifty 100's. Every main report and experiment is judged against these four; an
+experiment is promoted to main if it meets more goals than the lead mix, or as many with better return per risk while
+giving up no more than 1.5 points a year.
+
+## Where we stand: the lead mix
+
+**Equal weight: Nifty 100 / Midcap 150 / Gold / S&P 500 at 25% each**, back to target each December only if any is
+more than 5 points off. ₹10 lakh, Apr 2005 – Nov 2026, after all tax and fund costs: **all four goals met**.
+
+| Goal | Equal weight | Best or typical part |
+|---|---|---|
+| 1 · Return ÷ volatility / ÷ worst fall | **1.19 / 0.49** | best part 0.98 (S&P 500) / 0.44 (gold) |
+| 2 · Better return per risk than each part, rolling 5-yr | **68–100% of windows**; beat the untouched mix 15.8% vs 14.3% | — |
+| 3 · Worst fall / worst 12 months / months below a peak | **−32% / −28% / 20** | Nifty 100 −57% / −54% / 33; Midcap 150 −70% |
+| 4 · Return a year / Ulcer index | **15.8% / 6.1** | Midcap 150 16.1%, Nifty 100 13.6% / 12.9 |
+
+- **Where it falls short:** it wins on risk, not raw return, against the S&P 500 and Midcap 150 (behind them on return in
+  61% and 48% of rolling 5-year windows); part of its edge is the falling rupee (13.9% a year with a flat rupee, level
+  with Nifty 100); and judged on 2005–2012, 2013–2019 and 2020–2026 separately it met 2, 2 and 1 goals, because in each
+  era one part had an exceptional run.
+- **Also meets all four:** B (Nifty 100 25 / Midcap 150 20 / Gold 25 / S&P 500 30, or Nifty LargeMidcap 250 45 / Gold
+  25 / S&P 500 30 as three funds): 15.7% a year, return ÷ volatility 1.25, worst fall −30%, but more dependent on the
+  rupee. The growth mix A (25/35/20/20) meets none.
+- **To buy:** a Nifty 100 and a Midcap 150 index fund, a low-cost gold ETF, and S&P 500 exposure (Motilal Oswal S&P 500
+  fund when it accepts money, or the Irish iShares CSPX via LRS); see `data/instruments.json`.
+- **Experiments so far** (EXPERIMENTS.md): the trend filter and volatility targeting meet 2/4 (big cushion, too much
+  return given up after tax); a 10% arbitrage, liquid or bond sleeve and 10–20% extra gold meet 4/4 with slightly better
+  return per risk, so they qualify for promotion.
 
 Main sections 1–2 test the original mixes on the original engine (daily prices, flat 12.5% tax, no fund costs,
-₹1 lakh), as does the interactive 5-asset report. Section 3, the hub's headline table and the experiments
+₹1 lakh), as does the interactive 5-asset report. The goal scores, section 3, the hub's headline table and the experiments
 use the realistic engine (month-end prices, current Indian tax rules, index-fund costs, ₹10 lakh), so figures differ
 slightly (e.g. B: 15.8% and a −37% daily worst fall on the original engine; 16.1% and −31% month-end on the realistic
-one). In code every named mix is defined once, in `portfolio_sim/study.py`: `b` chosen, `a` growth, `c` steady.
+one). In code every named mix is defined once, in `portfolio_sim/study.py` (`b`, `a` growth, `c` steady); the lead equal-weight mix is the Mix Lab default.
 
 Studies that are finished or still under test (India only, bonds, active funds, allocation scenarios, factors, SIPs, real tax,
 goal and return odds, choosing the weights, one India fund or two, microcaps, trend filter, volatility targeting,
@@ -223,8 +249,8 @@ gold; full period, ±5 each December, return a year after all tax):
 2. **Diversify first:** add assets that move differently (gold, international equity). Only then does
    rebalancing add meaningful return and sharply cut crashes. Over 3–5 years this is the difference between
    occasionally losing money (India-only) and almost never losing it (5-asset, rebalanced).
-3. **Chosen mix: B, Nifty LargeMidcap 250 45 / Gold 25 / S&P 500 30, ±5 checked each December** (see Decision at the
-   top). Mix Lab opens on equal weight (25 each), which over 2005–2026 matched B's return with fewer weaknesses.
+3. **Lead mix: equal weight, 25% each of Nifty 100, Midcap 150, gold and the S&P 500, ±5 checked each December** (see
+   Where we stand); it meets all four goals over 2005–2026. B meets them too, with one India fund but more rupee risk.
 4. **A rebalanced mix of the four parts beats each part on return per risk and cushions falls** (Mix Lab, section 3),
    but it wins on risk rather than return against the S&P 500 and Midcap 150, and part of its return came from the
    falling rupee (section 3, stress scenarios).

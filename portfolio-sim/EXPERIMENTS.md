@@ -1,36 +1,40 @@
 # Experiments and archive
 
-Studies kept apart from the main findings ([FINDINGS.md](FINDINGS.md)). Every report is listed once in
+Studies kept apart from the main findings ([FINDINGS.md](FINDINGS.md)), all judged against the same four goals. Every report is listed once in
 `catalog.json` with a tier: **main** (the hub), **test** (under test) or **archive** (finished or parked, kept for
 reference). Moving a report means changing its tier and running `python tools/build_indexes.py`; the reports
 themselves and their web addresses stay put. Page: [`reports/experiments/index.html`](reports/experiments/index.html).
 
 ## Under test
 
-Three ideas that target falls directly, each starting from the equal-weight mix (Nifty 100 / Midcap 150 / Gold /
-S&P 500), ₹10 lakh, July 2006 – November 2026 (the arbitrage-fund history starts in July 2006), real Indian tax;
-liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage Fund (regular plans).
+Three ideas that target falls directly, each judged on the same four goals as the main reports (see FINDINGS.md, The
+goal) against the lead mix (equal weight, always invested). ₹10 lakh, July 2006 – November 2026 (the arbitrage-fund
+history starts in July 2006), real Indian tax; return = XIRR on every rupee, so the tax paid along the way counts.
+Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage Fund (regular plans).
 
-| Strategy | Return a year | Worst fall | Return ÷ volatility | Ahead of base in 5-yr windows |
-|---|---|---|---|---|
-| Base: equal weight, always invested | 15.3% | −32% | 1.18 | — |
-| Trend filter, all four → liquid fund | 12.3% | −15% | 1.32 | 9% |
-| Trend filter, equity only (gold always held) | 13.2% | −13% | 1.35 | 14% |
-| Volatility target 10% → arbitrage fund | 12.8% | −17% | 1.33 | 11% |
-| 20% arbitrage-fund sleeve | 13.8% | −24% | 1.34 | 1% |
-| 20% liquid-fund sleeve | 13.7% | −24% | 1.33 | 1% |
-| 20% extra gold | 15.0% | −24% | 1.27 | 27% |
+| Strategy | Goals met | Return a year | Return ÷ volatility | Worst fall | Promote? |
+|---|---|---|---|---|---|
+| **Lead: equal weight, always invested** | **4/4** | **15.0%** | 1.15 | −32% | lead mix |
+| Trend filter, all four → liquid fund | 2/4 (fails 2, 4) | 10.8% | 1.16 | −15% | No |
+| Trend filter, equity only (gold always held) | 2/4 (fails 2, 4) | 11.7% | 1.20 | −13% | No |
+| Volatility target 10% → arbitrage fund | 2/4 (fails 2, 4) | 12.1% | 1.25 | −17% | No |
+| Volatility target 8% → arbitrage fund | 2/4 (fails 2, 4) | 11.0% | 1.31 | −15% | No |
+| 10% arbitrage-fund sleeve | 4/4 | 14.3% | 1.22 | −28% | Qualifies |
+| 10% liquid-fund sleeve | 4/4 | 14.3% | 1.22 | −28% | Qualifies |
+| 10% 10-year G-Sec sleeve | 4/4 | 14.2% | 1.21 | −28% | Qualifies |
+| 10% extra gold | 4/4 | 14.8% | 1.21 | −28% | Qualifies |
+| 20% arbitrage / liquid / G-Sec sleeve | 3/4 (fails 4) | 13.4–13.5% | 1.28–1.31 | −24% | No |
+| 20% extra gold | 4/4 | 14.6% | 1.24 | −24% | Qualifies |
 
-- **Trend filter** (`reports/experiments/trend/`): parking a part while it is below its 10-month average more than
-  halved the worst fall and cut the 2008 loss to −3% (vs −26%), but cost about 3 points a year after tax: 115 trades,
-  53 whipsaws, ₹13.5 L of short-term gains. It helped less in the fast COVID crash (−10% vs −16%).
+- **Trend filter** (`reports/experiments/trend/`): halved the worst fall and cut the 2008 loss to −3% (vs −26%), but
+  after all tax it returned 10.8% a year vs 15.0%: 115 trades, 53 whipsaws, ₹13.5 L of short-term gains. It fails goal
+  2 (it doesn't beat the mix left untouched) and goal 4 (gives up too much return).
 - **Volatility targeting** (`reports/experiments/voltarget/`): a 10% target gave 9.7% volatility (vs 13.0%) and a −17%
-  worst fall for about 2.5 points a year; 8% is smoother, 12% cheaper.
-- **Safe sleeve** (`reports/experiments/sleeve/`): arbitrage beat liquid by only ~0.1 point a year after tax; a 20%
-  cash-like sleeve cost ~1.5 points a year for a −24% worst fall; 20% more gold did it for ~0.3 points (helped by
-  gold's run).
-- **Read:** all three do what they claim (smaller falls, higher return per risk) but give up 1.5–3 points a year and
-  beat always-invested in only about 1 in 10 five-year windows. They suit someone who would sell in a −30% fall.
+  worst fall for about 3 points a year after tax; same two goals failed.
+- **Safe sleeve** (`reports/experiments/sleeve/`): arbitrage and liquid funds ended up about the same after tax; a 10%
+  sleeve of either costs ~0.7 points a year and meets all four goals with better return per risk (1.22 vs 1.15); 10–20%
+  more gold does it for 0.2–0.4 points (helped by gold's 2006–2026 run). These meet the promotion rule; whether to
+  promote is your call (any cash-like slice lowers volatility mechanically, and extra gold leans on gold's past).
 
 Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`).
 

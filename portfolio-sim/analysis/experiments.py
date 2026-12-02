@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from portfolio_sim.goals import score as goal_score
 from portfolio_sim.study import (LUMP, NAMES, cagr, monthly_prices, records, render, risk, run_mix, windows)
 
 BASE = {"L": 25, "M": 25, "G": 25, "U": 25}               # equal weight: Mix Lab's default
@@ -90,7 +91,9 @@ def _underwater(nav: pd.Series) -> int:
 def metrics(st: Strategy, pm: pd.DataFrame) -> tuple[dict, object]:
     r = st.run(pm)
     g = r.gains
-    row = {"key": st.key, "name": st.name, "ref": st.ref, "cagr": cagr(r), **risk(r), "ulcer": _ulcer(r.nav),
+    # return = XIRR on every cash flow, so the tax paid each March along the way counts (it matters for strategies
+    # that trade often)
+    row = {"key": st.key, "name": st.name, "ref": st.ref, "cagr": r.xirr, **risk(r), "ulcer": _ulcer(r.nav),
            "underwater": _underwater(r.nav), "trades": r.trades, "tax": r.total_tax, "final": r.final_after_tax,
            "st_gains": g.get("eq_st", 0) + g.get("slab_st", 0), "exposure": float(st.exposure(pm).mean())}
     row["per_vol"] = row["cagr"] / row["vol"]
@@ -102,7 +105,7 @@ def _roll_job(args):
     st, pm, y = args
     out = []
     for s, e in windows(pm.index, y):
-        out.append(cagr(st.run(pm, s, e)))
+        out.append(st.run(pm, s, e).xirr)
     return st.key, y, out
 
 
@@ -147,6 +150,22 @@ def build(name: str, title: str, question: str, strats: list[Strategy], verdict_
             T.loc[i, f"r{y}_median"] = float(np.median(v)); T.loc[i, f"r{y}_worst"] = float(v.min())
             T.loc[i, f"r{y}_ahead"] = float((v > b + 1e-9).mean()); T.loc[i, f"r{y}_lost"] = float((v < 0).mean())
     C = crashes(results, pm)
+    # the four goals, for every strategy that is not a reference (the base mix included); "left untouched" = the
+    # equal-weight base mix never rebalanced
+    untouched = lambda a, b: run_mix(pm, weights(BASE), a, b, band=None)
+    cache, goals = {}, {}
+    for st in strats:
+        if st.ref and st.key != strats[0].key:
+            continue
+        g = goal_score(pm, lambda a, b, st=st: st.run(pm, a, b), untouched, part_cache=cache)
+        goals[st.key] = {k: g[k] for k in ("passes", "n_pass", "verdict", "capture", "years", "bh_ok", "start", "end")}
+        goals[st.key]["mix"] = g["mix"]; goals[st.key]["parts"] = g["parts"]
+        goals[st.key]["windows"] = {str(y): v for y, v in g["windows"].items()}
+        print(f"goals {st.key:8s} {g['passes']} {g['verdict']}")
+    base_goal = goals[strats[0].key]
+    for k, g in goals.items():
+        g["promote"] = k != strats[0].key and (g["n_pass"] > base_goal["n_pass"] or (
+            g["n_pass"] == base_goal["n_pass"] and g["mix"]["per_vol"] > base_goal["mix"]["per_vol"] and g["mix"]["ret"] >= base_goal["mix"]["ret"] - 0.015))
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (Path("reports/analysis")).mkdir(parents=True, exist_ok=True)
     T.to_csv(f"reports/analysis/experiment_{name}.csv", index=False)
@@ -164,15 +183,16 @@ def build(name: str, title: str, question: str, strats: list[Strategy], verdict_
         "exposure": {s.key: [round(float(x), 3) for x in s.exposure(pm)] for s in strats},
         "exposure_label": exposure_label, "rolling": roll, "horizons": list(HORIZONS), "crashes": C,
         "verdict": verdict_fn(T.set_index("key"), C, roll), "method": method + COMMON_METHOD, "names": NAMES,
+        "goals": goals,
         **(extra or {}),
     }
     render(TEMPLATE, payload, OUT_DIR / name / "report.html")
-    return T
+    return T, goals
 
 
 COMMON_METHOD = [
     "₹10 lakh lump sum, Jul 2006 – Nov 2026 (the arbitrage-fund history starts in July 2006). Month-end prices: total-return indices less typical index-fund costs (Nifty 100 and Midcap 150 0.2%, gold 0.4%, S&P 500 0.5% a year); liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage Fund (regular plans, after their costs); the 10-year G-Sec is the NIFTY 10 yr benchmark total-return index (rebuilt from yields before 2011).",
-    "Real Indian tax with FIFO lots: equity and arbitrage funds 20% within a year, 12.5% after with the ₹1.25 lakh yearly exemption; gold and the S&P 500 at the 30% slab within one and two years, 12.5% after; liquid funds and bonds at the 30% slab at any holding period (rules for purchases since April 2023). Tax is paid from your pocket each March; everything is sold and taxed at the end. Return = after-tax CAGR.",
+    "Real Indian tax with FIFO lots: equity and arbitrage funds 20% within a year, 12.5% after with the ₹1.25 lakh yearly exemption; gold and the S&P 500 at the 30% slab within one and two years, 12.5% after; liquid funds and bonds at the 30% slab at any holding period (rules for purchases since April 2023). Tax is paid from your pocket each March; everything is sold and taxed at the end. Return = XIRR on every rupee: the investment, each year's tax bill and the final after-tax value, so frequent trading's tax drag is counted in full.",
     "Worst fall, volatility and the Ulcer index (depth × length of dips) use month-end values. Rolling windows start every month-end with a fresh ₹10 lakh.",
     "One history; signals and targets use only data available at each month-end, but the rules themselves are well known from other markets and were not tuned to this data.",
 ]
