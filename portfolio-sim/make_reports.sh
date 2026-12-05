@@ -18,6 +18,7 @@ if [[ "${1:-}" == "--fetch" ]]; then
     "NIFTY ALPHA 50" "NIFTY ALPHA LOW-VOLATILITY 30" "NIFTY QUALITY LOW-VOLATILITY 30" \
     "NIFTY500 MULTIFACTOR MQVLV 50" "NIFTY100 EQUAL WEIGHT" "NIFTY500 MOMENTUM 50" "NIFTY500 VALUE 50"
   python3 -m portfolio_sim.fetch --world     # MSCI World net total return in INR (after --global: needs usdinr.csv)
+  python3 -m portfolio_sim.fetch --long      # history from 1995 (Nifty 500 TRI, call rate, USD/INR, S&P 500, gold)
   python3 -m portfolio_sim.mf --out data/mf      # ~434 mutual fund NAV histories from mfapi.in (slow)
 fi
 

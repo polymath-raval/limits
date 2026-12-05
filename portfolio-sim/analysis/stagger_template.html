@@ -35,6 +35,18 @@ tr.sel td { font-weight: 600; }
   </section>
 
   <section class="card">
+    <h2>By era</h2>
+    <p class="note" id="eraNote"></p>
+    <div class="table-wrap"><table id="eraTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Simulated histories</h2>
+    <p class="note" id="bootNote"></p>
+    <div class="table-wrap"><table id="bootTable"></table></div>
+  </section>
+
+  <section class="card">
     <h2>By start month</h2>
     <p class="note">How much more (above zero) or less (below) each spreading plan ended with than investing everything at once, for money started in that month. The shaded line is how far Nifty 500 was below its high at the start (right axis).</p>
     <div class="legend" id="chartLegend"></div>
@@ -67,7 +79,7 @@ const lakh = x => "₹" + (x / 1e5).toFixed(1) + " L";
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const mon = d => MON[+d.slice(5, 7) - 1] + " " + d.slice(0, 4);
 const COLORS = { s12: "--c2", s24: "--c3", s36: "--c1", h36: "--c4" };
-let P = "lead", H = 7, chart = null;
+let P = "recent|lead", H = 7, chart = null;
 
 function tabs(id, items, cur, set) {
   $(id).innerHTML = items.map(([k, n]) => `<button type="button" aria-pressed="${String(k) === String(cur)}" data-k="${k}">${n}</button>`).join("");
@@ -75,7 +87,7 @@ function tabs(id, items, cur, set) {
 }
 
 function draw() {
-  tabs("pTabs", Object.entries(DATA.portfolios), P, k => P = k);
+  tabs("pTabs", DATA.views, P, k => P = k);
   tabs("hTabs", DATA.horizons.map(h => [h, `Sold after ${h} years`]), H, k => H = +k);
   const S = DATA.summary[`${P}|${H}`], pl = S.plans, L = pl.lump, X = pl.s36;
   $("tiles").innerHTML = [
@@ -86,7 +98,7 @@ function draw() {
     ["Deepest loss on money put in", `${pct(X.worst_min)} vs ${pct(L.worst_min)}`, "spread vs at once"],
   ].map(([k, v, d]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
 
-  $("planNote").textContent = `${DATA.portfolios[P]}; ₹${DATA.total / 1e5} lakh each time; sold ${H} years after each start month (${S.n} start months, ${mon(S.series.starts[0])} to ${mon(S.series.starts[S.series.starts.length - 1])}). Amounts are what you have after selling and all tax.`;
+  $("planNote").textContent = `${DATA.names[P]}; ₹${DATA.total / 1e5} lakh each time; sold ${H} years after each start month (${S.n} start months, ${mon(S.series.starts[0])} to ${mon(S.series.starts[S.series.starts.length - 1])}). Amounts are what you have after selling and all tax.`;
   let h = `<thead><tr><th>Plan</th><th>Beat at once</th><th>Median difference</th><th>Best</th><th>Worst</th><th>Median ending</th><th>10th percentile ending</th><th>Lowest ending</th><th>Liquid-fund interest (median)</th><th>Deepest loss on money put in</th></tr></thead><tbody>`;
   for (const [k, n] of DATA.plans) {
     const p = pl[k], lump = k === "lump";
@@ -114,6 +126,13 @@ function draw() {
         y2: { position: "right", max: 0, grid: { display: false }, ticks: { color: txt, callback: v => pct(v) } } } } });
   }
 
+  const ek = ["s12", "s24", "s36"];
+  let e = `<thead><tr><th>Start period</th><th>Start months</th>${ek.map(k => `<th>${name[k]}</th>`).join("")}</tr></thead><tbody>`;
+  for (const r of S.eras) e += `<tr><td>${r.name}</td><td>${r.n}</td>${ek.map(k => { const p = r.plans[k]; return `<td class="${p.med < 0 ? "neg" : "pos"}">${pct(p.win)} ahead, median ${sgn(p.med)}</td>`; }).join("")}</tr>`;
+  e += `<tr class="sel"><td>Only non-overlapping windows</td><td>~${S.nonover.s36.windows} per set</td>${ek.map(k => `<td>${pct(S.nonover[k].win)} ahead</td>`).join("")}</tr>`;
+  $("eraTable").innerHTML = e + "</tbody>";
+  $("eraNote").textContent = `${DATA.names[P]}, sold after ${H} years: how often each spreading plan beat investing at once, by the period in which the money started. The last row uses only start months ${H * 12} months apart, so no two windows share a month (averaged over every possible first month).`;
+
   let b = `<thead><tr><th>Start month</th><th>Months</th>${keys.map(k => `<th>${name[k]}</th>`).join("")}</tr></thead><tbody>`;
   for (const r of S.buckets) b += `<tr><td>${r.name}</td><td>${r.n}</td>${keys.map(k => { const p = r.plans[k]; return `<td class="${p.med == null ? "" : p.med < 0 ? "neg" : "pos"}">${p.win == null ? "—" : `${pct(p.win)} ahead, median ${sgn(p.med)}`}</td>`; }).join("")}</tr>`;
   $("bucketTable").innerHTML = b + "</tbody>";
@@ -122,8 +141,20 @@ function draw() {
     ["s12", "s36"].map(k => `<tr><td>${name[k]}</td>${S.byYear[k].map(x => `<td style="background:color-mix(in srgb, ${css("--good")} ${Math.round(x * 60)}%, transparent)">${pct(x)}</td>`).join("")}</tr>`).join("") + "</tbody>";
 }
 
+function drawBoot() {
+  const pk = Object.keys(DATA.bootPortfolios);
+  let h = `<thead><tr><th>Histories drawn from</th><th>Portfolio</th><th>36 months beat at once</th><th>Median difference</th><th>12 months beat at once</th><th>Ended below money put in: at once / 36 months</th><th>Worst 10% ended at or below: at once / 36 months</th></tr></thead><tbody>`;
+  for (const [sk, sn] of Object.entries(DATA.bootScenarios)) pk.forEach((p, i) => {
+    const B = DATA.boot[`${sk}|${p}`];
+    h += `<tr><td>${i ? "" : sn}</td><td>${DATA.bootPortfolios[p]}</td><td>${pct(B.s36.win)}</td><td class="${B.s36.med < 0 ? "neg" : "pos"}">${sgn(B.s36.med)}</td><td>${pct(B.s12.win)}</td><td>${pct(B.lump.loss, 1)} / ${pct(B.s36.loss, 1)}</td><td>${lakh(B.lump.end_p10)} / ${lakh(B.s36.end_p10)}</td></tr>`;
+  });
+  $("bootTable").innerHTML = h + "</tbody>";
+  $("bootNote").textContent = `${DATA.paths.toLocaleString("en-IN")} made-up ${DATA.bootYears}-year histories per row, each stitched from random ${DATA.block}-month stretches of real monthly returns (all assets on the same months, so they move together as they did). This puts crashes at random points of the spreading period instead of where history happened to put them. ₹${DATA.total / 1e5} lakh each time, after all tax.`;
+}
+
 function init() {
-  $("subtitle").textContent = `₹${DATA.total / 1e5} lakh invested at once, or spread evenly over 12, 24 or 36 months (waiting money in a liquid fund), started in every month of ${DATA.period}. After all Indian tax.`;
+  $("subtitle").textContent = `₹${DATA.total / 1e5} lakh invested at once, or spread evenly over 12, 24 or 36 months (waiting money in a liquid fund), started in every month since 1995 (long history) or 2006 (real lead mix), plus ${DATA.paths.toLocaleString("en-IN")} simulated histories per scenario. After all Indian tax.`;
+  drawBoot();
   $("takeaways").innerHTML = DATA.verdict.map(v => `<li>${v}</li>`).join("");
   $("method").innerHTML = DATA.method.map(v => `<li>${v}</li>`).join("");
   draw();

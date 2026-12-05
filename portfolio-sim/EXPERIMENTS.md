@@ -72,15 +72,20 @@ Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage F
 
 - **Lump sum vs spreading over 3 years** (`reports/experiments/stagger/`): ₹36 lakh at once, or evenly over 12, 24 or
   36 months, or half now and half over 36 months, with the waiting money in a liquid fund (STP, interest taxed at the
-  30% slab), for every start month from July 2006, sold 5, 7 or 10 years later. Lead mix, 7 years: the 36-month spread
-  beat a lump sum in 5% of 161 start months and ended a median 10% poorer (₹77.4 L vs ₹85.8 L); 12 months won 21%.
-  Nifty 500 alone: 34% (median −6%); Midcap 150 alone: 33% (−10%). Spreading wins only when a big fall lands inside the
-  spreading years (starts in 2006–08, 2010–11, 2018 for Nifty 500; no year for the lead mix). After a 30%+ yearly rally
-  in Nifty 500, spreading Nifty 500 over 36 months won 69% (median +2.4%), but those starts overlap heavily; for the
-  lead mix only 13%, as gold, the S&P 500 and rebalancing already buy the dip. What spreading buys is a smaller deepest
-  loss on money put in (lead mix −25% vs −32%; Nifty 500 −41% vs −61%). Engine: `sip_months` in `FlowConfig`.
+  30% slab), sold 5, 7 or 10 years after the start. Three sets of observations so no single era decides it:
+  every start month since July 2006 with the real lead mix, Nifty 500 and Midcap 150; every start month since January
+  1995 (`python -m portfolio_sim.fetch --long`: Nifty 500 TRI from 1995, gold and S&P 500 TR in rupees, call-money rate
+  + 0.45% as the liquid fund) for Nifty 500 and a lead-like mix (Nifty 500 50 / gold 25 / S&P 500 25), split by 5-year
+  start period and with non-overlapping windows; and 1,000 simulated 7-year histories per scenario from random 24-month
+  blocks (all years, only 1995–2005, only 2006–2026, equity and gold 3% a year lower). Sold after 7 years, the 36-month
+  spread beat a lump sum: since 1995 33% (Nifty 500, median −8%) and 15% (mix, −10%); since 2006 5% for the real lead
+  mix; by start period 19–48% (Nifty 500) and 0–40% (mix), best in 1995–99; non-overlapping windows 34% / 16%;
+  simulated 32% / 14%, flat decade only 48% / 38%, 3% lower returns 41% / 28%. Spreading 12 months wins more often
+  (40% / 29% since 1995). What spreading buys is protection in bad cases: in the flat-decade simulations Nifty 500
+  ended below the money put in 12% of the time spread vs 16% at once (worst 10%: ₹34.4 L vs ₹27.3 L); deepest loss
+  on money put in since 2006: −41% vs −61% (Nifty 500), −25% vs −32% (lead mix). Engine: `sip_months` in `FlowConfig`.
 
-Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`, `world.py`, `withdraw.py`, `stagger.py`).
+Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`, `world.py`, `withdraw.py`, `stagger.py`; simulated paths in `experiment_stagger_simulated.csv`).
 
 ## Archive
 

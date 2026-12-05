@@ -96,10 +96,10 @@
    "title": "Lump sum vs spreading over 3 years",
    "tier": "test",
    "path": "experiments/stagger/report.html",
-   "desc": "₹36 lakh invested at once, or spread evenly over 12, 24 or 36 months (waiting money in a liquid fund), started in every month since July 2006 and sold 5, 7 or 10 years later. Lead mix, Nifty 500 alone and Midcap 150 alone, after all tax.",
+   "desc": "₹36 lakh invested at once, or spread over 12, 24 or 36 months (waiting money in a liquid fund). Every start month since 1995 (long history: Nifty 500 and a lead-like mix) and since 2006 (real lead mix), by era and with non-overlapping windows, plus 1,000 simulated histories per scenario (all years, the flat 1995–2005 decade only, 3% lower returns). Sold after 5, 7 or 10 years, after all tax.",
    "goal": "A deployment question, not a mix: promotion doesn't apply. Spreading lowers the deepest paper loss on money put in (goal 3) but usually costs return (goal 4).",
    "findings": [
-    "<b>Spreading over 3 years usually ends with less:</b> sold 7 years after the start, the lead mix spread over 36 months beat investing at once in 5% of 161 start months (median 10% less at the end); Nifty 500 alone 34% (median −6%), Midcap 150 alone 33% (−10%). It wins only when a crash comes during the spreading years (2007–08 starts). After a 30%+ yearly rally in Nifty 500, spreading Nifty 500 alone won 69% of the time (overlapping starts); the lead mix only 13%. What it buys: a smaller deepest loss on money put in (lead mix −25% vs −32%; Nifty 500 −41% vs −61%)."
+    "<b>Spreading over 3 years usually ended with less, in every era:</b> sold after 7 years, from every start month since 1995 the 36-month spread beat investing at once 33% of the time for Nifty 500 (median −8%) and 15% for a lead-like mix (−10%); by 5-year start period 19–48% for Nifty 500, 0–40% for the mix; non-overlapping windows 34% / 16%. In 1,000 simulated histories: 32% / 14%; even drawing only from the flat 1995–2005 decade 48% / 38%. What it buys is protection: in flat-decade worlds Nifty 500 ended below the money put in 12% of the time spread vs 16% at once."
    ]
   },
   {

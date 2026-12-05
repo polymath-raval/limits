@@ -95,7 +95,12 @@ def main(argv=None):
     p.add_argument("--world", action="store_true", help="build MSCI World net total return in INR (Yahoo; needs usdinr.csv)")
     p.add_argument("--cash", action="store_true",
                    help="fetch liquid- and arbitrage-fund NAV histories (mfapi.in) used as cash-like sleeves")
+    p.add_argument("--long", action="store_true",
+                   help="long history from 1995 into data/long/ (Nifty 500 TRI, call-money rate, USD/INR, S&P 500 TR, gold)")
     a = p.parse_args(argv)
+    if a.long:
+        fetch_long(Path(a.out), date.fromisoformat(a.end))
+        return
     if a.world:
         fetch_world(date.fromisoformat(a.start), date.fromisoformat(a.end), Path(a.out))
         return
@@ -227,6 +232,45 @@ def fetch_cash_funds(out: Path) -> None:
         path = out / f"{slug}.csv"
         df.to_csv(path, index=False, date_format="%Y-%m-%d")
         print(f"{name}: {len(df)} days, {df.Date.iloc[0].date()} -> {df.Date.iloc[-1].date()} -> {path}")
+
+
+# ---------------------------------------------------------------------------
+# Long history (from 1995) for studies that need more than one market era
+# ---------------------------------------------------------------------------
+FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={id}"
+GOLD_MONTHLY = "https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv"
+
+
+def _fred(series: str) -> pd.DataFrame:
+    from io import StringIO
+    r = requests.get(FRED.format(id=series), timeout=60)
+    r.raise_for_status()
+    df = pd.read_csv(StringIO(r.text))
+    df.columns = ["Date", "Value"]
+    df["Value"] = pd.to_numeric(df["Value"], errors="coerce")
+    return df.dropna()
+
+
+def fetch_long(out: Path, end: date) -> None:
+    """data/long/: Nifty 500 TRI from Jan 1995 (niftyindices), India call-money rate and USD/INR monthly averages (FRED,
+    from the IMF/OECD), S&P 500 total return in USD from 1988 (Yahoo) and gold in USD, monthly averages (datahub.io,
+    from the World Bank / LBMA)."""
+    from io import StringIO
+    out = out / "long"
+    out.mkdir(parents=True, exist_ok=True)
+    n = fetch_index("NIFTY 500", date(1995, 1, 1), date(2006, 12, 31))
+    n.to_csv(out / "nifty500_tri_1995.csv", index=False, date_format="%Y-%m-%d")
+    for sid, slug in (("IRSTCI01INM156N", "callmoney_in"), ("EXINUS", "usdinr_monthly")):
+        _fred(sid).to_csv(out / f"{slug}.csv", index=False)
+    sp = yahoo_daily("^SP500TR", date(1988, 1, 1), date(2006, 12, 31))
+    sp.rename("Close").rename_axis("Date").reset_index().to_csv(out / "sp500tr_usd_1988.csv", index=False, date_format="%Y-%m-%d")
+    r = requests.get(GOLD_MONTHLY, timeout=60)
+    r.raise_for_status()
+    g = pd.read_csv(StringIO(r.text))
+    g[g.Date >= "1985-01"].to_csv(out / "gold_usd_monthly.csv", index=False)
+    for f in sorted(out.glob("*.csv")):
+        d = pd.read_csv(f)
+        print(f"{f}: {len(d)} rows, {d.iloc[0, 0]} -> {d.iloc[-1, 0]}")
 
 
 if __name__ == "__main__":
