@@ -149,6 +149,11 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 .totalrow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; }
 .totalrow .ok { color: var(--good); font-weight: 600; } .totalrow .off { color: var(--bad); font-weight: 600; }
 .viewnote { color: var(--text-secondary); font-size: 12px; margin: 6px 0 0; }
+.subhead { font-size: 13.5px; margin: 16px 0 8px; border-top: 1px solid var(--grid); padding-top: 12px; }
+.controls label.chk { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--text-primary); padding-bottom: 7px; }
+.controls label.chk input { width: auto; }
+.taxrules { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--text-secondary); }
+.taxrules b { color: var(--text-primary); font-weight: 600; }
 .subcontrols { border-top: 1px solid var(--grid); margin-top: 14px; padding-top: 12px; }
 @media (max-width: 640px) {
   .hrow { grid-template-columns: 12px 1fr 84px 30px; row-gap: 4px; }
@@ -183,12 +188,28 @@ details summary { cursor: pointer; color: var(--text-secondary); }
           <option value="annual">Every year (calendar)</option>
         </select></label>
       <label>Check drift
-        <select id="check"><option value="daily">Daily</option><option value="monthly">Month-end</option><option value="quarterly">Quarter-end</option><option value="yearly">Year-end</option></select></label>
-      <label><span id="taxLabel">Tax on gains %</span><input type="number" id="tax" min="0" max="50" step="0.5"></label>
-      <label id="taxDebtWrap" hidden>Tax on bond gains %<input type="number" id="taxDebt" min="0" max="50" step="0.5"></label>
+        <select id="check"><option value="monthly">Every month-end</option><option value="quarterly">Quarter-end</option><option value="yearly">Each December</option></select></label>
+      <label>New money goes to
+        <select id="contrib"><option value="prorata">Target weights</option><option value="underweight">Underweight holdings first</option></select></label>
       <label>Start<select id="start"></select></label>
-      <label>Invest ₹<input type="number" id="initial" min="1000" step="1000" style="width:110px"></label>
     </div>
+    <h3 class="subhead">Putting the money in</h3>
+    <div class="controls">
+      <label>Lump sum now ₹<input type="number" id="initial" min="0" step="10000" style="width:120px"></label>
+      <label>Then ₹ a month (SIP)<input type="number" id="sip" min="0" step="1000" style="width:110px"></label>
+      <label>For how many months<input type="number" id="sipMonths" min="0" step="1" placeholder="to the end" style="width:110px"></label>
+      <label>SIP until<input type="month" id="sipUntil" style="width:150px"></label>
+    </div>
+    <div class="presets" id="deployBtns" role="group" aria-label="Spread the same total"></div>
+    <p class="viewnote" id="planNote"></p>
+    <h3 class="subhead">Tax (Indian rules from the July 2024 Budget)</h3>
+    <div class="controls">
+      <label>Your income-tax slab
+        <select id="slab"><option value="0">0%</option><option value="0.05">5%</option><option value="0.10">10%</option><option value="0.15">15%</option><option value="0.20">20%</option><option value="0.25">25%</option><option value="0.30">30%</option></select></label>
+      <label class="chk"><input type="checkbox" id="cess"> Add 4% cess</label>
+      <label class="chk"><input type="checkbox" id="carry"> Carry losses forward (8 years)</label>
+    </div>
+    <ul class="taxrules" id="taxRules"></ul>
   </section>
 
   <section class="card">
@@ -197,6 +218,11 @@ details summary { cursor: pointer; color: var(--text-secondary); }
     <div class="table-wrap"><table id="cmpTable"></table></div>
   </section>
 
+  <section class="card">
+    <h2>How fast to put the money in</h2>
+    <p class="note" id="depNote"></p>
+    <div class="table-wrap"><table id="depTable"></table></div>
+  </section>
   <p class="jump" id="investJump" hidden><a href="#invest">Which funds can I buy in India? ↓</a></p>
   <div class="tiles" id="tiles"></div>
 
@@ -207,7 +233,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
     </div>
     <div class="legend" id="growthLegend"></div>
     <div class="chart-box"><canvas id="growth" aria-label="Portfolio value over time"></canvas></div>
-    <p class="note">Ticks along the bottom mark rebalance dates. Values before tax on unrealized gains.</p>
+    <p class="note" id="growthNote">Ticks along the bottom mark rebalance dates. Values before tax on unrealised gains; tax bills are paid each March from your pocket, not from the portfolio.</p>
   </section>
 
   <section class="card">
@@ -219,7 +245,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 
   <section class="card">
     <h2>Drawdown</h2>
-    <p class="note">How far below its previous peak each portfolio was.</p>
+    <p class="note">How far below its previous peak each portfolio's unit value was (month-ends). Unit value is what each rupee invested is worth, so new SIP money doesn't hide a fall.</p>
     <div class="chart-box short"><canvas id="dd" aria-label="Drawdown over time"></canvas></div>
   </section>
 
@@ -235,7 +261,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
       <label class="toggle">Holding period
         <select id="rollYears"><option value="3">3 years</option><option value="5">5 years</option><option value="7" selected>7 years</option><option value="10">10 years</option></select></label>
     </div>
-    <p class="note">Each point is a fresh investment made on the first trading day of that month and held for the chosen period. It shows the after-tax-if-sold CAGR, with rebalancing restarting in each window. It uses the full history (the Start setting is ignored) with your current mix, rule and tax rate.</p>
+    <p class="note">Each point starts your plan (lump sum and SIP) at the end of that month and sells everything after the chosen period. It shows the XIRR after all tax, with rebalancing restarting in each window. It uses the full history (the Start setting is ignored) with your current mix, rule and tax settings.</p>
     <div class="legend" id="rollLegend"></div>
     <div class="chart-box"><canvas id="rolling" aria-label="Rolling CAGR by start month"></canvas></div>
     <div class="table-wrap" style="margin-top:12px"><table id="rollTable"></table></div>
@@ -249,7 +275,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 
   <section class="card">
     <h2>Which mix worked best?</h2>
-    <p class="note">After-tax-if-sold CAGR for every mix of two assets in 10% steps, using the current rule, tax rate and start date. Whatever is left goes to the other assets in proportion to your current mix. Click a cell to load that mix.</p>
+    <p class="note">XIRR after all tax for every mix of two assets in 10% steps, using your current plan, rule, tax settings and start date. Whatever is left goes to the other assets in proportion to your current mix. Click a cell to load that mix.</p>
     <div class="controls" id="heatAxes" style="margin-bottom:10px"></div>
     <div class="heat-wrap"><div class="heat" id="heat"></div></div>
     <div class="scale" id="heatScale"></div>
@@ -264,6 +290,12 @@ details summary { cursor: pointer; color: var(--text-secondary); }
   </section>
 
   <section class="card">
+    <h2>Tax: what you pay and when</h2>
+    <p class="note" id="taxNote"></p>
+    <div class="tiles" id="taxTiles" style="margin-bottom:8px"></div>
+    <div class="table-wrap"><table id="fyTable"></table></div>
+  </section>
+  <section class="card">
     <h2>Rebalance log</h2>
     <div class="table-wrap"><table id="eventTable"></table></div>
   </section>
@@ -271,119 +303,56 @@ details summary { cursor: pointer; color: var(--text-secondary); }
   <section class="card">
     <details><summary>How the simulation works</summary>
       <ul>
-        <li>You invest the lump sum on the first trading day at the target weights. Index levels are <b id="kind"></b>, so if they are Total Return Indices, dividends are reinvested.</li>
-        <li>Drift is checked daily, or only on the last trading day of each month, quarter or year. If any holding's weight is more than the band away from its target (absolute percentage points), the whole portfolio is reset to target. Cash is rebalanced like any other holding: after a fall it is the first thing spent on buying the parts that fell.</li>
-        <li>Selling realizes gains at average cost. Tax = flat rate × net realized gain for that rebalance (bonds use their own rate when the mix has them; losses offset gains on the same day, no carry-forward). Tax is paid from the portfolio.</li>
+        <li>Month-end prices. Index levels are <b id="kind"></b>; dividends are reinvested. The lump sum is invested at the end of the start month at your target weights; the SIP is added at each month-end from that same month, for the number of months you choose (or every month to the end). The last month sells everything.</li>
+        <li>Drift is checked at every month-end, each quarter-end or each December. If any holding's weight is more than the band away from its target (absolute percentage points), the whole portfolio is reset to target. New money goes either at the target weights or to underweight holdings first (rebalancing without selling). Cash is rebalanced like any other holding: after a fall it is the first thing spent on buying the parts that fell.</li>
+        <li>Tax follows the current Indian rules for every year of the history (the July 2024 Budget rates), with units sold first-in-first-out. <b>Indian equity funds</b> (including arbitrage funds): 20% on gains within 12 months; 12.5% after that, on long-term gains above ₹1.25 lakh per financial year. <b>Gold</b> (gold ETF): your slab rate within 12 months, 12.5% after. <b>S&amp;P 500 and MSCI World</b> (international funds and FoFs): your slab rate within 24 months, 12.5% after. <b>Cash (liquid fund) and the 10-year G-Sec</b> (debt funds bought after April 2023): your slab rate however long you hold them.</li>
+        <li>Losses: short-term losses offset any gains in the same financial year, long-term losses only long-term gains. With "carry losses forward", what is left carries forward for 8 financial years (short-term against any gains, long-term against long-term gains). The 4% health and education cess goes on top of the tax. Tax is worked out for each April–March year and paid each March from your pocket, not from the portfolio; the final sale's tax is in the last year. Returns are XIRR on every cash flow: what you put in, the tax bills, and what you get after selling.</li>
         <li id="globalNote" hidden></li>
-        <li>A typical yearly fund cost is deducted from every index (see the note above). Not modelled: tracking error, exit loads, STT, the ₹1.25 L LTCG exemption, or separate short- and long-term rates. Set the tax rates to the ones you expect to pay; for the full Indian rules on the lead mix see Mix Lab.</li>
+        <li>Not modelled: surcharge on high incomes, the basic exemption limit and rebates, exit loads, STT and stamp duty (tiny), tracking error, and the interest on money waiting to go in (except in the "How fast" table, which parks it in the liquid fund). The engine is Mix Lab's, checked line by line against the Python engine used for the experiments.</li>
       </ul>
     </details>
   </section>
 </main>
 
 <script>
+/*__ENGINE__*/
 const FULL = /*__DATA__*/null;
 let DATA = null;            // the current view: only the holdings chosen, from their common start
+const E = MixEngine;
+const FD = FULL.dates.map(d => new Date(d + "T00:00:00Z"));
+const HOLD = { band: null, calendar: null };
+const CASH = FULL.assets.indexOf("Cash (liquid fund)");
 
-// ---------- engine (mirrors portfolio_sim/engine.py) ----------
-function rebalance(values, basis, target, rates, costRate) {
-  const n = values.length, total = values.reduce((a, b) => a + b, 0);
-  const gainFrac = values.map((v, i) => v > 0 ? 1 - basis[i] / v : 0);
-  let leak = 0, tax = 0, cost = 0, realized = 0;
-  for (let it = 0; it < 50; it++) {
-    realized = 0; let turnover = 0, taxed = 0;
-    for (let i = 0; i < n; i++) {
-      const tr = target[i] * (total - leak) - values[i];
-      if (tr < 0) { realized += -tr * gainFrac[i]; taxed += rates[i] * -tr * gainFrac[i]; }
-      turnover += Math.abs(tr);
-    }
-    tax = Math.max(0, taxed); cost = costRate * turnover;
-    const nl = tax + cost;
-    if (Math.abs(nl - leak) < 1e-9) { leak = nl; break; }
-    leak = nl;
-  }
-  leak = tax + cost;
-  const newValues = [], newBasis = [], trades = [];
-  for (let i = 0; i < n; i++) {
-    const nv = target[i] * (total - leak), tr = nv - values[i];
-    const sell = Math.max(0, -tr), buy = Math.max(0, tr);
-    const sf = values[i] > 0 ? sell / values[i] : 0;
-    newValues.push(nv); trades.push(tr); newBasis.push(basis[i] * (1 - sf) + buy);
-  }
-  return { newValues, newBasis, trades, realized, tax, cost };
+// ---------- engine calls (all prices from FULL; rows s..e inclusive) ----------
+function runOn(cols, w, s, e, cfg, over = {}) {
+  return E.simulate(FD.slice(s, e + 1), FULL.prices.slice(s, e + 1).map(r => cols.map(i => r[i])), w,
+                    cols.map(i => FULL.classes[i]), { ...cfg.opts, ...over });
 }
+const runMix = (cfg, s, e, over) => runOn(DATA.cols, cfg.weights, s, e, cfg, over);
+const runOne = (i, cfg, s, e, over) => runOn([i], [1], s, e, cfg, { ...over, ...HOLD });
 
-// period a date belongs to, for checking drift only on the last trading day of each month / quarter / year
-function periodKey(d, check) {
-  if (check === "monthly") return d.slice(0, 7);
-  if (check === "quarterly") return d.slice(0, 4) + "Q" + Math.floor((+d.slice(5, 7) - 1) / 3);
-  if (check === "yearly") return d.slice(0, 4);
-  return d;
-}
-
-function simulate(px, dates, cfg) {
-  const n = cfg.weights.length, T = px.length, target = cfg.weights;
-  // per-asset tax rates (bonds can be taxed at the slab rate); single-asset runs pass rates: [r]
-  const rates = cfg.rates && cfg.rates.length === n ? cfg.rates : target.map(() => cfg.taxRate);
-  let values = target.map(w => w * cfg.initial), basis = values.slice();
-  let units = values.map((v, i) => v / px[0][i]);
-  const outV = new Float64Array(T), outW = [], events = [];
-  for (let t = 0; t < T; t++) {
-    let total = 0;
-    for (let i = 0; i < n; i++) { values[i] = units[i] * px[t][i]; total += values[i]; }
-    const w = values.map(v => v / total);
-    if (cfg.keepWeights) outW.push(w);
-    let trigger = null;
-    if (t > 0) {
-      if (cfg.mode === "annual") {
-        if (dates[t].slice(0, 4) !== dates[t - 1].slice(0, 4)) trigger = "Calendar year";
-      } else if (cfg.mode === "band") {
-        const isCheck = cfg.check === "daily" || t === T - 1 || periodKey(dates[t], cfg.check) !== periodKey(dates[t + 1], cfg.check);
-        if (isCheck) {
-          let worst = -1, dev = 0;
-          for (let i = 0; i < n; i++) { const d = Math.abs(w[i] - target[i]); if (d > dev) { dev = d; worst = i; } }
-          if (dev > cfg.band + 1e-12) trigger = `${DATA.assets[worst]} at ${(w[worst] * 100).toFixed(1)}%`;
-        }
-      }
-    }
-    if (trigger) {
-      const r = rebalance(values.slice(), basis, target, rates, cfg.costRate || 0);
-      events.push({ t, before: total, w, trades: r.trades, realized: r.realized, tax: r.tax, cost: r.cost, trigger });
-      basis = r.newBasis;
-      units = r.newValues.map((v, i) => v / px[t][i]);
-      total = r.newValues.reduce((a, b) => a + b, 0);
-    }
-    outV[t] = total;
-  }
-  const finalV = outV[T - 1];
-  let owed = 0;
-  for (let i = 0; i < n; i++) owed += rates[i] * (units[i] * px[T - 1][i] - basis[i]);
-  const liq = finalV - Math.max(0, owed);
-  return { values: outV, weights: outW, events, final: finalV, liq,
-           tax: events.reduce((a, e) => a + e.tax, 0) };
-}
-
-function stats(values, dates, initial, liq) {
-  const yrs = (Date.parse(dates[dates.length - 1]) - Date.parse(dates[0])) / (365.25 * 864e5);
-  let peak = values[0], mdd = 0;
-  for (const v of values) { if (v > peak) peak = v; mdd = Math.min(mdd, v / peak - 1); }
-  const fin = values[values.length - 1];
-  return { cagr: Math.pow(fin / initial, 1 / yrs) - 1,
-           liqCagr: liq != null ? Math.pow(liq / initial, 1 / yrs) - 1 : null, mdd, yrs };
+// metrics of one run: return per unit (XIRR on flows), shape from the unit value (NAV)
+function measure(r, dates) {
+  const nav = r.navs, dd = E.drawdowns(nav), vol = E.std(E.rets(nav)) * Math.sqrt(12);
+  const y = calYears(nav, dates);
+  return { xirr: r.xirr, vol, rpv: r.xirr / vol, mdd: Math.min(...dd), dd, worstY: y.length ? Math.min(...y) : NaN,
+           losing: y.filter(x => x < 0).length, ny: y.length };
 }
 
 // ---------- formatting ----------
 const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 function money(x) {
-  const a = Math.abs(x);
-  if (a >= 1e7) return "₹" + (x / 1e7).toFixed(2) + " Cr";
-  if (a >= 1e5) return "₹" + (x / 1e5).toFixed(2) + " L";
-  return "₹" + inr.format(x);
+  const a = Math.abs(x), sg = x < 0 && a >= 0.5 ? "−" : "";
+  if (a >= 1e7) return sg + "₹" + (a / 1e7).toFixed(2) + " Cr";
+  if (a >= 1e5) return sg + "₹" + (a / 1e5).toFixed(2) + " L";
+  return sg + "₹" + inr.format(a);
 }
-const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
+const pct = (x, d = 1) => isFinite(x) ? ((Math.abs(x) < 0.5 * Math.pow(10, -d - 2) ? 0 : x) * 100).toFixed(d).replace("-", "−") + "%" : "—";
 const signed = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%";
 const isDark = () => getComputedStyle(document.documentElement).colorScheme === "dark";
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthName = d => MON[+d.slice(5, 7) - 1] + " " + d.slice(0, 4);
 
 // ---------- state ----------
 const $ = id => document.getElementById(id);
@@ -393,7 +362,6 @@ let SERIES = PALETTE.slice();  // per view: each holding keeps the colour of its
 const MAXH = 10;
 let SEL = [];                  // [{a: index into FULL.assets, w: percent, c: colour slot}]
 const freeSlot = () => [...Array(MAXH).keys()].find(c => !SEL.some(s => s.c === c));
-const isDebt = i => (DATA.kinds || [])[i] === "debt";
 const BENCH = () => "--series-bench";
 const IDX = () => [...Array(N()).keys()];
 let charts = {};
@@ -404,61 +372,95 @@ function readCfg() {
   const raw = DATA.selW.slice();
   const sum = raw.reduce((a, b) => a + b, 0);
   const b = $("band").value;
-  return {
-    raw, sum,
+  const mode = b === "none" ? "none" : b === "annual" ? "annual" : "band";
+  const initial = Math.max(0, +$("initial").value || 0), sip = Math.max(0, +$("sip").value || 0);
+  const sipMonths = Math.max(0, Math.round(+$("sipMonths").value || 0));
+  const cfg = {
+    raw, sum, mode, initial, sip, sipMonths,
     weights: sum > 0 ? raw.map(x => x / sum) : raw.map(() => 1 / raw.length),
-    mode: b === "none" ? "none" : b === "annual" ? "annual" : "band",
-    band: b === "none" || b === "annual" ? null : +b,
-    check: $("check").value,
-    taxRate: (+$("tax").value || 0) / 100,
-    rates: IDX().map(i => (isDebt(i) ? +$("taxDebt").value || 0 : +$("tax").value || 0) / 100),
-    initial: +$("initial").value || 100000,
-    costRate: DATA.defaults.cost_rate || 0,
+    band: mode === "band" ? +b : null,
+    slab: +$("slab").value, cess: $("cess").checked, carry: $("carry").checked,
   };
+  if (initial + sip <= 0) cfg.initial = 100000;
+  cfg.opts = { initial: cfg.initial, sip, sipMonths: sipMonths > 0 ? sipMonths : Infinity, contrib: $("contrib").value,
+               band: cfg.band, calendar: mode === "annual" ? "annual" : null, check: $("check").value,
+               slab: cfg.slab, cess: cfg.cess ? 0.04 : 0, carryForward: cfg.carry };
+  return cfg;
 }
 
-function sliceData(startYear) {
-  let s = DATA.dates.findIndex(d => +d.slice(0, 4) >= startYear);
-  if (s < 0) s = 0;
-  return { dates: DATA.dates.slice(s), px: DATA.prices.slice(s),
-           bench: DATA.bench ? DATA.bench.prices.slice(s).map(x => [x]) : null };
-}
-
-// weekly sampling for charts (last trading day of each ISO-ish week + final day)
-function sampleIdx(dates) {
-  const out = [];
-  for (let t = 0; t < dates.length; t++) {
-    if (t === dates.length - 1) { out.push(t); break; }
-    const a = new Date(dates[t]), b = new Date(dates[t + 1]);
-    if (b.getUTCDay() < a.getUTCDay() || (b - a) > 6 * 864e5) out.push(t);
-  }
-  return out;
-}
-
+let sipBy = "months";          // which SIP field the user set last: "months" or "date" (kept when the start changes)
+function monthsUntil(v, s) { let k = 0; for (let t = s; t < FULL.dates.length - 1 && FULL.dates[t].slice(0, 7) <= v; t++) k++; return Math.max(1, k); }
 function render() {
-  const cfg = readCfg();
-  const { dates, px, bench } = sliceData(+$("start").value);
-
-  const main = simulate(px, dates, { ...cfg, keepWeights: true });
-  const hold = simulate(px, dates, { ...cfg, mode: "none" });
-  const sMain = stats(main.values, dates, cfg.initial, main.liq);
-  const sHold = stats(hold.values, dates, cfg.initial, hold.liq);
-  const idxSeries = IDX().map(i => px.map(p => cfg.initial * p[i] / px[0][i]));
-  const benchRes = bench ? simulate(bench, dates, { ...cfg, weights: [1], mode: "none" }) : null;
-
-  renderTiles(cfg, main, hold, sMain, sHold, dates);
-  if (window.Chart) {
-    renderGrowth(cfg, dates, main, hold, idxSeries, benchRes);
-    renderDrift(cfg, dates, main);
-    renderDD(dates, main, hold, benchRes);
+  if (!DATA) return;
+  if (sipBy === "date" && $("sipUntil").value) {
+    if ($("sipUntil").value < FULL.dates[+$("start").value].slice(0, 7)) { $("sipUntil").value = ""; $("sipMonths").value = ""; sipBy = "months"; }
+    else $("sipMonths").value = monthsUntil($("sipUntil").value, +$("start").value);
   }
-  renderYears(cfg, dates, main, hold, idxSeries, benchRes);
-  renderCompare(cfg, dates, main);
+  const cfg = readCfg();
+  renderTaxRules(cfg);
+  const s = +$("start").value, e = FULL.dates.length - 1, dates = FULL.dates.slice(s, e + 1);
+  const main = runMix(cfg, s, e), hold = runMix(cfg, s, e, HOLD);
+  const bench = runOne(FULL.bench.index, cfg, s, e);
+  const singles = DATA.cols.map(i => runOne(i, cfg, s, e));
+  const mM = measure(main, dates), mH = measure(hold, dates);
+
+  renderPlanNote(cfg, dates);
+  renderTiles(cfg, main, hold, mM, mH, dates);
+  if (window.Chart) {
+    renderGrowth(cfg, dates, main, hold, singles, bench);
+    renderDrift(cfg, dates, main);
+    renderDD(dates, mM, mH, measure(bench, dates));
+  }
+  renderYears(cfg, dates, main, hold, singles, bench);
+  renderCompare(cfg, s, e, dates, main, mM, bench);
+  renderDeploy(cfg, s, e, dates);
   renderRolling(cfg);
-  renderBandTable(cfg, dates, px, bench);
-  renderHeat(cfg, dates, px);
+  renderBandTable(cfg, s, e, dates, bench);
+  renderHeat(cfg, s, e);
+  renderTax(cfg, main, dates);
   renderEvents(dates, main);
   renderInvest(cfg);
+}
+
+function planRows(cfg, n) {                 // contribution on each of n rows (the last row only sells)
+  const out = new Array(n).fill(0);
+  for (let t = 0; t < n - 1; t++) out[t] = (t < (cfg.opts.sipMonths) ? cfg.sip : 0) + (t === 0 ? cfg.initial : 0);
+  return out;
+}
+function worstVsPut(values, rows) {
+  let put = 0, w = 0;
+  for (let t = 0; t < values.length; t++) { put += rows[t]; if (put > 0) w = Math.min(w, values[t] / put - 1); }
+  return w;
+}
+
+function renderPlanNote(cfg, dates) {
+  const n = dates.length - 1;                // rows on which money can go in
+  const k = cfg.sip > 0 ? Math.min(cfg.opts.sipMonths, n) : 0;
+  const total = cfg.initial + cfg.sip * k;
+  const end = k > 0 ? dates[k - 1] : null;
+  if (k > 0 && cfg.sipMonths > 0) $("sipUntil").value = end.slice(0, 7);
+  else if (cfg.sipMonths === 0 || cfg.sip === 0) $("sipUntil").value = "";
+  $("sipUntil").min = dates[0].slice(0, 7); $("sipUntil").max = dates[dates.length - 2].slice(0, 7);
+  const parts = [];
+  if (cfg.initial > 0) parts.push(`${money(cfg.initial)} at the end of ${monthName(dates[0])}`);
+  if (k > 0) parts.push(`${money(cfg.sip)} a month for ${k} month${k > 1 ? "s" : ""} (${monthName(dates[0])} to ${monthName(end)})`);
+  let txt = `Plan: ${parts.join(", then ")}: ${money(total)} in total.`;
+  if (cfg.sip > 0 && cfg.sipMonths > n) txt += ` The history after the start has only ${n} months, so the SIP stops there.`;
+  if (+$("initial").value + +$("sip").value <= 0) txt = "Enter a lump sum or a monthly amount. Showing ₹1 lakh invested at once.";
+  $("planNote").textContent = txt;
+  const steps = [1, 6, 12, 24, 36];
+  $("deployBtns").innerHTML = `<span class="note" style="margin:0 4px 0 0;align-self:center">Same ${money(total)}:</span>` +
+    steps.filter(m => m === 1 || m < n).map(m => {
+      const on = m === 1 ? (cfg.sip === 0 || k === 0) && cfg.initial === total : cfg.initial === 0 && k === m;
+      return `<button type="button" data-m="${m}" class="${on ? "on" : ""}">${m === 1 ? "All at once" : `Spread over ${m} months`}</button>`;
+    }).join("");
+  $("deployBtns").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const m = +b.dataset.m;
+    sipBy = "months";
+    if (m === 1) { $("initial").value = Math.round(total); $("sip").value = 0; $("sipMonths").value = ""; }
+    else { $("initial").value = 0; $("sip").value = Math.round(total / m); $("sipMonths").value = m; }
+    render();
+  });
 }
 
 function tile(k, v, d, cls = "") { return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d ${cls}">${d}</div></div>`; }
@@ -467,13 +469,16 @@ function renderTiles(cfg, m, h, sm, sh, dates) {
   const isHold = cfg.mode === "none";
   const vs = (a, b, fmt) => isHold ? "Buy &amp; hold baseline" : `${fmt(a - b)} vs buy &amp; hold`;
   const cls = (a, b) => isHold ? "" : (a >= b ? "up" : "down");
+  const dm = x => (x >= 0 ? "+" : "−") + money(Math.abs(x));
+  const yrs = (FD[FD.length - 1] - FD[+$("start").value]) / (365.25 * 864e5);
   $("tiles").innerHTML =
-    tile("Final value", money(m.final), vs(m.final, h.final, x => (x >= 0 ? "+" : "−") + money(Math.abs(x))), cls(m.final, h.final)) +
-    tile("After tax if sold", money(m.liq), vs(m.liq, h.liq, x => (x >= 0 ? "+" : "−") + money(Math.abs(x))), cls(m.liq, h.liq)) +
-    tile("CAGR (after tax if sold)", pct(sm.liqCagr, 2), vs(sm.liqCagr, sh.liqCagr, x => signed(x, 2)), cls(sm.liqCagr, sh.liqCagr)) +
-    tile("Max drawdown", pct(sm.mdd), vs(sm.mdd, sh.mdd, x => signed(x)), cls(sm.mdd, sh.mdd)) +
-    tile("Rebalances", String(m.events.length), `over ${sm.yrs.toFixed(1)} years`) +
-    tile("Tax paid on rebalances", money(m.tax), `${pct(m.tax / Math.max(m.final, 1))} of final value`);
+    tile("Money put in", money(m.invested), `${monthName(dates[0])} to ${monthName(dates[dates.length - 1])} (${yrs.toFixed(1)} years)`) +
+    tile("Value at the end", money(m.finalValue), vs(m.finalValue, h.finalValue, dm), cls(m.finalValue, h.finalValue)) +
+    tile("After tax if sold", money(m.finalAfterTax), vs(m.finalAfterTax, h.finalAfterTax, dm), cls(m.finalAfterTax, h.finalAfterTax)) +
+    tile("XIRR after all tax", pct(sm.xirr, 2), vs(sm.xirr, sh.xirr, x => signed(x, 2)), cls(sm.xirr, sh.xirr)) +
+    tile("Worst fall", pct(sm.mdd), vs(sm.mdd, sh.mdd, x => signed(x)), cls(sm.mdd, sh.mdd)) +
+    tile("Tax, all years", money(m.totalTax), `${money(m.totalTax - m.finalTax)} along the way, ${money(m.finalTax)} on the final sale`) +
+    tile("Rebalances", String(m.trades), `over ${yrs.toFixed(1)} years`);
 }
 
 function baseOpts(yFmt, extra = {}) {
@@ -514,34 +519,31 @@ const eventTicks = {
   },
 };
 
-function eventPositions(sIdx, events) {
-  // map event day -> index in the sampled array
-  return events.map(e => { let j = sIdx.findIndex(t => t >= e.t); return j < 0 ? sIdx.length - 1 : j; });
-}
-
-function renderGrowth(cfg, dates, m, h, idx, b) {
-  const sIdx = sampleIdx(dates), labels = sIdx.map(t => dates[t]);
+function renderGrowth(cfg, dates, m, h, singles, b) {
   const mainLabel = cfg.mode === "none" ? "Buy & hold" : "Your rule";
-  const ds = [line(mainLabel, sIdx.map(t => m.values[t]), css("--ink-strong"), { borderWidth: 2.5 })];
-  if (cfg.mode !== "none") ds.push(line("Buy & hold", sIdx.map(t => h.values[t]), css("--ink-muted"), { borderDash: [5, 4] }));
-  if (b && showBench) ds.push(line(DATA.bench.name, sIdx.map(t => b.values[t]), css(BENCH())));
-  IDX().forEach(i => { if (showIdx[i]) ds.push(line(DATA.assets[i] + " only", sIdx.map(t => idx[i][t]), css(SERIES[i]), { borderWidth: 1.5 })); });
+  const ds = [line(mainLabel, m.values, css("--ink-strong"), { borderWidth: 2.5 })];
+  if (cfg.mode !== "none") ds.push(line("Buy & hold", h.values, css("--ink-muted"), { borderDash: [5, 4] }));
+  if (b && showBench) ds.push(line(FULL.bench.name, b.values, css(BENCH())));
+  IDX().forEach(i => { if (showIdx[i]) ds.push(line(DATA.assets[i] + " only", singles[i].values, css(SERIES[i]), { borderWidth: 1.5 })); });
+  const rows = planRows(cfg, dates.length), staged = rows.slice(1, -1).some(x => x > 0);
+  if (staged) { let c = 0; ds.push(line("Money put in", rows.map((x, t) => (c += x, t === rows.length - 1 ? c : c)), css("--text-secondary"), { borderWidth: 1.5, borderDash: [2, 3], stepped: true })); }
 
   $("growthLegend").innerHTML =
     `<span><span class="line-key" style="border-color:${css("--ink-strong")}"></span> ${mainLabel}</span>` +
     (cfg.mode !== "none" ? `<span><span class="line-key dash" style="border-color:${css("--ink-muted")}"></span> Buy &amp; hold (same mix)</span>` : "") +
+    (staged ? `<span><span class="line-key dash" style="border-color:${css("--text-secondary")}"></span> Money put in</span>` : "") +
     benchToggle() + idxToggles();
   bindToggles("growthLegend");
 
   const log = $("logscale").checked;
   const opts = baseOpts(money, { y: { type: log ? "logarithmic" : "linear" } });
   if (log) opts.scales.y.ticks.callback = v => { const m = v / Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 5].some(k => Math.abs(m - k) < 1e-6) ? money(v) : ""; };
-  opts.plugins.eventTicks = { positions: cfg.mode === "none" ? [] : eventPositions(sIdx, m.events) };
-  upsert("growth", { type: "line", data: { labels, datasets: ds }, options: opts, plugins: [eventTicks] });
+  opts.plugins.eventTicks = { positions: cfg.mode === "none" ? [] : m.events.map(ev => ev.t) };
+  upsert("growth", { type: "line", data: { labels: dates, datasets: ds }, options: opts, plugins: [eventTicks] });
 }
 
 function benchToggle() {
-  return DATA.bench ? `<label><input type="checkbox" data-bench="1" ${showBench ? "checked" : ""}><span class="line-key" style="border-color:${css(BENCH())}"></span> ${DATA.bench.name} buy &amp; hold</label>` : "";
+  return `<label><input type="checkbox" data-bench="1" ${showBench ? "checked" : ""}><span class="line-key" style="border-color:${css(BENCH())}"></span> ${FULL.bench.name}, same plan</label>`;
 }
 function idxToggles() {
   return IDX().map(i => `<label><input type="checkbox" data-idx="${i}" ${showIdx[i] ? "checked" : ""}><span class="line-key" style="border-color:${css(SERIES[i])}"></span> 100% ${DATA.assets[i]}</label>`).join("");
@@ -554,52 +556,52 @@ function bindToggles(id) {
 }
 
 function renderDrift(cfg, dates, m) {
-  const sIdx = sampleIdx(dates), labels = sIdx.map(t => dates[t]);
   const ds = [];
   IDX().forEach(i => {
     const c = css(SERIES[i]);
-    ds.push(line(DATA.assets[i], sIdx.map(t => m.weights[t][i]), c));
+    ds.push(line(DATA.assets[i], m.weights.map(w => w[i]), c));
     if (cfg.band != null && N() <= 3) {
       const w = cfg.weights[i];
-      ds.push(line("", sIdx.map(() => w + cfg.band), c, { borderWidth: 1, borderDash: [2, 3], noTip: true, pointHoverRadius: 0 }));
-      ds.push(line("", sIdx.map(() => Math.max(0, w - cfg.band)), c, { borderWidth: 1, borderDash: [2, 3], noTip: true, pointHoverRadius: 0 }));
+      ds.push(line("", dates.map(() => w + cfg.band), c, { borderWidth: 1, borderDash: [2, 3], noTip: true, pointHoverRadius: 0 }));
+      ds.push(line("", dates.map(() => Math.max(0, w - cfg.band)), c, { borderWidth: 1, borderDash: [2, 3], noTip: true, pointHoverRadius: 0 }));
     }
   });
   $("driftLegend").innerHTML = IDX().map(i =>
     `<span><span class="line-key" style="border-color:${css(SERIES[i])}"></span> ${DATA.assets[i]} (target ${pct(cfg.weights[i], 0)}` +
     (cfg.band != null && N() > 3 ? `, allowed ${pct(Math.max(0, cfg.weights[i] - cfg.band), 0)}–${pct(Math.min(1, cfg.weights[i] + cfg.band), 0)}` : "") + `)</span>`).join("");
   const opts = baseOpts(v => pct(v, 0), { y: { min: 0 } });
-  opts.plugins.eventTicks = { positions: cfg.mode === "none" ? [] : eventPositions(sIdx, m.events) };
-  upsert("drift", { type: "line", data: { labels, datasets: ds }, options: opts, plugins: [eventTicks] });
+  opts.plugins.eventTicks = { positions: cfg.mode === "none" ? [] : m.events.map(ev => ev.t) };
+  upsert("drift", { type: "line", data: { labels: dates, datasets: ds }, options: opts, plugins: [eventTicks] });
 }
 
-function ddSeries(v) { let p = -Infinity; return Array.from(v, x => { p = Math.max(p, x); return x / p - 1; }); }
-
-function renderDD(dates, m, h, b) {
-  const sIdx = sampleIdx(dates), labels = sIdx.map(t => dates[t]);
-  const dm = ddSeries(m.values), dh = ddSeries(h.values);
-  // sample the minimum within each week so troughs aren't lost
-  const pick = (d) => sIdx.map((t, j) => { const s = j ? sIdx[j - 1] + 1 : 0; let mn = 0; for (let k = s; k <= t; k++) mn = Math.min(mn, d[k]); return mn; });
-  const ds = [line("Your rule", pick(dm), css("--ink-strong")), line("Buy & hold", pick(dh), css("--ink-muted"), { borderDash: [5, 4] })];
-  if (b && showBench) ds.push(line(DATA.bench.name, pick(ddSeries(b.values)), css(BENCH())));
-  upsert("dd", { type: "line", data: { labels, datasets: ds }, options: baseOpts(v => pct(v, 0), { y: { max: 0 } }) });
+function renderDD(dates, mm, mh, mb) {
+  const ds = [line("Your rule", mm.dd, css("--ink-strong")), line("Buy & hold", mh.dd, css("--ink-muted"), { borderDash: [5, 4] })];
+  if (showBench) ds.push(line(FULL.bench.name, mb.dd, css(BENCH())));
+  upsert("dd", { type: "line", data: { labels: dates, datasets: ds }, options: baseOpts(v => pct(v, 0), { y: { max: 0 } }) });
 }
 
-function renderYears(cfg, dates, m, h, idx, b) {
-  // each calendar year: value at the last trading day vs the previous year's last trading day (or the start)
-  const cols = [[cfg.mode === "none" ? "Buy & hold" : "Your rule", m.values, true]];
-  if (cfg.mode !== "none") cols.push(["Buy & hold (same mix)", h.values, false]);
-  IDX().forEach(i => cols.push([DATA.assets[i] + " only", idx[i], false]));
-  if (b) cols.push([DATA.bench.name, b.values, false]);
+// calendar years from month-end rows: [year, from row, to row, part year?]
+function yearSpans(dates) {
   const spans = []; let from = 0;
   for (let t = 0; t < dates.length; t++) {
     const last = t === dates.length - 1 || dates[t + 1].slice(0, 4) !== dates[t].slice(0, 4);
-    if (last && t > from) { spans.push([dates[t].slice(0, 4), from, t, from === 0 && dates[0].slice(5, 7) !== "01" || t === dates.length - 1 && dates[t].slice(5, 7) !== "12"]); from = t; }
+    if (last && t > from) { spans.push([dates[t].slice(0, 4), from, t, (from === 0 && dates[0].slice(5, 7) !== "12") || (t === dates.length - 1 && dates[t].slice(5, 7) !== "12")]); from = t; }
+    else if (last) from = t;
   }
+  return spans;
+}
+function calYears(nav, dates) { return yearSpans(dates).filter(s => !s[3]).map(([, f, t]) => nav[t] / nav[f] - 1); }
+
+function renderYears(cfg, dates, m, h, singles, b) {
+  const cols = [[cfg.mode === "none" ? "Buy & hold" : "Your rule", m.navs]];
+  if (cfg.mode !== "none") cols.push(["Buy & hold (same mix)", h.navs]);
+  IDX().forEach(i => cols.push([DATA.assets[i] + " only", singles[i].navs]));
+  cols.push([FULL.bench.name, b.navs]);
+  const spans = yearSpans(dates);
   const M = spans.map(([, f, t]) => cols.map(([, v]) => { const r = v[t] / v[f] - 1; return Math.abs(r) < 0.0005 ? 0 : r; }));
-  const nParts = IDX().length, p0 = cols.length - nParts - (b ? 1 : 0);
-  $("yearsNote").textContent = `Change in value in each calendar year (last trading day to last trading day), for your mix, the same mix never rebalanced, each index on its own${b ? " and the benchmark" : ""}. Rebalancing tax is already taken out of the mix's value. * = part year. Bold = the best index that year; red = a loss.`;
-  let html = `<thead><tr><th>Year</th>${cols.map(([n]) => `<th>${n}</th>`).join("")}</tr></thead><tbody>`;
+  const nParts = N(), p0 = cols.length - nParts - 1;
+  $("yearsNote").textContent = `Return in each calendar year (31 Dec to 31 Dec) of each rupee invested (unit value, so SIP money doesn't count as growth), for your mix, the same mix never rebalanced, each holding on its own and ${FULL.bench.name}. Before the tax bills, which are paid from your pocket. * = part year. Bold = the best holding that year; red = a loss.`;
+  let html = `<thead><tr><th>Year</th>${cols.map(([n]) => `<th>${esc(n)}</th>`).join("")}</tr></thead><tbody>`;
   spans.forEach(([y, , , part], r) => {
     const v = M[r], best = Math.max(...v.slice(p0, p0 + nParts));
     html += `<tr><td>${y}${part ? "*" : ""}</td>${v.map((x, i) => `<td class="${x < 0 ? "neg " : ""}${i >= p0 && i < p0 + nParts && x === best ? "best" : ""}">${pct(x, 1)}</td>`).join("")}</tr>`;
@@ -615,68 +617,91 @@ function renderYears(cfg, dates, m, h, idx, b) {
   $("yearsTable").innerHTML = html + "</tbody>";
 }
 
-function calYears(values, dates) {
-  // calendar-year returns of full years only
-  const out = []; let from = 0;
-  for (let t = 0; t < dates.length; t++) {
-    const last = t === dates.length - 1 || dates[t + 1].slice(0, 4) !== dates[t].slice(0, 4);
-    if (last && t > from) { const full = !(from === 0 && dates[0].slice(5, 7) !== "01") && !(t === dates.length - 1 && dates[t].slice(5, 7) !== "12"); if (full) out.push(values[t] / values[from] - 1); from = t; }
-  }
-  return out;
-}
-function monthlyVol(values, dates) {
-  const m = []; for (let t = 0; t < dates.length; t++) if (t === dates.length - 1 || dates[t + 1].slice(0, 7) !== dates[t].slice(0, 7)) m.push(values[t]);
-  const r = m.slice(1).map((v, i) => v / m[i] - 1), mu = r.reduce((a, b) => a + b, 0) / r.length;
-  return Math.sqrt(r.reduce((a, b) => a + (b - mu) ** 2, 0) / (r.length - 1) * 12);
-}
-function renderCompare(cfg, dates, main) {
-  // the lead mix and Nifty 500 run over exactly the dates your mix uses, with the same rule and tax
-  const f0 = FULL.dates.indexOf(dates[0]), f1 = FULL.dates.indexOf(dates[dates.length - 1]);
+function renderCompare(cfg, s, e, dates, main, mMain, bench) {
+  // the lead mix and Nifty 500 over exactly the dates your mix uses, with the same plan, rule and tax
   const lead = Object.keys(FULL.defaults.weights).map(n => FULL.assets.indexOf(n));
   const lw = Object.values(FULL.defaults.weights).map(w => w / 100);
-  const pxOf = cols => FULL.prices.slice(f0, f1 + 1).map(r => cols.map(i => r[i]));
-  const rateOf = i => (FULL.kinds[i] === "debt" ? +$("taxDebt").value || 0 : +$("tax").value || 0) / 100;
-  const runs = [["Your mix", main, css("--ink-strong")],
-    ["Lead mix (Nifty 100 / Midcap 150 / Gold / S&P 500, 25 each)", simulate(pxOf(lead), dates, { ...cfg, weights: lw, rates: lead.map(rateOf) }), css("--ink-muted")],
-    ["Nifty 500 alone", simulate(pxOf([FULL.bench.index]), dates, { ...cfg, weights: [1], rates: [rateOf(FULL.bench.index)], mode: "none" }), css(BENCH())]];
-  const rows = runs.map(([n, r, c]) => { const s = stats(r.values, dates, cfg.initial, r.liq), y = calYears(r.values, dates), v = monthlyVol(r.values, dates);
-    return { n, c, s, v, liq: r.liq, worstY: y.length ? Math.min(...y) : NaN, losing: y.filter(x => x < 0).length, ny: y.length }; });
+  const leadRun = runOn(lead, lw, s, e, cfg);
+  const runs = [["Your mix", main, mMain, css("--ink-strong")],
+    ["Lead mix (Nifty 100 / Midcap 150 / Gold / S&P 500, 25 each)", leadRun, measure(leadRun, dates), css("--ink-muted")],
+    [`${FULL.bench.name} alone`, bench, measure(bench, dates), css(BENCH())]];
+  const rows = runs.map(([n, r, m, c]) => ({ n, c, ...m, fat: r.finalAfterTax, tax: r.totalTax }));
   const best = (k, hi) => { const v = rows.map(r => r[k]); return v.indexOf(hi ? Math.max(...v) : Math.min(...v)); };
   const cell = (i, k, txt, hi) => `<td style="${best(k, hi) === i ? "font-weight:700" : ""}">${txt}</td>`;
-  rows.forEach(r => { r.cagr = r.s.liqCagr; r.mdd = r.s.mdd; r.rpv = r.s.liqCagr / r.v; });
-  let h = `<thead><tr><th></th><th>After tax if sold</th><th>CAGR (after tax)</th><th>Volatility</th><th>Return ÷ volatility</th><th>Max drawdown</th><th>Worst calendar year</th><th>Losing years</th></tr></thead><tbody>`;
-  rows.forEach((r, i) => { h += `<tr class="${i ? "" : "sel"}"><td><span class="line-key" style="border-color:${r.c}"></span> ${esc(r.n)}</td><td>${money(r.liq)}</td>${cell(i, "cagr", pct(r.cagr, 2), true)}${cell(i, "v", pct(r.v), false)}${cell(i, "rpv", r.rpv.toFixed(2), true)}${cell(i, "mdd", pct(r.mdd), true)}${cell(i, "worstY", isNaN(r.worstY) ? "—" : pct(r.worstY), true)}<td>${r.ny ? `${r.losing} of ${r.ny}` : "—"}</td></tr>`; });
+  let h = `<thead><tr><th></th><th>After tax if sold</th><th>XIRR after tax</th><th>Volatility</th><th>Return ÷ volatility</th><th>Worst fall</th><th>Worst calendar year</th><th>Losing years</th><th>Tax, all years</th></tr></thead><tbody>`;
+  rows.forEach((r, i) => { h += `<tr class="${i ? "" : "sel"}"><td><span class="line-key" style="border-color:${r.c}"></span> ${esc(r.n)}</td><td>${money(r.fat)}</td>${cell(i, "xirr", pct(r.xirr, 2), true)}${cell(i, "vol", pct(r.vol), false)}${cell(i, "rpv", r.rpv.toFixed(2), true)}${cell(i, "mdd", pct(r.mdd), true)}${cell(i, "worstY", isNaN(r.worstY) ? "—" : pct(r.worstY), true)}<td>${r.ny ? `${r.losing} of ${r.ny}` : "—"}</td><td>${money(r.tax)}</td></tr>`; });
   $("cmpTable").innerHTML = h + "</tbody>";
-  const d = rows[0].cagr - rows[1].cagr;
-  $("cmpNote").textContent = `${dates[0]} to ${dates[dates.length - 1]}, the same rebalancing rule and tax rates for each. Your mix ${d >= 0 ? "made" : "gave up"} ${Math.abs(d * 100).toFixed(2)} points a year ${d >= 0 ? "more than" : "against"} the lead mix, with a max drawdown of ${pct(rows[0].mdd)} vs ${pct(rows[1].mdd)}. Bold = best of the three. Volatility from month-end values.`;
+  const d = rows[0].xirr - rows[1].xirr;
+  $("cmpNote").textContent = `${monthName(dates[0])} to ${monthName(dates[dates.length - 1])}, the same plan, rebalancing rule and tax settings for each. Your mix ${d >= 0 ? "made" : "gave up"} ${Math.abs(d * 100).toFixed(2)} points a year ${d >= 0 ? "more than" : "against"} the lead mix, with a worst fall of ${pct(rows[0].mdd)} vs ${pct(rows[1].mdd)}. Bold = best of the three. Volatility and falls from month-end unit values.`;
 }
 
-function rollingCagr(px, cfg, years) {
-  // fresh investment on the first trading day of each month, held `years` years
-  const dates = DATA.dates, out = { labels: [], values: [] };
-  for (let s = 0; s < dates.length; s++) {
-    if (s > 0 && dates[s].slice(0, 7) === dates[s - 1].slice(0, 7)) continue;
-    const d = new Date(dates[s]); d.setUTCFullYear(d.getUTCFullYear() + years);
-    const endKey = d.toISOString().slice(0, 10);
-    if (endKey > dates[dates.length - 1]) break;
-    let e = s; while (e < dates.length - 1 && dates[e + 1] <= endKey) e++;  // last day on or before the anniversary
-    const r = simulate(px.slice(s, e + 1), dates.slice(s, e + 1), cfg);
-    const yrs = (Date.parse(dates[e]) - Date.parse(dates[s])) / (365.25 * 864e5);
-    out.labels.push(dates[s]); out.values.push(Math.pow(r.liq / cfg.initial, 1 / yrs) - 1);
+// money waiting to go in sits in the liquid fund (STP); what it earns, after slab tax, added at the end
+function parkedExtra(cfg, plan, s, e) {
+  if (CASH < 0 || plan.sip <= 0) return 0;
+  const c = t => FULL.prices[s + t] && FULL.prices[s + t][CASH];
+  if (c(0) == null) return NaN;
+  const n = Math.min(plan.months, e - s);
+  let units = plan.sip * n / c(0);
+  for (let t = 0; t < n; t++) units -= plan.sip / c(t);
+  return units * FULL.prices[e][CASH] * (1 - cfg.slab * (cfg.cess ? 1.04 : 1));
+}
+
+function renderDeploy(cfg, s, e, dates) {
+  const n = dates.length - 1, k = cfg.sip > 0 ? Math.min(cfg.opts.sipMonths, n) : 0;
+  const total = cfg.initial + cfg.sip * k, years = +$("rollYears").value, H = years * 12;
+  const plans = [{ name: "All at once", initial: total, sip: 0, months: 0 }];
+  [6, 12, 24, 36].forEach(m => { if (m < Math.min(n, H)) plans.push({ name: `Spread evenly over ${m} months`, initial: 0, sip: total / m, months: m }); });
+  const mine = { name: "Your plan", initial: cfg.initial, sip: cfg.sip, months: k, mine: true };
+  const same = plans.find(p => Math.abs(p.initial - mine.initial) < 1 && Math.abs(p.sip - mine.sip) < 1 && (p.sip === 0 || p.months === mine.months));
+  if (same) { same.mine = true; same.name += " (your plan)"; } else plans.push(mine);
+  const opts = p => ({ initial: p.initial, sip: p.sip, sipMonths: p.sip > 0 ? p.months : Infinity });
+  // across start months: each plan run for `years`, compared with all at once (same total, same window)
+  const wins = plans.map(() => 0); let nw = 0;
+  const a0 = Math.max(DATA.s0, CASH >= 0 ? FULL.starts[CASH] : 0);
+  for (let a = a0; a + H <= FULL.dates.length - 1; a++) {
+    const b = a + H;
+    const v = plans.map(p => { const r = runMix(cfg, a, b, opts(p)); const x = parkedExtra(cfg, p, a, b); return r.finalAfterTax + (isFinite(x) ? x : 0); });
+    v.forEach((x, i) => { if (x > v[0]) wins[i]++; }); nw++;
   }
+  const yrs = (FD[e] - FD[s]) / (365.25 * 864e5);
+  let parkedNa = false;
+  const rows = plans.map((p, i) => {
+    const r = runMix(cfg, s, e, opts(p)), x = parkedExtra(cfg, p, s, e);
+    if (isNaN(x)) parkedNa = true;
+    const end = r.finalAfterTax + (isFinite(x) ? x : 0);
+    const rowsIn = planRows({ initial: p.initial, sip: p.sip, opts: { sipMonths: p.sip > 0 ? p.months : Infinity } }, dates.length);
+    return { p, r, end, park: isFinite(x) ? x : 0, whole: Math.pow(end / total, 1 / yrs) - 1, short: worstVsPut(r.values, rowsIn), beat: i === 0 ? null : wins[i] / nw };
+  });
+  let h = `<thead><tr><th>Same ${money(total)}</th><th>Fully invested by</th><th>Ending wealth after tax</th><th>Of which: interest while waiting</th><th>Return on the whole sum, a year</th><th>XIRR on money invested</th><th>Worst point vs money put in</th><th>Beat all at once (${years}-year holds)</th></tr></thead><tbody>`;
+  rows.forEach(x => {
+    const by = x.p.sip > 0 ? monthName(dates[Math.min(x.p.months, n) - 1]) : monthName(dates[0]);
+    h += `<tr class="${x.p.mine ? "sel" : ""}"><td>${esc(x.p.name)}</td><td>${by}</td><td>${money(x.end)}</td><td>${x.park ? money(x.park) : "—"}</td><td>${pct(x.whole, 2)}</td><td>${pct(x.r.xirr, 2)}</td><td class="${x.short < 0 ? "neg" : ""}">${pct(x.short)}</td><td>${x.beat == null ? "—" : nw ? pct(x.beat, 0) + ` of ${nw}` : "—"}</td></tr>`;
+  });
+  $("depTable").innerHTML = h + "</tbody>";
+  $("depNote").textContent = `The same total, ${money(total)}, put in at once or spread over months, with your mix, rule and tax settings, from ${monthName(dates[0])} to ${monthName(dates[dates.length - 1])}. ` +
+    `Money waiting to go in sits in a liquid fund and moves over each month (an STP); its interest, after tax at your slab rate, is added at the end${parkedNa ? " (no liquid-fund history before April 2006, so none is added for this start date)" : ""}. ` +
+    `"Return on the whole sum" counts all of it from day one (the fair way to compare speeds); XIRR counts each rupee only from when it was invested. "Worst point" = the lowest the portfolio was against the money put in by then. ` +
+    `The last column repeats the race for every start month since ${monthName(FULL.dates[a0])}${a0 > DATA.s0 ? " (when the liquid-fund history begins)" : ""}, each held ${years} years (change the holding period under Rolling returns): the share of them in which that speed ended with more than all at once.`;
+}
+
+function rollingXirr(cfg, years, run) {
+  // the plan started at each month-end, sold `years` years later
+  const H = years * 12, out = { labels: [], values: [] };
+  for (let a = DATA.s0; a + H <= FULL.dates.length - 1; a++) { out.labels.push(FULL.dates[a]); out.values.push(run(a, a + H).xirr); }
   return out;
 }
 
 function quantile(a, q) { const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * q, lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); }
 
 function renderRolling(cfg) {
-  const years = +$("rollYears").value, px = DATA.prices;
+  const years = +$("rollYears").value;
   const series = [];
   const mainLabel = cfg.mode === "none" ? "Buy & hold (your mix)" : "Your rule";
-  series.push({ label: mainLabel, color: css("--ink-strong"), o: { borderWidth: 2.5 }, r: rollingCagr(px, cfg, years) });
-  if (cfg.mode !== "none") series.push({ label: "Buy & hold (same mix)", color: css("--ink-muted"), o: { borderDash: [5, 4] }, r: rollingCagr(px, { ...cfg, mode: "none" }, years) });
-  if (DATA.bench && showBench) series.push({ label: DATA.bench.name + " buy & hold", color: css(BENCH()), o: {}, r: rollingCagr(DATA.bench.prices.map(x => [x]), { ...cfg, weights: [1], mode: "none" }, years) });
-  IDX().forEach(i => { if (showIdx[i]) series.push({ label: "100% " + DATA.assets[i], color: css(SERIES[i]), o: { borderWidth: 1.5 }, r: rollingCagr(px.map(p => [p[i]]), { ...cfg, weights: [1], rates: [cfg.rates[i]], mode: "none" }, years) }); });
+  series.push({ label: mainLabel, color: css("--ink-strong"), o: { borderWidth: 2.5 }, r: rollingXirr(cfg, years, (a, b) => runMix(cfg, a, b)) });
+  if (cfg.mode !== "none") series.push({ label: "Buy & hold (same mix)", color: css("--ink-muted"), o: { borderDash: [5, 4] }, r: rollingXirr(cfg, years, (a, b) => runMix(cfg, a, b, HOLD)) });
+  const ref = { label: FULL.bench.name + ", same plan", color: css(BENCH()), o: {}, r: rollingXirr(cfg, years, (a, b) => runOne(FULL.bench.index, cfg, a, b)) };
+  if (showBench) series.push(ref);
+  IDX().forEach(i => { if (showIdx[i]) series.push({ label: "100% " + DATA.assets[i], color: css(SERIES[i]), o: { borderWidth: 1.5 }, r: rollingXirr(cfg, years, (a, b) => runOne(DATA.cols[i], cfg, a, b)) }); });
 
   $("rollLegend").innerHTML =
     `<span><span class="line-key" style="border-color:${css("--ink-strong")}"></span> ${mainLabel}</span>` +
@@ -692,43 +717,36 @@ function renderRolling(cfg) {
   if (window.Chart) {
     const ds = series.map(s => line(s.label, s.r.values, s.color, s.o));
     const opts = baseOpts(v => pct(v, 1));
-    opts.plugins.tooltip.callbacks.title = items => `Invested ${items[0].label}, held ${years} years`;
+    opts.plugins.tooltip.callbacks.title = items => `Started ${monthName(items[0].label)}, held ${years} years`;
     upsert("rolling", { type: "line", data: { labels: series[0].r.labels, datasets: ds }, options: opts });
   }
-
-  const ref = series.find(s => s.label.startsWith(DATA.bench ? DATA.bench.name : "\u0000"));
-  let html = `<thead><tr><th>Strategy</th><th>Median</th><th>Worst</th><th>Worst start</th><th>Best</th><th>10th pct</th>${ref ? `<th>Beats ${DATA.bench.name}</th>` : ""}</tr></thead><tbody>`;
+  let html = `<thead><tr><th>Strategy</th><th>Median</th><th>Worst</th><th>Worst start</th><th>Best</th><th>10th pct</th><th>Beats ${FULL.bench.name}</th></tr></thead><tbody>`;
   for (const s of series) {
     const v = s.r.values, wi = v.indexOf(Math.min(...v));
-    const beats = ref ? v.filter((x, i) => x > ref.r.values[i]).length / v.length : null;
-    html += `<tr><td><span class="line-key${s.o.borderDash ? " dash" : ""}" style="border-color:${s.color}"></span> ${s.label}</td><td>${pct(quantile(v, .5), 2)}</td><td>${pct(Math.min(...v), 2)}</td><td>${s.r.labels[wi]}</td><td>${pct(Math.max(...v), 2)}</td><td>${pct(quantile(v, .1), 2)}</td>${ref ? `<td>${s === ref ? "—" : pct(beats, 0)}</td>` : ""}</tr>`;
+    const beats = v.filter((x, i) => x > ref.r.values[i]).length / v.length;
+    html += `<tr><td><span class="line-key${s.o.borderDash ? " dash" : ""}" style="border-color:${s.color}"></span> ${esc(s.label)}</td><td>${pct(quantile(v, .5), 2)}</td><td>${pct(Math.min(...v), 2)}</td><td>${monthName(s.r.labels[wi])}</td><td>${pct(Math.max(...v), 2)}</td><td>${pct(quantile(v, .1), 2)}</td><td>${s === ref ? "—" : pct(beats, 0)}</td></tr>`;
   }
-  $("rollTable").innerHTML = html + `</tbody><caption style="caption-side:bottom;text-align:left;padding-top:8px;color:var(--text-secondary);font-size:12px">${series[0].r.values.length} windows, starting ${series[0].r.labels[0]} to ${series[0].r.labels[series[0].r.labels.length - 1]}.</caption>`;
+  $("rollTable").innerHTML = html + `</tbody><caption style="caption-side:bottom;text-align:left;padding-top:8px;color:var(--text-secondary);font-size:12px">${series[0].r.values.length} windows, starting ${monthName(series[0].r.labels[0])} to ${monthName(series[0].r.labels[series[0].r.labels.length - 1])}. XIRR after all tax.</caption>`;
 }
 
 const RULES = [
-  { name: "Never (buy & hold)", mode: "none", key: "none" },
-  { name: "±5 pts", mode: "band", band: 0.05, key: "0.05" },
-  { name: "±10 pts", mode: "band", band: 0.10, key: "0.10" },
-  { name: "±15 pts", mode: "band", band: 0.15, key: "0.15" },
-  { name: "±20 pts", mode: "band", band: 0.20, key: "0.20" },
-  { name: "±25 pts", mode: "band", band: 0.25, key: "0.25" },
-  { name: "Every year", mode: "annual", key: "annual" },
+  { name: "Never (buy & hold)", key: "none", o: HOLD },
+  { name: "±5 pts", key: "0.05", o: { band: 0.05, calendar: null } },
+  { name: "±10 pts", key: "0.10", o: { band: 0.10, calendar: null } },
+  { name: "±15 pts", key: "0.15", o: { band: 0.15, calendar: null } },
+  { name: "±20 pts", key: "0.20", o: { band: 0.20, calendar: null } },
+  { name: "±25 pts", key: "0.25", o: { band: 0.25, calendar: null } },
+  { name: "Every year", key: "annual", o: { band: null, calendar: "annual" } },
 ];
 
-function renderBandTable(cfg, dates, px, bench) {
-  let html = "<thead><tr><th>Rule</th><th>Final value</th><th>After tax if sold</th><th>CAGR</th><th>After-tax CAGR</th><th>Max drawdown</th><th>Rebalances</th><th>Tax paid</th></tr></thead><tbody>";
+function renderBandTable(cfg, s, e, dates, bench) {
+  let html = "<thead><tr><th>Rule</th><th>Value at the end</th><th>After tax if sold</th><th>XIRR after tax</th><th>Worst fall</th><th>Rebalances</th><th>Tax, all years</th></tr></thead><tbody>";
   const sel = $("band").value;
   for (const r of RULES) {
-    const res = simulate(px, dates, { ...cfg, mode: r.mode, band: r.band ?? null });
-    const s = stats(res.values, dates, cfg.initial, res.liq);
-    html += `<tr class="${r.key === sel ? "sel" : ""}"><td>${r.name}</td><td>${money(res.final)}</td><td>${money(res.liq)}</td><td>${pct(s.cagr, 2)}</td><td>${pct(s.liqCagr, 2)}</td><td>${pct(s.mdd)}</td><td>${res.events.length}</td><td>${money(res.tax)}</td></tr>`;
+    const res = runMix(cfg, s, e, r.o);
+    html += `<tr class="${r.key === sel ? "sel" : ""}"><td>${r.name}</td><td>${money(res.finalValue)}</td><td>${money(res.finalAfterTax)}</td><td>${pct(res.xirr, 2)}</td><td>${pct(Math.min(...E.drawdowns(res.navs)))}</td><td>${res.trades}</td><td>${money(res.totalTax)}</td></tr>`;
   }
-  if (bench) {
-    const res = simulate(bench, dates, { ...cfg, weights: [1], mode: "none" });
-    const s = stats(res.values, dates, cfg.initial, res.liq);
-    html += `<tr style="border-top:2px solid var(--border)"><td><span class="swatch" style="background:var(${BENCH()})"></span>${DATA.bench.name} buy &amp; hold</td><td>${money(res.final)}</td><td>${money(res.liq)}</td><td>${pct(s.cagr, 2)}</td><td>${pct(s.liqCagr, 2)}</td><td>${pct(s.mdd)}</td><td>—</td><td>${money(0)}</td></tr>`;
-  }
+  html += `<tr style="border-top:2px solid var(--border)"><td><span class="swatch" style="background:var(${BENCH()})"></span>${FULL.bench.name}, same plan</td><td>${money(bench.finalValue)}</td><td>${money(bench.finalAfterTax)}</td><td>${pct(bench.xirr, 2)}</td><td>${pct(Math.min(...E.drawdowns(bench.navs)))}</td><td>—</td><td>${money(bench.totalTax)}</td></tr>`;
   $("bandTable").innerHTML = html + "</tbody>";
 }
 
@@ -744,15 +762,15 @@ function heatWeights(cfg, xa, ya, a, b) {
   return w;
 }
 
-function renderHeat(cfg, dates, px) {
+function renderHeat(cfg, s, e) {
+  if (N() < 2) { $("heat").innerHTML = ""; $("heatScale").innerHTML = ""; return; }
   const xa = +($("heatX") || { value: 0 }).value, ya = +($("heatY") || { value: 1 }).value;
   const others = IDX().filter(i => i !== xa && i !== ya).map(i => DATA.short[i]);
   const vals = {}; let lo = Infinity, hi = -Infinity;
   for (let a = 0; a <= 10; a++) for (let b = 0; a + b <= 10; b++) {
     const w = heatWeights(cfg, xa, ya, a, b);
-    const res = simulate(px, dates, { ...cfg, weights: w });
-    const s = stats(res.values, dates, cfg.initial, res.liq);
-    vals[a + "," + b] = s.liqCagr; lo = Math.min(lo, s.liqCagr); hi = Math.max(hi, s.liqCagr);
+    const v = runOn(DATA.cols, w, s, e, cfg).xirr;
+    vals[a + "," + b] = v; lo = Math.min(lo, v); hi = Math.max(hi, v);
   }
   const steps = 8, seq = [...Array(steps).keys()].map(i => css("--seq-" + i));
   const bucket = v => Math.min(steps - 1, Math.floor((v - lo) / ((hi - lo) || 1) * steps));
@@ -762,16 +780,16 @@ function renderHeat(cfg, dates, px) {
   heat.style.gridTemplateColumns = `56px repeat(11, 1fr)`;
   let html = "";
   for (let b = 10; b >= 0; b--) {
-    html += `<div class="ax">${DATA.short[ya]} ${b * 10}%</div>`;
+    html += `<div class="ax">${esc(DATA.short[ya])} ${b * 10}%</div>`;
     for (let a = 0; a <= 10; a++) {
       if (a + b > 10) { html += `<div class="cell empty"></div>`; continue; }
       const v = vals[a + "," + b], k = bucket(v), fg = (isDark() ? k < 4 : k >= 4) ? "#ffffff" : "#191919";
       const cur = exact && a === curA && b === curB ? " cur" : "";
-      html += `<div class="cell${cur}" data-a="${a}" data-b="${b}" style="background:${seq[k]};color:${fg}" title="${heatWeights(cfg, xa, ya, a, b).map((w, i) => `${DATA.short[i]} ${pct(w, 0)}`).join(" · ")} → ${pct(v, 2)} after-tax CAGR">${(v * 100).toFixed(1)}</div>`;
+      html += `<div class="cell${cur}" data-a="${a}" data-b="${b}" style="background:${seq[k]};color:${fg}" title="${heatWeights(cfg, xa, ya, a, b).map((w, i) => `${esc(DATA.short[i])} ${pct(w, 0)}`).join(" · ")} → ${pct(v, 2)} XIRR after tax">${(v * 100).toFixed(1)}</div>`;
     }
   }
   html += `<div></div>` + [...Array(11).keys()].map(a => `<div class="ax">${a * 10}%</div>`).join("");
-  html += `<div></div><div class="ax" style="grid-column: span 11">${DATA.short[xa]} → (remainder to ${others.length ? others.join(", ") : DATA.short[ya]})</div>`;
+  html += `<div></div><div class="ax" style="grid-column: span 11">${esc(DATA.short[xa])} → (remainder to ${others.length ? others.map(esc).join(", ") : esc(DATA.short[ya])})</div>`;
   heat.innerHTML = html;
   heat.querySelectorAll(".cell[data-a]").forEach(el => el.onclick = () => {
     const a = +el.dataset.a, b = +el.dataset.b;
@@ -779,10 +797,38 @@ function renderHeat(cfg, dates, px) {
     DATA.cols.forEach((col, i) => { const s = SEL.find(x => x.a === col); if (s) s.w = Math.round(w[i] * 1000) / 10; });
     update();
   });
-  $("heatScale").innerHTML = `<span>${pct(lo, 1)}</span><span class="bar">${seq.map(c => `<span style="background:${c}"></span>`).join("")}</span><span>${pct(hi, 1)}</span><span>after-tax CAGR</span>`;
+  $("heatScale").innerHTML = `<span>${pct(lo, 1)}</span><span class="bar">${seq.map(c => `<span style="background:${c}"></span>`).join("")}</span><span>${pct(hi, 1)}</span><span>XIRR after all tax</span>`;
 }
 
 const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const CLASS_RULE = {
+  eq: () => "Indian equity fund: 20% on gains within 12 months; 12.5% after that, on long-term gains above ₹1.25 lakh a year (shared by all your equity funds)",
+  gold: s => `gold ETF: your slab rate (${pct(s, 0)}) within 12 months, 12.5% after`,
+  intl: s => `international fund / FoF: your slab rate (${pct(s, 0)}) within 24 months, 12.5% after`,
+  debt: s => `debt fund: your slab rate (${pct(s, 0)}) however long you hold it`,
+};
+function renderTaxRules(cfg) {
+  const by = {};
+  DATA.cols.forEach(i => (by[FULL.classes[i]] = by[FULL.classes[i]] || []).push(FULL.short[i]));
+  $("taxRules").innerHTML = ["eq", "gold", "intl", "debt"].filter(c => by[c]).map(c => `<li><b>${by[c].map(esc).join(", ")}</b>: ${CLASS_RULE[c](cfg.slab)}.</li>`).join("") +
+    `<li>${cfg.cess ? "Plus 4% cess on the tax. " : ""}${cfg.carry ? "Unused losses carry forward 8 years. " : "Unused losses lapse at the end of each financial year. "}Tax is settled each March from your pocket; selling at the end is taxed too.</li>`;
+}
+
+function renderTax(cfg, m, dates) {
+  const g = m.gains, fys = Object.keys(m.taxByFy).map(Number).sort((a, b) => a - b);
+  const fyName = y => `FY ${y - 1}–${String(y).slice(2)}`;
+  $("taxTiles").innerHTML =
+    tile("Tax, all years", money(m.totalTax), `${pct(m.totalTax / Math.max(m.finalValue, 1))} of the value at the end`) +
+    tile("Paid along the way", money(m.totalTax - m.finalTax), `from rebalancing, in ${fys.filter(y => y !== fys[fys.length - 1] || m.finalTax === 0).length} financial years`) +
+    tile("On the final sale", money(m.finalTax), `selling everything in ${monthName(dates[dates.length - 1])}`) +
+    tile("Short-term gains realised", money(g.eq_st + g.slab_st), `equity ${money(g.eq_st)}, at your slab rate ${money(g.slab_st)}`) +
+    tile("Long-term gains realised", money(g.eq_lt + g.oth_lt), `equity ${money(g.eq_lt)}, other ${money(g.oth_lt)} (incl. the final sale)`);
+  $("taxNote").textContent = `Your mix and plan, ${monthName(dates[0])} to ${monthName(dates[dates.length - 1])}. Rebalancing realises gains, taxed each financial year (April–March); the rest is taxed when you sell at the end. Gains are before loss set-off.`;
+  if (!fys.length) { $("fyTable").innerHTML = "<tbody><tr><td>No tax in any year.</td></tr></tbody>"; return; }
+  $("fyTable").innerHTML = `<thead><tr><th>Financial year</th><th>Tax</th><th></th></tr></thead><tbody>` +
+    fys.map(y => `<tr><td>${fyName(y)}</td><td>${money(m.taxByFy[y])}</td><td>${y === fys[fys.length - 1] && m.finalTax > 0 ? "includes the final sale" : ""}</td></tr>`).join("") + "</tbody>";
+}
 
 function renderInvest(cfg) {
   const inv = DATA.instruments;
@@ -798,23 +844,24 @@ function renderInvest(cfg) {
     if (entry.notes) h += `<p class="inv-note">${esc(entry.notes)}</p>`;
     return h;
   };
+  const amt = w => [cfg.initial > 0 ? `${money(w * cfg.initial)} now` : "", cfg.sip > 0 ? `${money(w * cfg.sip)} a month` : ""].filter(Boolean).join(" + ");
   let html = "";
   IDX().forEach(i => {
     if (cfg.weights[i] <= 0) return;
-    html += block(DATA.assets[i], `var(${SERIES[i]})`,
-      `${pct(cfg.weights[i], 1)} of the portfolio · ${money(cfg.weights[i] * cfg.initial)} of ${money(cfg.initial)}`, inv.assets[DATA.assets[i]]);
+    html += block(DATA.assets[i], `var(${SERIES[i]})`, `${pct(cfg.weights[i], 1)} of the portfolio · ${amt(cfg.weights[i])}`, inv.assets[DATA.assets[i]]);
   });
-  if (DATA.bench) html += block(`Or simply: ${DATA.bench.name}`, `var(${BENCH()})`, "single-fund alternative (the benchmark line)", inv.assets[DATA.bench.name]);
+  html += block(`Or simply: ${FULL.bench.name}`, `var(${BENCH()})`, "single-fund alternative (the benchmark line)", inv.assets[FULL.bench.name]);
   $("investBody").innerHTML = html;
 }
 
 function renderEvents(dates, m) {
   if (!m.events.length) { $("eventTable").innerHTML = "<tbody><tr><td>No rebalances with this rule.</td></tr></tbody>"; return; }
-  let html = `<thead><tr><th>Date</th><th>Trigger</th><th>Portfolio</th>${DATA.short.map(s => `<th>${s} weight</th>`).join("")}${DATA.short.map(s => `<th>${s} trade</th>`).join("")}<th>Gain realized</th><th>Tax</th></tr></thead><tbody>`;
+  let html = `<thead><tr><th>Month</th><th>Trigger</th><th>Portfolio</th>${DATA.short.map(s => `<th>${esc(s)} weight</th>`).join("")}${DATA.short.map(s => `<th>${esc(s)} trade</th>`).join("")}<th>Gain realised</th></tr></thead><tbody>`;
   for (const e of m.events) {
-    html += `<tr><td>${dates[e.t]}</td><td>${e.trigger}</td><td>${money(e.before)}</td>${e.w.map(w => `<td>${pct(w)}</td>`).join("")}${e.trades.map(x => `<td>${x >= 0 ? "+" : "−"}${money(Math.abs(x))}</td>`).join("")}<td>${money(e.realized)}</td><td>${money(e.tax)}</td></tr>`;
+    const trig = e.worst >= 0 ? `${esc(DATA.short[e.worst])} at ${pct(e.w[e.worst])}` : "Calendar year";
+    html += `<tr><td>${monthName(dates[e.t])}</td><td>${trig}</td><td>${money(e.value)}</td>${e.w.map(w => `<td>${pct(w)}</td>`).join("")}${e.trades.map(x => `<td>${x >= 0 ? "+" : "−"}${money(Math.abs(x))}</td>`).join("")}<td>${money(e.gain)}</td></tr>`;
   }
-  $("eventTable").innerHTML = html + "</tbody>";
+  $("eventTable").innerHTML = html + `</tbody><caption style="caption-side:bottom;text-align:left;padding-top:8px;color:var(--text-secondary);font-size:12px">Gains are taxed with the rest of that financial year's (see the tax card).</caption>`;
 }
 
 // ---------- builder ----------
@@ -829,11 +876,8 @@ function buildView() {
   const cols = use.map(s => s.a), bi = FULL.bench.index;
   const s0 = Math.max(...cols.map(i => FULL.starts[i]), FULL.starts[bi]);
   SERIES = use.map(s => PALETTE[s.c]);
-  DATA = { ...FULL, cols, selW: use.map(s => +s.w || 0),
-    assets: cols.map(i => FULL.assets[i]), short: cols.map(i => FULL.short[i]), kinds: cols.map(i => FULL.kinds[i]),
-    dates: FULL.dates.slice(s0), prices: FULL.prices.slice(s0).map(r => cols.map(i => r[i])),
-    bench: { name: FULL.bench.name, prices: FULL.prices.slice(s0).map(r => r[bi]) },
-    instruments: FULL.instruments, s0 };
+  DATA = { cols, selW: use.map(s => +s.w || 0), s0,
+    assets: cols.map(i => FULL.assets[i]), short: cols.map(i => FULL.short[i]), instruments: FULL.instruments };
   DATA.latest = cols.reduce((m, i) => FULL.starts[i] > FULL.starts[m] ? i : m, cols[0]);
 }
 
@@ -899,23 +943,23 @@ function applyView() {
     $("viewNote").textContent = "Add at least one holding to see results.";
     return;
   }
-  const prevStart = $("start").value;
+  const prevStart = +$("start").value;
   buildView();
   showIdx.length = 0; IDX().forEach(() => showIdx.push(false));
-  const y0 = +DATA.dates[0].slice(0, 4), y1 = +DATA.dates[DATA.dates.length - 1].slice(0, 4);
-  $("start").innerHTML = [...Array(Math.max(1, y1 - y0)).keys()].map(k => `<option value="${y0 + k}">${k === 0 ? DATA.dates[0] : y0 + k}</option>`).join("");
-  if (prevStart && +prevStart >= y0 && +prevStart < y1) $("start").value = prevStart;
+  // start at the first month, or at the end of any December (so calendar years are whole), at least 3 years before the end
+  const last = FULL.dates.length - 1, starts = [DATA.s0];
+  for (let t = DATA.s0 + 1; t <= last - 36; t++) if (FULL.dates[t].slice(5, 7) === "12") starts.push(t);
+  $("start").innerHTML = starts.map((t, k) => `<option value="${t}">${k === 0 ? monthName(FULL.dates[t]) : "Jan " + (+FULL.dates[t].slice(0, 4) + 1)}</option>`).join("");
+  if (starts.includes(prevStart)) $("start").value = String(prevStart);
   const opt = sel => IDX().map(i => `<option value="${i}" ${i === sel ? "selected" : ""}>${esc(DATA.assets[i])}</option>`).join("");
   if (N() >= 2) {
     $("heatAxes").innerHTML = `<label>Across<select id="heatX">${opt(0)}</select></label><label>Up<select id="heatY">${opt(1)}</select></label>`;
     const fix = (changed, other) => { if ($(changed).value === $(other).value) $(other).value = String((+$(changed).value + 1) % N()); render(); };
     $("heatX").onchange = () => fix("heatX", "heatY"); $("heatY").onchange = () => fix("heatY", "heatX");
   } else $("heatAxes").innerHTML = `<span class="note">Add a second holding to compare mixes.</span>`;
-  const debt = IDX().some(isDebt);
-  $("taxDebtWrap").hidden = !debt; $("taxLabel").textContent = debt ? "Tax on other gains %" : "Tax on gains %";
   const late = DATA.latest, zero = SEL.filter(s => !(s.w > 0)).length;
-  $("viewNote").textContent = `Results from ${DATA.dates[0]} to ${DATA.dates[DATA.dates.length - 1]}` +
-    (FULL.starts[late] > 0 ? `: the history starts when the newest holding does (${FULL.assets[late]}, ${sinceOf(late)}).` : ".") +
+  $("viewNote").textContent = `History available from ${monthName(FULL.dates[DATA.s0])} to ${monthName(FULL.dates[last])}` +
+    (FULL.starts[late] > 0 ? `: it starts when the newest holding does (${FULL.assets[late]}, ${monthName(sinceOf(late))}).` : ".") +
     (zero ? ` ${zero} holding${zero > 1 ? "s" : ""} at 0% left out.` : "");
   $("subtitle").textContent = `${DATA.assets.map((a, i) => `${a} ${pct(DATA.selW[i] / DATA.selW.reduce((x, y) => x + y, 0), 1)}`).join(" · ")}. Source: ${FULL.source}.`;
   render();
@@ -926,8 +970,9 @@ function init() {
   const d = FULL.defaults;
   setMix(d.weights);
   $("band").value = d.band == null ? "none" : d.band.toFixed(2);
-  $("check").value = d.check; $("tax").value = d.tax_rate * 100; $("initial").value = d.initial;
-  $("taxDebt").value = (d.debt_tax_rate ?? 0.3) * 100;
+  $("check").value = d.check; $("contrib").value = d.contrib; $("slab").value = d.slab.toFixed(2);
+  $("cess").checked = d.cess; $("carry").checked = d.carry;
+  $("initial").value = d.initial; $("sip").value = d.sip || 0; $("sipMonths").value = d.sip_months || "";
   $("kind").textContent = FULL.kind;
   if (FULL.hub) { $("hubLink").hidden = false; $("hubLink").querySelector("a").href = FULL.hub; }
   if (FULL.instruments) {
@@ -944,8 +989,14 @@ function init() {
     const a = +$("addSel").value; if ($("addSel").value === "" || SEL.length >= MAXH) return;
     SEL.push({ a, w: round1(Math.max(0, 100 - sum())), c: freeSlot() }); update();
   };
-  ["tax", "taxDebt", "initial"].forEach(id => $(id).addEventListener("change", render));
+  ["initial", "sip", "sipMonths", "slab", "cess", "carry", "contrib"].forEach(id => $(id).addEventListener("change", render));
   ["band", "check", "start", "logscale", "rollYears"].forEach(id => $(id).addEventListener("change", render));
+  $("sipUntil").addEventListener("change", () => {           // a date: count the months from the start
+    sipBy = $("sipUntil").value ? "date" : "months";
+    if (!$("sipUntil").value) $("sipMonths").value = "";
+    render();
+  });
+  $("sipMonths").addEventListener("input", () => { sipBy = "months"; });
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
   update();
 }

@@ -16,8 +16,10 @@ which keeps trades (and capital-gains tax) rare.
 portfolio_sim/            the package
   engine.py               original engine: daily prices, lump sum, band/calendar rebalancing, flat tax
                           (interactive India/global reports, original FINDINGS sections 1-7)
-  flows.py                realistic engine: monthly prices, lump sum and/or SIP, FIFO tax lots, current Indian
-                          capital-gains rules, harvesting, target weights that change over time
+  flows.py                realistic engine: monthly prices, lump sum and/or SIP (optionally for N months), FIFO tax
+                          lots, current Indian capital-gains rules (slab rate, cess, loss carry-forward), harvesting,
+                          target weights that change over time
+  builder.py              the portfolio builder page (reports/global), on mixlab/engine.js
   study.py                shared by every flows-based study: data sources, fund costs and tax classes, the named
                           mixes (b = chosen, a = growth, c = steady, ...), month-end prices after costs, run_mix,
                           after-tax CAGR, rolling windows, index-fund tracking checks, render()
@@ -77,7 +79,9 @@ python -m portfolio_sim \
     --large data/nifty100.csv --mid data/midcap150.csv --small data/smallcap250.csv \
     --asset "Gold=data/gold_inr.csv" --asset "S&P 500=data/sp500tr_inr.csv" --short "Large,Mid,Small,Gold,S&P" \
     --benchmark data/nifty500.csv --weights 25,25,0,25,25 --band 5 --check yearly --out reports/global
-python -m portfolio_sim.builder --out reports/global   # the portfolio builder page (any holdings, any weights)
+python -m portfolio_sim.builder --out reports/global   # the portfolio builder page (any holdings, any weights,
+                                                       # lump sum + SIP until a date, full Indian tax; Mix Lab's
+                                                       # engine, checked against flows.py with node)
 ```
 
 Global assets are converted at the daily USD/INR rate and aligned to Indian trading days. Gold is COMEX futures ×

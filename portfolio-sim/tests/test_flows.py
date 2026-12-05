@@ -114,3 +114,34 @@ def test_fixed_withdrawal_grows_and_realises_taxable_gains():
     assert outs == pytest.approx([10_000, 11_000, 12_100])
     base = simulate_flows(px, FlowConfig(weights=(1.0,), classes=("eq",), initial=1_000_000, sip=0))
     assert r.final_value < base.final_value - 33_100 + 1                # the money withdrawn no longer grows
+
+
+def test_sip_months_stops_the_sip():
+    idx = pd.date_range("2020-01-31", periods=36, freq="ME")
+    px = pd.DataFrame({"A": np.linspace(100, 150, 36)}, index=idx)
+    r = simulate_flows(px, FlowConfig(weights=(1.0,), classes=("eq",), initial=1e5, sip=1e4, sip_months=12))
+    assert r.invested == 1e5 + 12 * 1e4
+    assert sum(1 for _, x in r.flows if x < 0) == 12          # 12 instalments (the lump sum shares the first)
+
+
+def test_loss_carry_forward_and_cess():
+    from portfolio_sim.flows import _Book
+    cfg = FlowConfig(weights=(1.0,), classes=("eq",), carry_forward=True, cess=0.04)
+    b = _Book(("eq",))
+    b.realised["eq_st"] = -100_000.0
+    assert b.settle(cfg, 2021) == 0 and b.carry == [[2021, 100_000.0, 0.0]]
+    b.realised["eq_st"] = 150_000.0
+    assert abs(b.settle(cfg, 2022) - 50_000 * 0.20 * 1.04) < 1e-6 and b.carry == []
+    # a long-term loss carried forward cannot offset short-term gains, and lapses after 8 years
+    b.realised["eq_lt"] = -50_000.0
+    b.settle(cfg, 2023)
+    b.realised["eq_st"] = 10_000.0
+    assert abs(b.settle(cfg, 2024) - 2_000 * 1.04) < 1e-6 and b.carry == [[2023, 0.0, 50_000.0]]
+    b.realised["oth_lt"] = 60_000.0
+    assert abs(b.settle(cfg, 2032) - 60_000 * 0.125 * 1.04) < 1e-6          # 2023's loss has lapsed
+    off = FlowConfig(weights=(1.0,), classes=("eq",))
+    b2 = _Book(("eq",))
+    b2.realised["eq_st"] = -100_000.0
+    b2.settle(off, 2021)
+    b2.realised["eq_st"] = 150_000.0
+    assert abs(b2.settle(off, 2022) - 150_000 * 0.20) < 1e-6

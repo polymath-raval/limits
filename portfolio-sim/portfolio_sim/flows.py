@@ -6,6 +6,8 @@ financial-year tax settlement use the December and March rows.
 Contributions
   initial  lump sum on the first row
   sip      amount added on every row except the last (the last row is the sale)
+  sip_months  if set, the SIP runs only on the first `sip_months` rows (row 0 included, alongside the lump sum):
+           a lump sum now plus the rest staggered over a period
   contrib  "prorata"     buy every asset at its target weight
            "underweight" send new money to assets below target first (rebalancing without selling)
 
@@ -21,7 +23,10 @@ Tax (current rules, applied to the whole period; the 2024 Budget rates)
   asset class "gold" (gold ETF)              held > 365 days: 12.5%; otherwise the slab rate
   asset class "intl" (international FoF)     held > 730 days: 12.5%; otherwise the slab rate
   Losses: short-term losses offset any gains (short-term first), long-term losses only long-term gains, within
-  the financial year (April–March); no carry-forward. Units are sold first-in-first-out.
+  the financial year (April–March). With carry_forward=True, losses left over carry forward up to 8 financial
+  years (short-term ones against any later gains, long-term ones against long-term gains only); otherwise they lapse.
+  cess: health & education cess on the tax (0.04 under current rules; off by default). Units are sold
+  first-in-first-out.
   Tax is paid from the investor's pocket at each financial-year end (not from the portfolio) and appears as a
   cash outflow in the XIRR.
 
@@ -58,6 +63,9 @@ class FlowConfig:
     exemption: float = LT_EXEMPT
     st_eq: float = ST_EQ                     # short-term rate on Indian equity
     lt: float = LT                           # long-term rate (all classes)
+    sip_months: int | None = None            # SIP only on the first N rows (None: every row but the last)
+    cess: float = 0.0                        # e.g. 0.04: health & education cess on top of the tax
+    carry_forward: bool = False              # carry unused capital losses forward (8 financial years)
     flat: bool = False                       # True: ignore holding periods, every gain taxed at `lt`, no exemption
     on_target_change: bool = False           # with a schedule: also rebalance (any month) whenever the target changes
     withdraw: float = 0.0                    # yearly withdrawal as a share of the portfolio's value (0.01 = 1%)
@@ -144,6 +152,7 @@ class _Book:
         self.lots = [[] for _ in classes]          # each lot: [buy_date, units, cost_per_unit]
         self.realised = self._empty()
         self.lifetime = self._empty()             # gains booked per bucket over the whole run (before set-off)
+        self.carry = []                           # [fy, short-term loss, long-term loss] brought forward
 
     @staticmethod
     def _empty():
@@ -179,13 +188,13 @@ class _Book:
         return [(k, price - l[2]) for k, l in enumerate(self.lots[i])
                 if (d - l[0]).days > HOLD_DAYS["eq"] and price > l[2]]
 
-    def settle(self, cfg: FlowConfig) -> float:
+    def settle(self, cfg: FlowConfig, fy: int = 0) -> float:
         """Tax for the financial year just ended, with loss set-off; resets the year."""
         r = self.realised
         for k, v in r.items():
             self.lifetime[k] += v
         if cfg.flat:
-            tax = cfg.lt * max(0.0, sum(r.values()))
+            tax = cfg.lt * max(0.0, sum(r.values())) * (1 + cfg.cess)
             self.realised = self._empty()
             return tax
         st = {"eq_st": (r["eq_st"], cfg.st_eq), "slab_st": (r["slab_st"], cfg.slab)}
@@ -202,8 +211,20 @@ class _Book:
             use = min(lt_pos[k], lt_loss); lt_pos[k] -= use; lt_loss -= use
         for k in ("oth_lt", "eq_lt"):                      # leftover short-term losses against long-term gains
             use = min(lt_pos[k], st_loss); lt_pos[k] -= use; st_loss -= use
+        if cfg.carry_forward:
+            self.carry = [c for c in self.carry if fy - c[0] <= 8]
+            for c in self.carry:                           # oldest first
+                for k in ("oth_lt", "eq_lt"):              # brought-forward long-term losses: long-term gains only
+                    use = min(lt_pos[k], c[2]); lt_pos[k] -= use; c[2] -= use
+                for k in sorted(st_pos, key=lambda k: -st[k][1]):   # short-term ones: any gains
+                    use = min(st_pos[k], c[1]); st_pos[k] -= use; c[1] -= use
+                for k in ("oth_lt", "eq_lt"):
+                    use = min(lt_pos[k], c[1]); lt_pos[k] -= use; c[1] -= use
+            self.carry = [c for c in self.carry if c[1] > 1e-9 or c[2] > 1e-9]
+            if st_loss > 1e-9 or lt_loss > 1e-9:
+                self.carry.append([fy, st_loss, lt_loss])
         tax = (st_pos["eq_st"] * cfg.st_eq + st_pos["slab_st"] * cfg.slab
-               + max(0.0, lt_pos["eq_lt"] - cfg.exemption) * cfg.lt + lt_pos["oth_lt"] * cfg.lt)
+               + max(0.0, lt_pos["eq_lt"] - cfg.exemption) * cfg.lt + lt_pos["oth_lt"] * cfg.lt) * (1 + cfg.cess)
         self.realised = self._empty()
         return tax
 
@@ -260,7 +281,8 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig, schedule: pd.DataFrame
             nav = total / units_total
         # contributions
         last = t == len(idx) - 1
-        amount = 0.0 if last else cfg.sip + (cfg.initial if t == 0 else 0.0)   # final row only sells
+        sip = cfg.sip if cfg.sip_months is None or t < cfg.sip_months else 0.0
+        amount = 0.0 if last else sip + (cfg.initial if t == 0 else 0.0)   # final row only sells
         if amount > 0:
             alloc = _allocate(held, target, amount, cfg.contrib)
             for i in range(n):
@@ -316,7 +338,7 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig, schedule: pd.DataFrame
                         room -= sell_units * gpu
                         book.buy(i, d, sell_units * p[i], p[i])        # rebuy at today's price
                     book.lots[i] = [l for l in book.lots[i] if l[1] > 1e-12]
-            tax = book.settle(cfg)
+            tax = book.settle(cfg, fy_of(d))
             if tax > 0:
                 tax_by_fy[fy_of(d)] = tax_by_fy.get(fy_of(d), 0.0) + tax
                 flows.append((d, -tax))
@@ -331,7 +353,7 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig, schedule: pd.DataFrame
         u = book.units(i)
         if u > 0:
             book.sell(i, d, u * p[i], p[i])
-    final_tax = book.settle(cfg)
+    final_tax = book.settle(cfg, fy_of(d))
     if final_tax > 0:
         tax_by_fy[fy_of(d)] = tax_by_fy.get(fy_of(d), 0.0) + final_tax
     flows.append((d, final_value - final_tax))
