@@ -69,13 +69,14 @@
   },
   {
    "id": "factormix",
-   "title": "Factor India: Momentum 50 + Value 50",
+   "title": "Factor India: Momentum 50 + Value 50, and value only",
    "tier": "test",
    "path": "experiments/factormix/report.html",
-   "desc": "Nifty500 Momentum 50 and Nifty500 Value 50 (25% each) in place of Nifty 100 and Midcap 150, with gold and the S&P 500 at 25% each. Includes a half-and-half version and the real index funds.",
-   "goal": "Goals met 2/4: return per risk and little given up pass; misses 'better than its parts' (beats the S&P 500 on return per risk in only 51–57% of rolling windows, needs 60%) and 'cushion' (worst 12 months −28.8% vs −28.4% for the S&P 500). Not promoted; the half-and-half version meets 3/4.",
+   "desc": "Nifty500 Momentum 50 and Nifty500 Value 50 (25% each) in place of Nifty 100 and Midcap 150, with gold and the S&P 500 at 25% each. Also value-only versions (Value 50 at 50%; Nifty 100 + Value 50), a half-and-half version, and the real index funds.",
+   "goal": "Momentum + Value 2/4; value only 1/4; Nifty 100 + Value 50 3/4 (fails 'better than its parts': trails the S&P 500 on return per risk in most windows); half-and-half 3/4. None promoted.",
    "findings": [
-    "<b>Factor India:</b> 17.1% a year after all tax vs 15.0% for the lead mix on NSE's back-calculated history, with a similar worst fall (−34% vs −32%). But Momentum 50 launched only in June 2024 and has trailed Nifty 500 by 7.7 points a year since; Value 50 (live since 2018) has done well."
+    "<b>Factor India:</b> Momentum + Value made 17.1% a year after tax vs 15.0% for the lead mix on NSE's back-calculated history, with a similar worst fall; Momentum 50 launched only in June 2024 and has trailed Nifty 500 since.",
+    "<b>Value only:</b> Value 50 at 50% made 16.2% but with more swings (return ÷ volatility 0.97 vs 1.15); Nifty 100 + Value 50 made 15.2% with a −31% worst fall and 3/4 goals. On live value data (Oct 2018 on) it met 3/4, the lead mix 3/4."
    ]
   },
   {

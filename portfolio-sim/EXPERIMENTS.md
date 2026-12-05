@@ -27,6 +27,8 @@ Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage F
 | 20% extra gold | 4/4 | 14.6% | 1.24 | −24% | Qualifies |
 | Momentum 50 / Value 50 / Gold / S&P 500, 25 each | 2/4 (fails 2, 3) | 17.1% | 1.17 | −34% | No |
 | Half plain, half factor India | 3/4 (fails 3) | 16.2% | 1.18 | −33% | No |
+| Value only: Value 50 50 / Gold 25 / S&P 500 25 | 1/4 (fails 2, 3, 4) | 16.2% | 0.97 | −33% | No |
+| Nifty 100 / Value 50 / Gold / S&P 500, 25 each | 3/4 (fails 2) | 15.2% | 1.07 | −31% | No |
 
 - **Trend filter** (`reports/experiments/trend/`): halved the worst fall and cut the 2008 loss to −3% (vs −26%), but
   after all tax it returned 10.8% a year vs 15.0%: 115 trades, 53 whipsaws, ₹13.5 L of short-term gains. It fails goal
@@ -45,6 +47,11 @@ Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage F
   worse than the S&P 500's (−28.4%). Most of the history is hindsight: Momentum 50 was launched in June 2024 (edge over
   Nifty 500 +7.7 points a year before, −7.7 since, in 2.5 years) and Value 50 in October 2018 (+2.2 before, +5.4 since).
   Real index funds trail their index by 0.4–0.9 points a year. Half plain, half factor meets 3/4 at 16.2%.
+  **Value only:** with Value 50 as the whole India half (50%) the mix made 16.2% a year but swung more (volatility
+  16.8% vs 13.0%; return per risk 0.97 vs 1.15) and stayed below a previous peak longer than Nifty 100: 1/4. Keeping
+  Nifty 100 and putting Value 50 in place of Midcap 150 made 15.2% with a −31% worst fall and met 3/4, missing only
+  'better than its parts' (it beat the S&P 500 on return per risk in only 41–43% of rolling windows). On live value data
+  alone (Oct 2018 – Nov 2026): Nifty 100 + Value 50 3/4 at 16.8%, value only 0/4 at 18.1%, lead mix 3/4 at 16.0%.
 
 Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`).
 

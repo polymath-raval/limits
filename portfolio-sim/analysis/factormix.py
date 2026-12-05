@@ -29,6 +29,8 @@ pts = lambda x: f"{'+' if x >= 0 else '−'}{abs(x) * 100:.1f} pts"
 
 FACTOR = {"MO": 25, "VA": 25, "G": 25, "U": 25}
 HALF = {"L": 12.5, "M": 12.5, "MO": 12.5, "VA": 12.5, "G": 25, "U": 25}
+VALUE = {"VA": 50, "G": 25, "U": 25}                     # value only: Value 50 is the whole India half
+VAL_L = {"L": 25, "VA": 25, "G": 25, "U": 25}            # value in place of Midcap 150, Nifty 100 kept
 LAUNCH = {"VA": "2018-10-24", "MO": "2024-06-05"}       # NSE Indices launch announcements (approximate dates)
 FUNDS = {"MO": {152875: "Motilal Oswal", 152881: "Nippon India", 153003: "Bandhan"},
          "VA": {151739: "UTI", 152990: "Bandhan"}}
@@ -45,6 +47,8 @@ def main():
         Strategy("base", "Lead: equal weight Nifty 100 / Midcap 150 / Gold / S&P 500", BASE, ref=False),
         Strategy("fv", "Momentum 50 / Value 50 / Gold / S&P 500, 25 each", FACTOR, color="--c1"),
         Strategy("half", "Half plain, half factor: N100 / Mid150 / Mom / Value 12.5 each, Gold 25, S&P 25", HALF, color="--c2"),
+        Strategy("vo", "Value only: Value 50 50 / Gold 25 / S&P 500 25", VALUE, color="--c3"),
+        Strategy("vl", "Nifty 100 / Value 50 / Gold / S&P 500, 25 each", VAL_L, color="--c4"),
         Strategy("mo", "Nifty500 Momentum 50 alone", {"MO": 100}, ref=True),
         Strategy("va", "Nifty500 Value 50 alone", {"VA": 100}, ref=True),
         Strategy("n500", "Nifty 500 index fund only", {"N": 100}, ref=True),
@@ -70,7 +74,10 @@ def main():
     own = {k: stats(run_mix(pm, {k: 100})) for k in ("MO", "VA")}
     fvs = stats(run_mix(pm, {k: v / 100 for k, v in FACTOR.items()}))
     late = {k: {"mix": stats(run_mix(pm, {a: v / 100 for a, v in w.items()}, pd.Timestamp(LAUNCH["VA"]))),
-                "n": stats(run_mix(pm, {"N": 1.0}, pd.Timestamp(LAUNCH["VA"])))} for k, w in (("fv", FACTOR), ("base", BASE))}
+                "n": stats(run_mix(pm, {"N": 1.0}, pd.Timestamp(LAUNCH["VA"])))} for k, w in (("fv", FACTOR), ("base", BASE), ("vo", VALUE), ("vl", VAL_L))}
+    # Value is live from Oct 2018: score the value mixes (and the lead) on the four goals over that span alone.
+    from portfolio_sim.goals import score_mix
+    live = {k: score_mix(pm, {a: v / 100 for a, v in w.items()}, start=LAUNCH["VA"]) for k, w in (("base", BASE), ("vo", VALUE), ("vl", VAL_L))}
 
     def verdict(T, C, roll):
         b, f, h, mo, va, n = (T.loc[k] for k in ("base", "fv", "half", "mo", "va", "n500"))
@@ -82,6 +89,8 @@ def main():
             f"<b>Against its own parts:</b> return ÷ volatility {fvs['per_vol']:.2f} vs {own['MO']['per_vol']:.2f} for Momentum 50 and {own['VA']['per_vol']:.2f} for Value 50; worst fall {pct(fvs['max_dd'], 0)} vs {pct(own['MO']['max_dd'], 0)} and {pct(own['VA']['max_dd'], 0)}. On their own: Momentum {pct(mo.cagr, 1)} a year, Value {pct(va.cagr, 1)}, Nifty 500 {pct(n.cagr, 1)}.",
             f"<b>The big caveat: most of this is hindsight.</b> Nifty500 Momentum 50 was launched in June 2024, Value 50 in October 2018; NSE back-calculated both to 2005. Momentum's edge over Nifty 500 was {pts(L['MO']['pre_edge'])} a year before launch and {pts(L['MO']['post_edge'])} in the {L['MO']['post_years']:.1f} years since; Value's was {pts(L['VA']['pre_edge'])} before and {pts(L['VA']['post_edge'])} since ({L['VA']['post_years']:.1f} years). Factor indices tend to look best on the history they were designed on.",
             f"<b>Since Value 50's launch (Oct 2018), with live value data:</b> factor mix {pct(late['fv']['mix']['ret'])} a year, worst fall {pct(late['fv']['mix']['max_dd'], 0)}; lead mix {pct(late['base']['mix']['ret'])}, {pct(late['base']['mix']['max_dd'], 0)}; Nifty 500 {pct(late['fv']['n']['ret'])}. (Momentum's part of this period is still back-calculated until mid-2024.)",
+            f"<b>Value only</b> (Value 50 at 50%, gold and the S&P 500 at 25% each): {pct(T.loc['vo'].cagr, 2)} a year, return ÷ volatility {T.loc['vo'].per_vol:.2f}, worst fall {pct(T.loc['vo'].max_dd, 0)}, worst 12 months {pct(T.loc['vo'].worst_12m, 0)}. <b>Nifty 100 + Value 50</b> (value in place of Midcap 150): {pct(T.loc['vl'].cagr, 2)}, {T.loc['vl'].per_vol:.2f}, {pct(T.loc['vl'].max_dd, 0)}.",
+            "<b>On live value data only (Oct 2018 – Nov 2026), four goals:</b> " + "; ".join(f"{n} {live[k]['n_pass']}/4 ({pct(live[k]['mix']['ret'])} a year, return ÷ volatility {live[k]['mix']['per_vol']:.2f}, worst fall {pct(live[k]['mix']['max_dd'], 0)})" for k, n in (("base", "lead mix"), ("vo", "value only"), ("vl", "Nifty 100 + Value 50"))) + ". Eight years with one big crash (COVID), so a short test.",
             "<b>Real funds:</b> " + "; ".join(f"{r.amc} {'Momentum' if r.index == 'MO' else 'Value'} 50 fund {pct(r.fund_cagr)} a year since {r.since[:7]} vs the index's {pct(r.index_cagr)} ({pts(r.gap)})" for r in F.itertuples()) + f". The funds trail by about 0.4–0.9 points a year, in line with the 0.4% cost assumed here; tracking error {pct(F.tracking_error.min(), 1)}–{pct(F.tracking_error.max(), 1)} a year. Momentum funds have only existed since late 2024, through momentum's worst stretch.",
             f"<b>Half-and-half</b> (plain and factor India side by side): {pct(h.cagr, 2)} a year, return ÷ volatility {h.per_vol:.2f}, worst fall {pct(h.max_dd, 0)}: a middle path if you believe in the factors but not fully.",
             f"<b>Turnover and tax:</b> {int(f.trades)} rebalances vs {int(b.trades)}; tax paid {f.tax / 1e5:.1f} L vs {b.tax / 1e5:.1f} L. The index funds' own internal trading isn't taxed to you, but its cost shows up in the funds' tracking gap.",
@@ -100,6 +109,8 @@ def main():
     print(pd.DataFrame(launch).round(4).to_string(index=False))
     print(F[["index", "amc", "since", "fund_cagr", "index_cagr", "gap", "tracking_error"]].round(4).to_string(index=False))
     print("own parts", {k: round(v["per_vol"], 2) for k, v in own.items()}, "fv", round(fvs["per_vol"], 2))
+    for k, g in live.items():
+        print("live", k, g["passes"], round(g["mix"]["ret"], 4), round(g["mix"]["per_vol"], 3), round(g["mix"]["max_dd"], 3), round(g["mix"]["worst_12m"], 3), "g2", g["g2"], "g3", g["g3"], "g4", g["g4"])
     print("since Oct 2018", {k: (round(v["mix"]["ret"], 4), round(v["mix"]["max_dd"], 3)) for k, v in late.items()}, round(late["fv"]["n"]["ret"], 4))
 
 
