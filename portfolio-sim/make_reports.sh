@@ -105,6 +105,7 @@ python3 analysis/sleeve.py
 python3 analysis/factormix.py
 python3 analysis/world.py
 python3 analysis/withdraw.py
+python3 analysis/stagger.py
 
 echo "== Hub cards and the experiments page (from catalog.json)"
 python3 tools/build_indexes.py

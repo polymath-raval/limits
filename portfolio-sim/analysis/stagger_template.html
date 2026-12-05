@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lump Sum vs Spreading</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>/*__BASE_CSS__*/</style>
+<style>
+td.neg { color: var(--bad); } td.pos { color: var(--good); }
+tr.sel td { font-weight: 600; }
+.yr td, .yr th { text-align: center; padding: 6px 4px; font-size: 12px; }
+.yr td:first-child, .yr th:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../../index.html">← All reports</a></p>
+  <h1>Lump sum vs spreading over 3 years</h1>
+  <p class="sub" id="subtitle"></p>
+
+  <div class="tabs" id="pTabs" role="group" aria-label="Portfolio"></div>
+  <div class="tabs" id="hTabs" role="group" aria-label="Holding period"></div>
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2>Verdict</h2>
+    <ul class="takeaways" id="takeaways"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Every plan against investing at once</h2>
+    <p class="note" id="planNote"></p>
+    <div class="table-wrap"><table id="planTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>By start month</h2>
+    <p class="note">How much more (above zero) or less (below) each spreading plan ended with than investing everything at once, for money started in that month. The shaded line is how far Nifty 500 was below its high at the start (right axis).</p>
+    <div class="legend" id="chartLegend"></div>
+    <div class="chart-box"><canvas id="chart" aria-label="Spreading vs lump sum by start month"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Does the market at the start matter?</h2>
+    <p class="note">Share of start months in which each plan ended ahead of investing at once, and the median difference, grouped by where Nifty 500 stood at the start. The groups overlap (a rally month can also be near a high).</p>
+    <div class="table-wrap"><table id="bucketTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>By start year</h2>
+    <p class="note">Share of the start months in each year in which spreading over 36 months ended ahead.</p>
+    <div class="table-wrap"><table id="yearTable" class="yr"></table></div>
+  </section>
+
+  <section class="card">
+    <details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details>
+  </section>
+</main>
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 0) => x == null || !isFinite(x) ? "—" : (x * 100).toFixed(d).replace("-", "−") + "%";
+const sgn = (x, d = 1) => x == null || !isFinite(x) ? "—" : (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%";
+const lakh = x => "₹" + (x / 1e5).toFixed(1) + " L";
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const mon = d => MON[+d.slice(5, 7) - 1] + " " + d.slice(0, 4);
+const COLORS = { s12: "--c2", s24: "--c3", s36: "--c1", h36: "--c4" };
+let P = "lead", H = 7, chart = null;
+
+function tabs(id, items, cur, set) {
+  $(id).innerHTML = items.map(([k, n]) => `<button type="button" aria-pressed="${String(k) === String(cur)}" data-k="${k}">${n}</button>`).join("");
+  $(id).querySelectorAll("button").forEach(b => b.onclick = () => { set(b.dataset.k); draw(); });
+}
+
+function draw() {
+  tabs("pTabs", Object.entries(DATA.portfolios), P, k => P = k);
+  tabs("hTabs", DATA.horizons.map(h => [h, `Sold after ${h} years`]), H, k => H = +k);
+  const S = DATA.summary[`${P}|${H}`], pl = S.plans, L = pl.lump, X = pl.s36;
+  $("tiles").innerHTML = [
+    ["36-month spread beat a lump sum", pct(X.win), `in ${S.n} start months`],
+    ["Median difference", sgn(X.med), `ending ${lakh(X.end_med)} vs ${lakh(L.end_med)}`],
+    ["Best case for spreading", sgn(X.hi), `started ${mon(X.hi_at)}`],
+    ["Worst case for spreading", sgn(X.lo), `started ${mon(X.lo_at)}`],
+    ["Deepest loss on money put in", `${pct(X.worst_min)} vs ${pct(L.worst_min)}`, "spread vs at once"],
+  ].map(([k, v, d]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+
+  $("planNote").textContent = `${DATA.portfolios[P]}; ₹${DATA.total / 1e5} lakh each time; sold ${H} years after each start month (${S.n} start months, ${mon(S.series.starts[0])} to ${mon(S.series.starts[S.series.starts.length - 1])}). Amounts are what you have after selling and all tax.`;
+  let h = `<thead><tr><th>Plan</th><th>Beat at once</th><th>Median difference</th><th>Best</th><th>Worst</th><th>Median ending</th><th>10th percentile ending</th><th>Lowest ending</th><th>Liquid-fund interest (median)</th><th>Deepest loss on money put in</th></tr></thead><tbody>`;
+  for (const [k, n] of DATA.plans) {
+    const p = pl[k], lump = k === "lump";
+    h += `<tr class="${k === "s36" ? "sel" : ""}"><td><span class="sw" style="background:${lump ? css("--ink") : css(COLORS[k])}"></span>${n}</td>` +
+      `<td>${lump ? "—" : pct(p.win)}</td><td class="${lump ? "" : p.med < 0 ? "neg" : "pos"}">${lump ? "—" : sgn(p.med)}</td>` +
+      `<td>${lump ? "—" : `${sgn(p.hi)} (${mon(p.hi_at)})`}</td><td>${lump ? "—" : `${sgn(p.lo)} (${mon(p.lo_at)})`}</td>` +
+      `<td>${lakh(p.end_med)}</td><td>${lakh(p.end_p10)}</td><td>${lakh(p.end_min)} (${mon(p.end_min_at)})</td>` +
+      `<td>${lump ? "—" : lakh(p.park_med)}</td><td>${pct(p.worst_min)} (${mon(p.worst_min_at)})</td></tr>`;
+  }
+  $("planTable").innerHTML = h + "</tbody>";
+
+  const keys = DATA.plans.map(p => p[0]).filter(k => k !== "lump"), name = Object.fromEntries(DATA.plans);
+  $("chartLegend").innerHTML = keys.map(k => `<span><span class="line-key" style="border-color:${css(COLORS[k])}"></span>${name[k]}</span>`).join("") +
+    `<span><span class="line-key" style="border-color:${css("--text-secondary")};border-top-style:dotted"></span>Nifty 500 below its high (right axis)</span>`;
+  if (window.Chart) {
+    const grid = css("--grid"), txt = css("--text-secondary");
+    const ds = keys.map(k => ({ label: name[k], data: S.series[k], borderColor: css(COLORS[k]), backgroundColor: css(COLORS[k]), borderWidth: k === "s36" ? 2.5 : 1.5, pointRadius: 0, yAxisID: "y" }));
+    ds.push({ label: "Nifty 500 below its high", data: S.series.dd, borderColor: txt, borderDash: [2, 3], borderWidth: 1, pointRadius: 0, fill: { target: "origin" }, backgroundColor: "rgba(127,127,127,0.12)", yAxisID: "y2" });
+    if (chart) chart.destroy();
+    chart = new Chart($("chart"), { type: "line", data: { labels: S.series.starts, datasets: ds }, options: {
+      animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => "Started " + mon(i[0].label), label: c => `${c.dataset.label}: ${c.dataset.yAxisID === "y" ? sgn(c.parsed.y) : pct(c.parsed.y)}` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 10, callback: function (v) { return this.getLabelForValue(v).slice(0, 4); } } },
+        y: { grid: { color: grid }, ticks: { color: txt, callback: v => sgn(v, 0) }, title: { display: true, text: "vs all at once", color: txt } },
+        y2: { position: "right", max: 0, grid: { display: false }, ticks: { color: txt, callback: v => pct(v) } } } } });
+  }
+
+  let b = `<thead><tr><th>Start month</th><th>Months</th>${keys.map(k => `<th>${name[k]}</th>`).join("")}</tr></thead><tbody>`;
+  for (const r of S.buckets) b += `<tr><td>${r.name}</td><td>${r.n}</td>${keys.map(k => { const p = r.plans[k]; return `<td class="${p.med == null ? "" : p.med < 0 ? "neg" : "pos"}">${p.win == null ? "—" : `${pct(p.win)} ahead, median ${sgn(p.med)}`}</td>`; }).join("")}</tr>`;
+  $("bucketTable").innerHTML = b + "</tbody>";
+
+  $("yearTable").innerHTML = `<thead><tr><th></th>${S.years.map(y => `<th>${y}</th>`).join("")}</tr></thead><tbody>` +
+    ["s12", "s36"].map(k => `<tr><td>${name[k]}</td>${S.byYear[k].map(x => `<td style="background:color-mix(in srgb, ${css("--good")} ${Math.round(x * 60)}%, transparent)">${pct(x)}</td>`).join("")}</tr>`).join("") + "</tbody>";
+}
+
+function init() {
+  $("subtitle").textContent = `₹${DATA.total / 1e5} lakh invested at once, or spread evenly over 12, 24 or 36 months (waiting money in a liquid fund), started in every month of ${DATA.period}. After all Indian tax.`;
+  $("takeaways").innerHTML = DATA.verdict.map(v => `<li>${v}</li>`).join("");
+  $("method").innerHTML = DATA.method.map(v => `<li>${v}</li>`).join("");
+  draw();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>

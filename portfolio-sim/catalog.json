@@ -92,6 +92,17 @@
    ]
   },
   {
+   "id": "stagger",
+   "title": "Lump sum vs spreading over 3 years",
+   "tier": "test",
+   "path": "experiments/stagger/report.html",
+   "desc": "₹36 lakh invested at once, or spread evenly over 12, 24 or 36 months (waiting money in a liquid fund), started in every month since July 2006 and sold 5, 7 or 10 years later. Lead mix, Nifty 500 alone and Midcap 150 alone, after all tax.",
+   "goal": "A deployment question, not a mix: promotion doesn't apply. Spreading lowers the deepest paper loss on money put in (goal 3) but usually costs return (goal 4).",
+   "findings": [
+    "<b>Spreading over 3 years usually ends with less:</b> sold 7 years after the start, the lead mix spread over 36 months beat investing at once in 5% of 161 start months (median 10% less at the end); Nifty 500 alone 34% (median −6%), Midcap 150 alone 33% (−10%). It wins only when a crash comes during the spreading years (2007–08 starts). After a 30%+ yearly rally in Nifty 500, spreading Nifty 500 alone won 69% of the time (overlapping starts); the lead mix only 13%. What it buys: a smaller deepest loss on money put in (lead mix −25% vs −32%; Nifty 500 −41% vs −61%)."
+   ]
+  },
+  {
    "id": "withdraw",
    "title": "Just for fun: withdrawing every year",
    "tier": "test",

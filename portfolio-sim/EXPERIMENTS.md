@@ -70,7 +70,17 @@ Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage F
   the goals are the same because the value per rupee invested is. After 2008 the 1% fell 14% with the mix vs 37% with
   Nifty 500 alone. Engine: `withdraw`, `withdraw_fixed`, `withdraw_growth`, `withdraw_month` in `FlowConfig`.
 
-Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`, `world.py`, `withdraw.py`).
+- **Lump sum vs spreading over 3 years** (`reports/experiments/stagger/`): ₹36 lakh at once, or evenly over 12, 24 or
+  36 months, or half now and half over 36 months, with the waiting money in a liquid fund (STP, interest taxed at the
+  30% slab), for every start month from July 2006, sold 5, 7 or 10 years later. Lead mix, 7 years: the 36-month spread
+  beat a lump sum in 5% of 161 start months and ended a median 10% poorer (₹77.4 L vs ₹85.8 L); 12 months won 21%.
+  Nifty 500 alone: 34% (median −6%); Midcap 150 alone: 33% (−10%). Spreading wins only when a big fall lands inside the
+  spreading years (starts in 2006–08, 2010–11, 2018 for Nifty 500; no year for the lead mix). After a 30%+ yearly rally
+  in Nifty 500, spreading Nifty 500 over 36 months won 69% (median +2.4%), but those starts overlap heavily; for the
+  lead mix only 13%, as gold, the S&P 500 and rebalancing already buy the dip. What spreading buys is a smaller deepest
+  loss on money put in (lead mix −25% vs −32%; Nifty 500 −41% vs −61%). Engine: `sip_months` in `FlowConfig`.
+
+Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`, `world.py`, `withdraw.py`, `stagger.py`).
 
 ## Archive
 
