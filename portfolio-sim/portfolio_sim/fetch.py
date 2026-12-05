@@ -92,9 +92,13 @@ def main(argv=None):
     p.add_argument("--cached", action="store_true", help="with --gsec: reuse downloaded index/yield files")
     p.add_argument("--global", dest="glob", action="store_true",
                    help="fetch S&P 500 TR and gold in INR from Yahoo Finance instead of Nifty indices")
+    p.add_argument("--world", action="store_true", help="build MSCI World net total return in INR (Yahoo; needs usdinr.csv)")
     p.add_argument("--cash", action="store_true",
                    help="fetch liquid- and arbitrage-fund NAV histories (mfapi.in) used as cash-like sleeves")
     a = p.parse_args(argv)
+    if a.world:
+        fetch_world(date.fromisoformat(a.start), date.fromisoformat(a.end), Path(a.out))
+        return
     if a.cash:
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         fetch_cash_funds(out)
@@ -170,6 +174,31 @@ def fetch_global(start: date, end: date, out: Path) -> None:
         df = pd.DataFrame({"Date": inr.index, "Close": inr.round(4).to_numpy()})
         df.to_csv(out / f"{slug}.csv", index=False, date_format="%Y-%m-%d")
         print(f"{desc}: {len(df)} days, {df.Date.iloc[0].date()} → {df.Date.iloc[-1].date()} → {out / slug}.csv")
+
+
+# MSCI World net total return in INR. MSCI's own site isn't reachable, so: the iShares MSCI World ETF (URTH, dividends
+# reinvested via Yahoo's adjusted close, its 0.24% fee added back) from its Jan 2012 launch, and before that the MSCI World
+# price index (^990100-USD-STRD) plus a 2.4% yearly net dividend yield (URTH vs the price index averaged 2.1% a year over
+# 2012-2026 after its fee; yields were if anything higher before 2012, so the early years are slightly understated).
+WORLD_YIELD, URTH_FEE = 0.024, 0.0024
+
+
+def fetch_world(start: date, end: date, out: Path) -> None:
+    px = yahoo_daily("^990100-USD-STRD", start - timedelta(days=10), end)
+    etf = yahoo_daily("URTH", date(2012, 1, 1), end)
+    t = (px.index - px.index[0]).days / 365.25
+    synth = px * (1 + WORLD_YIELD) ** t
+    t2 = (etf.index - etf.index[0]).days / 365.25
+    real = etf * (1 + URTH_FEE) ** t2
+    cut = etf.index[0]
+    real = real * synth.asof(cut) / real.iloc[0]
+    usd = pd.concat([synth[synth.index < cut], real])
+    fx = pd.read_csv(out / "usdinr.csv", parse_dates=["Date"]).set_index("Date")["Close"]
+    days = usd.index.union(fx.index)
+    inr = (usd.reindex(days).ffill() * fx.reindex(days).ffill()).dropna().loc[str(start):]
+    inr = inr[inr.index.isin(usd.index)]
+    pd.DataFrame({"Date": inr.index, "Close": inr.round(4).to_numpy()}).to_csv(out / "msciworld_tr_inr.csv", index=False, date_format="%Y-%m-%d")
+    print(f"MSCI World TR (INR): {len(inr)} days, {inr.index[0].date()} → {inr.index[-1].date()}; URTH from {cut.date()}")
 
 
 # ---------------------------------------------------------------------------

@@ -25,19 +25,20 @@ SOURCES = {
     "G": "data/gold_inr.csv", "U": "data/sp500tr_inr.csv", "FX": "data/usdinr.csv",
     "LQ": "data/liquid_fund.csv", "AR": "data/arbitrage_fund.csv", "GS": "data/gsec10y_tr.csv",
     "MO": "data/factors/nifty500momentum50.csv", "VA": "data/factors/nifty500value50.csv",
+    "W": "data/msciworld_tr_inr.csv",
 }
 NAMES = {"L": "Nifty 100", "M": "Midcap 150", "S": "Smallcap 250", "LM": "LargeMidcap 250", "MC": "Microcap 250",
          "N": "Nifty 500", "G": "Gold", "U": "S&P 500", "FX": "USD/INR",
          "LQ": "Liquid fund", "AR": "Arbitrage fund", "GS": "10-year G-Sec",
-         "MO": "Nifty500 Momentum 50", "VA": "Nifty500 Value 50"}
+         "MO": "Nifty500 Momentum 50", "VA": "Nifty500 Value 50", "W": "MSCI World"}
 # Yearly drag for a typical Direct-plan index fund / ETF on each index. Microcap: what the only fund actually trailed
 # its index by (2023-2026), far above its expense ratio.
 # Liquid and arbitrage funds are real fund NAVs (regular plans), already after their costs.
 COSTS = {"L": 0.0020, "M": 0.0020, "S": 0.0025, "LM": 0.0030, "MC": 0.0150, "N": 0.0020, "G": 0.0040, "U": 0.0050,
-         "LQ": 0.0, "AR": 0.0, "GS": 0.0020, "MO": 0.0040, "VA": 0.0040}
+         "LQ": 0.0, "AR": 0.0, "GS": 0.0020, "MO": 0.0040, "VA": 0.0040, "W": 0.0050}
 # Arbitrage funds are taxed as equity; liquid funds and bonds bought since Apr 2023 at the slab rate ("debt").
 CLASS = {"L": "eq", "M": "eq", "S": "eq", "LM": "eq", "MC": "eq", "N": "eq", "G": "gold", "U": "intl",
-         "AR": "eq", "LQ": "debt", "GS": "debt", "MO": "eq", "VA": "eq"}
+         "AR": "eq", "LQ": "debt", "GS": "debt", "MO": "eq", "VA": "eq", "W": "intl"}
 DEFAULT_ASSETS = ("L", "M", "S", "G", "U", "N", "LM")
 LUMP, SIP = 1_000_000.0, 25_000.0
 

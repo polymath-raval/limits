@@ -40,7 +40,7 @@ TEMPLATE = Path(__file__).parent / "experiment_template.html"
 def prices() -> tuple[pd.DataFrame, pd.DataFrame]:
     """(pm, sig): month-end prices after costs from July 2006 for trading, and the longer history (from 2005) of the
     risky parts for signals that need a look-back."""
-    pm = monthly_prices(("L", "M", "G", "U", "N", "LQ", "AR", "GS", "MO", "VA"))
+    pm = monthly_prices(("L", "M", "G", "U", "N", "LQ", "AR", "GS", "MO", "VA", "W"))
     pm = pm.loc[START:]
     sig = monthly_prices(("L", "M", "G", "U", "N"))
     return pm, sig
@@ -54,8 +54,10 @@ def weights(d: dict) -> dict:
 class Strategy:
     """A fixed mix, or a schedule of target weights (rows = month-ends) that the engine follows."""
 
-    def __init__(self, key, name, mix=None, schedule: pd.DataFrame | None = None, ref=False, color=None, note="", dash=False):
+    def __init__(self, key, name, mix=None, schedule: pd.DataFrame | None = None, ref=False, color=None, note="", dash=False,
+                 parts=None):
         self.key, self.name, self.ref, self.color, self.note, self.dash = key, name, ref, color, note, dash
+        self.parts = parts                                  # the goal yardsticks, if not Nifty 100 / Midcap 150 / Gold / S&P 500
         self.mix = weights(mix) if mix else None
         self.schedule = None if schedule is None else schedule.div(schedule.sum(axis=1), axis=0)
 
@@ -161,7 +163,7 @@ def build(name: str, title: str, question: str, strats: list[Strategy], verdict_
         if st.ref and st.key != strats[0].key:
             continue
         unt = (lambda a, b, st=st: run_mix(pm, st.mix, a, b, band=None)) if own_untouched and st.mix else untouched
-        g = goal_score(pm, lambda a, b, st=st: st.run(pm, a, b), unt, part_cache=cache)
+        g = goal_score(pm, lambda a, b, st=st: st.run(pm, a, b), unt, part_cache=cache, parts=st.parts)
         goals[st.key] = {k: g[k] for k in ("passes", "n_pass", "verdict", "capture", "years", "bh_ok", "start", "end")}
         goals[st.key]["mix"] = g["mix"]; goals[st.key]["parts"] = g["parts"]
         goals[st.key]["windows"] = {str(y): v for y, v in g["windows"].items()}

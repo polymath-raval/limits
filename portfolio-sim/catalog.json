@@ -80,6 +80,17 @@
    ]
   },
   {
+   "id": "world",
+   "title": "MSCI World in place of the S&P 500",
+   "tier": "test",
+   "path": "experiments/world/report.html",
+   "desc": "Nifty 100 / Midcap 150 / Gold / MSCI World at 25% each against the lead mix, plus a half S&P 500, half MSCI World version.",
+   "goal": "Goals met 4/4 against its own parts, but lower return per risk than the lead (1.09 vs 1.15) and 0.6 points a year less return, so not promoted. On the lead's yardsticks (S&P 500 as a part) 2/4; half-and-half 3/4.",
+   "findings": [
+    "<b>MSCI World:</b> 14.4% a year after all tax vs 15.0% with the S&P 500, worst fall −34% vs −32%; it beat the lead in only 1% of rolling 5-year windows. MSCI World is ~70% US, so it cushions no better, and Europe and Japan lagged the US over 2006–2026."
+   ]
+  },
+  {
    "id": "india",
    "title": "India only · 33/33/33",
    "tier": "archive",

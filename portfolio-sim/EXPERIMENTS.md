@@ -29,6 +29,8 @@ Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage F
 | Half plain, half factor India | 3/4 (fails 3) | 16.2% | 1.18 | −33% | No |
 | Value only: Value 50 50 / Gold 25 / S&P 500 25 | 1/4 (fails 2, 3, 4) | 16.2% | 0.97 | −33% | No |
 | Nifty 100 / Value 50 / Gold / S&P 500, 25 each | 3/4 (fails 2) | 15.2% | 1.07 | −31% | No |
+| Nifty 100 / Midcap 150 / Gold / MSCI World, 25 each | 4/4 (own parts) | 14.4% | 1.09 | −34% | No: lower return per risk |
+| S&P 500 and MSCI World 12.5 each, rest as the lead | 3/4 (fails 3) | 14.7% | 1.12 | −33% | No |
 
 - **Trend filter** (`reports/experiments/trend/`): halved the worst fall and cut the 2008 loss to −3% (vs −26%), but
   after all tax it returned 10.8% a year vs 15.0%: 115 trades, 53 whipsaws, ₹13.5 L of short-term gains. It fails goal
@@ -53,7 +55,14 @@ Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage F
   'better than its parts' (it beat the S&P 500 on return per risk in only 41–43% of rolling windows). On live value data
   alone (Oct 2018 – Nov 2026): Nifty 100 + Value 50 3/4 at 16.8%, value only 0/4 at 18.1%, lead mix 3/4 at 16.0%.
 
-Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`).
+- **MSCI World instead of the S&P 500** (`reports/experiments/world/`): 14.4% a year after tax vs 15.0%, return per
+  risk 1.09 vs 1.15, worst fall −34% vs −32%; it beat the lead mix in only 1% of rolling 5-year windows. It meets all four
+  goals against its own parts, but not the promotion rule (lower return per risk). MSCI World is about 70% US, so it
+  cushions no better, and the non-US part lagged since 2006. Its case is protection against a long US slump (as in
+  2000–2009), which this history doesn't include. Data: MSCI's site isn't reachable, so the series is the iShares MSCI
+  World ETF (URTH, fee added back) from 2012 and the MSCI World price index plus a 2.4% yearly dividend before that.
+
+Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`, `world.py`).
 
 ## Archive
 

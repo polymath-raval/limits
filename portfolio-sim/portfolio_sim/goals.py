@@ -50,13 +50,16 @@ def capture(mix_nav: np.ndarray, bench_nav: np.ndarray) -> float:
     return float(a[down].sum() / b[down].sum())
 
 
-def score(pm: pd.DataFrame, run: Callable, untouched: Callable, start=None, end=None, part_cache: dict | None = None) -> dict:
+def score(pm: pd.DataFrame, run: Callable, untouched: Callable, start=None, end=None, part_cache: dict | None = None,
+          parts: list | None = None) -> dict:
     """Score a strategy on the four goals over [start, end].
 
     run(s, e) -> FlowResult for the strategy; untouched(s, e) -> FlowResult for the same mix never rebalanced (for a
     strategy with moving weights, its base mix left untouched).
     """
     T = THRESHOLDS
+    PARTS = parts or globals()["PARTS"]                  # e.g. ["L", "M", "G", "W"] when MSCI World replaces the S&P 500
+    EQUITY = [a for a in PARTS if a != "G"]
     cache = {} if part_cache is None else part_cache
     idx = pm.index
     s0 = idx[0] if start is None else idx[idx >= pd.Timestamp(start)][0]
@@ -94,8 +97,8 @@ def score(pm: pd.DataFrame, run: Callable, untouched: Callable, start=None, end=
             "capture": cap, "g1": g1, "bh_ok": bh_ok, "g2": g2, "g3": g3, "g4": g4}
 
 
-def score_mix(pm: pd.DataFrame, weights: dict | str, start=None, end=None, part_cache=None, **kw) -> dict:
+def score_mix(pm: pd.DataFrame, weights: dict | str, start=None, end=None, part_cache=None, parts=None, **kw) -> dict:
     """Score a fixed mix (±5 band checked each December by default)."""
     w = named(weights).weights if isinstance(weights, str) else weights
     return score(pm, lambda s, e: run_mix(pm, w, s, e, **kw), lambda s, e: run_mix(pm, w, s, e, band=None),
-                 start, end, part_cache)
+                 start, end, part_cache, parts)
