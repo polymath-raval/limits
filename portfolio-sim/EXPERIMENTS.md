@@ -7,7 +7,7 @@ themselves and their web addresses stay put. Page: [`reports/experiments/index.h
 
 ## Under test
 
-Three ideas that target falls directly, each judged on the same four goals as the main reports (see FINDINGS.md, The
+Ideas under test, each judged on the same four goals as the main reports (see FINDINGS.md, The
 goal) against the lead mix (equal weight, always invested). ₹10 lakh, July 2006 – November 2026 (the arbitrage-fund
 history starts in July 2006), real Indian tax; return = XIRR on every rupee, so the tax paid along the way counts.
 Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage Fund (regular plans).
@@ -25,6 +25,8 @@ Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage F
 | 10% extra gold | 4/4 | 14.8% | 1.21 | −28% | Qualifies |
 | 20% arbitrage / liquid / G-Sec sleeve | 3/4 (fails 4) | 13.4–13.5% | 1.28–1.31 | −24% | No |
 | 20% extra gold | 4/4 | 14.6% | 1.24 | −24% | Qualifies |
+| Momentum 50 / Value 50 / Gold / S&P 500, 25 each | 2/4 (fails 2, 3) | 17.1% | 1.17 | −34% | No |
+| Half plain, half factor India | 3/4 (fails 3) | 16.2% | 1.18 | −33% | No |
 
 - **Trend filter** (`reports/experiments/trend/`): halved the worst fall and cut the 2008 loss to −3% (vs −26%), but
   after all tax it returned 10.8% a year vs 15.0%: 115 trades, 53 whipsaws, ₹13.5 L of short-term gains. It fails goal
@@ -36,7 +38,15 @@ Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage F
   more gold does it for 0.2–0.4 points (helped by gold's 2006–2026 run). These meet the promotion rule; whether to
   promote is your call (any cash-like slice lowers volatility mechanically, and extra gold leans on gold's past).
 
-Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`).
+- **Factor India** (`reports/experiments/factormix/`): Nifty500 Momentum 50 and Value 50 in place of Nifty 100 and
+  Midcap 150. On NSE's back-calculated history it made 17.1% a year after tax vs 15.0%, with return per risk 1.17 vs
+  1.15 and a similar worst fall, so it is a return play, not a smoother ride. It narrowly misses two goals: it beats the
+  S&P 500 on return per risk in only 51–57% of rolling windows (needs 60%), and its worst 12 months (−28.8%) is a hair
+  worse than the S&P 500's (−28.4%). Most of the history is hindsight: Momentum 50 was launched in June 2024 (edge over
+  Nifty 500 +7.7 points a year before, −7.7 since, in 2.5 years) and Value 50 in October 2018 (+2.2 before, +5.4 since).
+  Real index funds trail their index by 0.4–0.9 points a year. Half plain, half factor meets 3/4 at 16.2%.
+
+Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`).
 
 ## Archive
 

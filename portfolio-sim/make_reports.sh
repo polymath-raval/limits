@@ -99,6 +99,7 @@ echo "== Experiments (separate pages under reports/experiments/)"
 python3 analysis/trend.py
 python3 analysis/voltarget.py
 python3 analysis/sleeve.py
+python3 analysis/factormix.py
 
 echo "== Hub cards and the experiments page (from catalog.json)"
 python3 tools/build_indexes.py

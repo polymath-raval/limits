@@ -40,7 +40,7 @@ TEMPLATE = Path(__file__).parent / "experiment_template.html"
 def prices() -> tuple[pd.DataFrame, pd.DataFrame]:
     """(pm, sig): month-end prices after costs from July 2006 for trading, and the longer history (from 2005) of the
     risky parts for signals that need a look-back."""
-    pm = monthly_prices(("L", "M", "G", "U", "N", "LQ", "AR", "GS"))
+    pm = monthly_prices(("L", "M", "G", "U", "N", "LQ", "AR", "GS", "MO", "VA"))
     pm = pm.loc[START:]
     sig = monthly_prices(("L", "M", "G", "U", "N"))
     return pm, sig
@@ -133,7 +133,10 @@ def crashes(results: dict, pm: pd.DataFrame) -> list:
 
 
 def build(name: str, title: str, question: str, strats: list[Strategy], verdict_fn, method: list[str],
-          exposure_label: str = "Share in Nifty 100 / Midcap 150 / Gold / S&P 500", extra: dict | None = None):
+          exposure_label: str = "Share in Nifty 100 / Midcap 150 / Gold / S&P 500", extra: dict | None = None,
+          own_untouched: bool = False):
+    """own_untouched: goal 2 compares each fixed mix with itself left untouched (default: the equal-weight base left
+    untouched, right for strategies that move the base mix's weights)."""
     pm, _ = prices()
     rows, results = [], {}
     for st in strats:
@@ -157,7 +160,8 @@ def build(name: str, title: str, question: str, strats: list[Strategy], verdict_
     for st in strats:
         if st.ref and st.key != strats[0].key:
             continue
-        g = goal_score(pm, lambda a, b, st=st: st.run(pm, a, b), untouched, part_cache=cache)
+        unt = (lambda a, b, st=st: run_mix(pm, st.mix, a, b, band=None)) if own_untouched and st.mix else untouched
+        g = goal_score(pm, lambda a, b, st=st: st.run(pm, a, b), unt, part_cache=cache)
         goals[st.key] = {k: g[k] for k in ("passes", "n_pass", "verdict", "capture", "years", "bh_ok", "start", "end")}
         goals[st.key]["mix"] = g["mix"]; goals[st.key]["parts"] = g["parts"]
         goals[st.key]["windows"] = {str(y): v for y, v in g["windows"].items()}
