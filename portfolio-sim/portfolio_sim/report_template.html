@@ -78,6 +78,7 @@ h2 { font-size: 16px; margin: 0 0 4px; }
 .tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tile .d { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .up { color: var(--good); } .down { color: var(--bad); }
+table.years td.neg { color: var(--bad); } table.years td.best { font-weight: 700; } table.years tr.sum td { border-top: 2px solid var(--line, #ccc); font-weight: 600; }
 .chart-box { position: relative; height: 340px; }
 .chart-box.short { height: 240px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
@@ -178,6 +179,12 @@ details summary { cursor: pointer; color: var(--text-secondary); }
     <h2>Drawdown</h2>
     <p class="note">How far below its previous peak each portfolio was.</p>
     <div class="chart-box short"><canvas id="dd" aria-label="Drawdown over time"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Calendar-year returns</h2>
+    <p class="note" id="yearsNote"></p>
+    <div class="table-wrap"><table id="yearsTable" class="years"></table></div>
   </section>
 
   <section class="card">
@@ -401,6 +408,7 @@ function render() {
     renderDrift(cfg, dates, main);
     renderDD(dates, main, hold, benchRes);
   }
+  renderYears(cfg, dates, main, hold, idxSeries, benchRes);
   renderRolling(cfg);
   renderBandTable(cfg, dates, px, bench);
   renderHeat(cfg, dates, px);
@@ -530,6 +538,36 @@ function renderDD(dates, m, h, b) {
   const ds = [line("Your rule", pick(dm), css("--ink-strong")), line("Buy & hold", pick(dh), css("--ink-muted"), { borderDash: [5, 4] })];
   if (b && showBench) ds.push(line(DATA.bench.name, pick(ddSeries(b.values)), css(BENCH())));
   upsert("dd", { type: "line", data: { labels, datasets: ds }, options: baseOpts(v => pct(v, 0), { y: { max: 0 } }) });
+}
+
+function renderYears(cfg, dates, m, h, idx, b) {
+  // each calendar year: value at the last trading day vs the previous year's last trading day (or the start)
+  const cols = [[cfg.mode === "none" ? "Buy & hold" : "Your rule", m.values, true]];
+  if (cfg.mode !== "none") cols.push(["Buy & hold (same mix)", h.values, false]);
+  IDX().forEach(i => cols.push([DATA.assets[i] + " only", idx[i], false]));
+  if (b) cols.push([DATA.bench.name, b.values, false]);
+  const spans = []; let from = 0;
+  for (let t = 0; t < dates.length; t++) {
+    const last = t === dates.length - 1 || dates[t + 1].slice(0, 4) !== dates[t].slice(0, 4);
+    if (last && t > from) { spans.push([dates[t].slice(0, 4), from, t, from === 0 && dates[0].slice(5, 7) !== "01" || t === dates.length - 1 && dates[t].slice(5, 7) !== "12"]); from = t; }
+  }
+  const M = spans.map(([, f, t]) => cols.map(([, v]) => { const r = v[t] / v[f] - 1; return Math.abs(r) < 0.0005 ? 0 : r; }));
+  const nParts = IDX().length, p0 = cols.length - nParts - (b ? 1 : 0);
+  $("yearsNote").textContent = `Change in value in each calendar year (last trading day to last trading day), for your mix, the same mix never rebalanced, each index on its own${b ? " and the benchmark" : ""}. Rebalancing tax is already taken out of the mix's value. * = part year. Bold = the best index that year; red = a loss.`;
+  let html = `<thead><tr><th>Year</th>${cols.map(([n]) => `<th>${n}</th>`).join("")}</tr></thead><tbody>`;
+  spans.forEach(([y, , , part], r) => {
+    const v = M[r], best = Math.max(...v.slice(p0, p0 + nParts));
+    html += `<tr><td>${y}${part ? "*" : ""}</td>${v.map((x, i) => `<td class="${x < 0 ? "neg " : ""}${i >= p0 && i < p0 + nParts && x === best ? "best" : ""}">${pct(x, 1)}</td>`).join("")}</tr>`;
+  });
+  const full = spans.map((s, r) => r).filter(r => !spans[r][3]);
+  if (full.length) {
+    const c = i => full.map(r => M[r][i]);
+    const at = (i, f) => { const v = c(i), x = f(...v); return `${pct(x, 0)} (${spans[full[v.indexOf(x)]][0]})`; };
+    const rows = [["Years with a loss", i => `${c(i).filter(x => x < 0).length} of ${full.length}`], ["Worst year", i => at(i, Math.min)], ["Best year", i => at(i, Math.max)],
+      ["Years your mix did better", i => i === 0 ? "—" : `${full.filter(r => M[r][0] > M[r][i]).length} of ${full.length}`]];
+    html += rows.map(([l, f], k) => `<tr class="${k ? "" : "sum"}"><td>${l}</td>${cols.map((_, i) => `<td>${f(i)}</td>`).join("")}</tr>`).join("");
+  }
+  $("yearsTable").innerHTML = html + "</tbody>";
 }
 
 function rollingCagr(px, cfg, years) {

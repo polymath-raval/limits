@@ -16,7 +16,8 @@ if [[ "${1:-}" == "--fetch" ]]; then
   python3 -m portfolio_sim.fetch --out data/factors "NIFTY200 MOMENTUM 30" "NIFTY MIDCAP150 MOMENTUM 50" \
     "NIFTY200 QUALITY 30" "NIFTY MIDCAP150 QUALITY 50" "NIFTY100 LOW VOLATILITY 30" "NIFTY200 VALUE 30" \
     "NIFTY ALPHA 50" "NIFTY ALPHA LOW-VOLATILITY 30" "NIFTY QUALITY LOW-VOLATILITY 30" \
-    "NIFTY500 MULTIFACTOR MQVLV 50" "NIFTY100 EQUAL WEIGHT"
+    "NIFTY500 MULTIFACTOR MQVLV 50" "NIFTY100 EQUAL WEIGHT" "NIFTY500 MOMENTUM 50" "NIFTY500 VALUE 50"
+  python3 -m portfolio_sim.fetch --world     # MSCI World net total return in INR (after --global: needs usdinr.csv)
   python3 -m portfolio_sim.mf --out data/mf      # ~434 mutual fund NAV histories from mfapi.in (slow)
 fi
 
@@ -101,6 +102,7 @@ python3 analysis/voltarget.py
 python3 analysis/sleeve.py
 python3 analysis/factormix.py
 python3 analysis/world.py
+python3 analysis/withdraw.py
 
 echo "== Hub cards and the experiments page (from catalog.json)"
 python3 tools/build_indexes.py

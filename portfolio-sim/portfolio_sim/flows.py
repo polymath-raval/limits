@@ -60,6 +60,10 @@ class FlowConfig:
     lt: float = LT                           # long-term rate (all classes)
     flat: bool = False                       # True: ignore holding periods, every gain taxed at `lt`, no exemption
     on_target_change: bool = False           # with a schedule: also rebalance (any month) whenever the target changes
+    withdraw: float = 0.0                    # yearly withdrawal as a share of the portfolio's value (0.01 = 1%)
+    withdraw_fixed: float = 0.0              # or a fixed yearly amount in rupees (grown by withdraw_growth each year)
+    withdraw_growth: float = 0.0             # yearly increase of the fixed amount (e.g. 0.06 for inflation)
+    withdraw_month: int = 4                  # month of the yearly withdrawal (April: start of the financial year)
     label: str = ""
 
     def __post_init__(self):
@@ -88,6 +92,7 @@ class FlowResult:
     final_tax: float = 0.0
     gains: dict = field(default_factory=dict)       # lifetime realised gains by bucket (eq_st, eq_lt, slab_st, oth_lt)
     weights: pd.DataFrame | None = None   # each asset's share after the row's trades
+    withdrawn: float = 0.0          # total taken out by yearly withdrawals
 
     @property
     def total_tax(self) -> float:
@@ -240,6 +245,7 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig, schedule: pd.DataFrame
     invested = trades = 0
     harvested = 0.0
     nav, units_total = 1.0, 0.0
+    withdrawn, n_withdrawals = 0.0, 0
 
     for t, d in enumerate(idx):
         p = px[t]
@@ -263,6 +269,20 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig, schedule: pd.DataFrame
             invested += amount
             units_total += amount / nav
             held = held + alloc
+        # yearly withdrawal: sell every holding in proportion (weights unchanged); gains taxed at the next March
+        if (cfg.withdraw > 0 or cfg.withdraw_fixed > 0) and 0 < t < len(idx) - 1 and d.month == cfg.withdraw_month \
+                and held.sum() > 0:
+            want = cfg.withdraw * held.sum() + cfg.withdraw_fixed * (1 + cfg.withdraw_growth) ** n_withdrawals
+            take = min(want, held.sum())
+            frac = take / held.sum()
+            for i in range(n):
+                if held[i] > 0:
+                    book.sell(i, d, held[i] * frac, p[i])
+            held = held * (1 - frac)
+            units_total -= take / nav
+            withdrawn += take
+            n_withdrawals += 1
+            flows.append((d, take))
         # rebalancing by selling
         if t > 0 and t < len(idx) - 1 and held.sum() > 0:
             w = held / held.sum()
@@ -302,7 +322,7 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig, schedule: pd.DataFrame
                 flows.append((d, -tax))
         values.append(held.sum())
         wts.append(held / held.sum() if held.sum() > 0 else target)
-        navs.append(nav if units_total == 0 else held.sum() / units_total)
+        navs.append(nav if units_total <= 1e-12 else held.sum() / units_total)
 
     # final sale of everything
     d, p = idx[-1], px[-1]
@@ -319,7 +339,7 @@ def simulate_flows(prices: pd.DataFrame, cfg: FlowConfig, schedule: pd.DataFrame
                       weights=pd.DataFrame(wts, index=idx, columns=prices.columns),
                       flows=flows, invested=invested, tax_by_fy=tax_by_fy, trades=trades, harvested=harvested,
                       final_value=final_value, final_after_tax=final_value - final_tax, final_tax=final_tax,
-                      gains=dict(book.lifetime))
+                      gains=dict(book.lifetime), withdrawn=withdrawn)
 
 
 def month_end_prices(daily: pd.DataFrame) -> pd.DataFrame:

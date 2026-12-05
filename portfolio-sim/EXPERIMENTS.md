@@ -62,7 +62,15 @@ Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage F
   2000–2009), which this history doesn't include. Data: MSCI's site isn't reachable, so the series is the iShares MSCI
   World ETF (URTH, fee added back) from 2012 and the MSCI World price index plus a 2.4% yearly dividend before that.
 
-Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`, `world.py`).
+- **Just for fun: withdrawing every year** (`reports/experiments/withdraw/`): the lead mix with 1% of its value taken
+  out each April (sold in proportion, tax on the gains at the next March). From ₹10 lakh in July 2006: ₹11.0 L taken out
+  over 20 years (₹11,633 the first year, ₹1.7 L the last) and ₹147.7 L left after tax, vs ₹180.6 L taking nothing.
+  4% a year: ₹29.2 L out, ₹79.7 L left. A fixed ₹10,000 rising 6% a year: ₹3.7 L out, ₹164.9 L left. The return rate
+  (XIRR) is unchanged at about 15.0%, a touch higher because withdrawals use the yearly ₹1.25 lakh tax-free allowance;
+  the goals are the same because the value per rupee invested is. After 2008 the 1% fell 14% with the mix vs 37% with
+  Nifty 500 alone. Engine: `withdraw`, `withdraw_fixed`, `withdraw_growth`, `withdraw_month` in `FlowConfig`.
+
+Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`, `world.py`, `withdraw.py`).
 
 ## Archive
 

@@ -75,6 +75,11 @@ safe sleeve) are in **[EXPERIMENTS.md](EXPERIMENTS.md)**.
 
 ---
 
+**Every calendar year** (hub table, `reports/analysis/calendar_years.csv`): the lead mix lost money in 3 of the 20 full
+years 2006–2025 (2008 −28%, 2011 −2%, 2018 −0.1%); Nifty 100 also lost in 3 (worst −53%), Midcap 150 in 4 (worst −65%).
+Its best year was 2009 (+60%). It did better than Nifty 100 in 10 of 20 years and than the S&P 500 in 11: it rarely tops
+the year, but it rarely has a bad one. Mix Lab and the interactive report show the same table for any mix and period.
+
 ## 1. Adding gold and the S&P 500: rebalancing pays
 
 Gold is uncorrelated with Indian equities (−0.07 to −0.09), and the S&P 500 is only loosely correlated (0.26–0.33).

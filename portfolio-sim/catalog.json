@@ -91,6 +91,17 @@
    ]
   },
   {
+   "id": "withdraw",
+   "title": "Just for fun: withdrawing every year",
+   "tier": "test",
+   "path": "experiments/withdraw/report.html",
+   "desc": "The lead mix while taking out 1% (or 4%, or a fixed ₹10,000 rising 6% a year) every April, sold in proportion, with the tax on each sale.",
+   "goal": "Goals met 4/4 in every version: withdrawals don't change the value per rupee invested, so the goals are the same as the lead mix's. Promotion doesn't apply.",
+   "findings": [
+    "<b>Withdrawing 1% a year:</b> ₹11.0 L taken out over 20 years and ₹147.7 L left after tax (vs ₹180.6 L taking nothing), from ₹10 L in July 2006. Even 4% a year left ₹79.7 L after taking out ₹29.2 L. After 2008 the 1% fell 14% with the mix vs 37% with Nifty 500 alone."
+   ]
+  },
+  {
    "id": "india",
    "title": "India only · 33/33/33",
    "tier": "archive",

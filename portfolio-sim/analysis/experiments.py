@@ -55,8 +55,9 @@ class Strategy:
     """A fixed mix, or a schedule of target weights (rows = month-ends) that the engine follows."""
 
     def __init__(self, key, name, mix=None, schedule: pd.DataFrame | None = None, ref=False, color=None, note="", dash=False,
-                 parts=None):
+                 parts=None, run_kw=None):
         self.key, self.name, self.ref, self.color, self.note, self.dash = key, name, ref, color, note, dash
+        self.run_kw = run_kw or {}                         # extra engine options, e.g. {"withdraw": 0.01}
         self.parts = parts                                  # the goal yardsticks, if not Nifty 100 / Midcap 150 / Gold / S&P 500
         self.mix = weights(mix) if mix else None
         self.schedule = None if schedule is None else schedule.div(schedule.sum(axis=1), axis=0)
@@ -64,7 +65,7 @@ class Strategy:
     def run(self, pm, s=None, e=None):
         s = pm.index[0] if s is None else s
         if self.schedule is None:
-            return run_mix(pm, self.mix, s, e)
+            return run_mix(pm, self.mix, s, e, **self.run_kw)
         sch = self.schedule.loc[:e] if e is not None else self.schedule
         w0 = sch.loc[:s].iloc[-1]
         cols = [c for c in sch.columns if (sch[c] > 0).any()]
@@ -136,7 +137,7 @@ def crashes(results: dict, pm: pd.DataFrame) -> list:
 
 def build(name: str, title: str, question: str, strats: list[Strategy], verdict_fn, method: list[str],
           exposure_label: str = "Share in Nifty 100 / Midcap 150 / Gold / S&P 500", extra: dict | None = None,
-          own_untouched: bool = False):
+          own_untouched: bool = False, promotion: bool = True):
     """own_untouched: goal 2 compares each fixed mix with itself left untouched (default: the equal-weight base left
     untouched, right for strategies that move the base mix's weights)."""
     pm, _ = prices()
@@ -170,6 +171,9 @@ def build(name: str, title: str, question: str, strats: list[Strategy], verdict_
         print(f"goals {st.key:8s} {g['passes']} {g['verdict']}")
     base_goal = goals[strats[0].key]
     for k, g in goals.items():
+        if not promotion:
+            g["promote"] = None
+            continue
         g["promote"] = k != strats[0].key and (g["n_pass"] > base_goal["n_pass"] or (
             g["n_pass"] == base_goal["n_pass"] and g["mix"]["per_vol"] > base_goal["mix"]["per_vol"] and g["mix"]["ret"] >= base_goal["mix"]["ret"] - 0.015))
     OUT_DIR.mkdir(parents=True, exist_ok=True)

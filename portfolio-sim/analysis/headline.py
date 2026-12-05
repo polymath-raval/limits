@@ -128,12 +128,57 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(recs).to_csv(OUT / "headline.csv", index=False)
 
+    # ---------------------------------------------------------------- calendar years
+    navs = {"lead": run_mix(pm, LEAD).nav, "b": run_mix(pm, B2).nav, "bh": run_mix(pm, LEAD, band=None).nav,
+            **{a: run_mix(pm, {a: 100}).nav for a in ("L", "M", "G", "U", "N")}}
+    ycols = [("lead", "Lead: equal weight"), ("bh", "Same, never rebalanced"), ("b", "B"), ("L", "Nifty 100"), ("M", "Midcap 150"),
+             ("G", "Gold"), ("U", "S&amp;P 500"), ("N", "Nifty 500")]
+    idx = navs["lead"].index
+    ends = [d for i, d in enumerate(idx) if i == len(idx) - 1 or idx[i + 1].year != d.year]
+    spans = [(idx[0] if k == 0 else ends[k - 1], e) for k, e in enumerate(ends)]
+    Y = pd.DataFrame({k: [navs[k][e] / navs[k][f] - 1 for f, e in spans] for k, _ in ycols}, index=[e.year for _, e in spans])
+    Y = Y.where(Y.abs() >= 0.0005, 0.0)                     # no "−0.0%"
+    part = {Y.index[0]: idx[0].month != 12, Y.index[-1]: idx[-1].month != 12}
+    full = [y for y in Y.index if not part.get(y)]
+    parts_k = ["L", "M", "G", "U"]
+    yb = []
+    for y, row in Y.iterrows():
+        best = row[parts_k].max()
+        cells = "".join(f'<td class="{"neg " if v < 0 else ""}{"best" if k in parts_k and v == best else ""}">{pct(v)}</td>' for k, v in row.items())
+        yb.append(f'        <tr><td>{y}{"*" if part.get(y) else ""}</td>{cells}</tr>')
+    F = Y.loc[full]
+    summ = [("Years with a loss", lambda k: f"{int((F[k] < 0).sum())} of {len(F)}"),
+            ("Worst year", lambda k: f"{pct(F[k].min(), 0)} ({F[k].idxmin()})"),
+            ("Best year", lambda k: f"{pct(F[k].max(), 0)} ({F[k].idxmax()})"),
+            ("Years the lead did better", lambda k: "—" if k == "lead" else f"{int((F['lead'] > F[k]).sum())} of {len(F)}")]
+    yb += [f'        <tr class="{"sum " if j == 0 else ""}tot"><td>{l}</td>' + "".join(f"<td>{f(k)}</td>" for k, _ in ycols) + "</tr>" for j, (l, f) in enumerate(summ)]
+    years = f"""    <div class="table-wrap"><table class="years">
+      <thead><tr><th>Year</th>{"".join(f"<th>{n}</th>" for _, n in ycols)}</tr></thead>
+      <tbody>
+{chr(10).join(yb)}
+      </tbody>
+    </table></div>"""
+    Y.to_csv(OUT / "calendar_years.csv")
+
     hub = HUB.read_text(encoding="utf-8")
+    if "<!-- years:start -->" not in hub:                     # first run: a new card right after the headline card
+        i = hub.index("</section>", hub.index("<!-- headtable:end -->")) + len("</section>")
+        hub = hub[:i] + "\n  <!-- years:start -->\n  <!-- years:end -->" + hub[i:]
     for name, block in (("goal", goal), ("headtable", table)):
         hub, n = re.subn(rf"<!-- {name}:start -->.*?<!-- {name}:end -->", lambda _: f"<!-- {name}:start -->\n{block}\n  <!-- {name}:end -->", hub, flags=re.S)
         if n != 1:
             raise SystemExit(f"{name} markers not found in reports/index.html")
+    sec = f"""<!-- years:start -->
+  <section class="card">
+    <h2>Every calendar year</h2>
+    <p class="note">How each rupee invested changed in every calendar year (December to December), before tax (tax is paid from your pocket each March in these reports). ₹10 lakh from Apr 2005, the lead mix back to target each December if any part is more than 5 points off. * = part year. Bold = the best part that year; red = a loss. Year-by-year tables for any mix and period are in <a href="mixlab/report.html">Mix Lab</a>.</p>
+{years}
+  </section>
+  <!-- years:end -->"""
+    if True:
+        hub, n = re.subn(r"<!-- years:start -->.*?<!-- years:end -->", lambda _: sec, hub, flags=re.S)
     HUB.write_text(hub, encoding="utf-8")
+    print(Y.round(3).to_string())
     print(pd.DataFrame(recs).round(3).to_string(index=False))
     print("lead passes", lead["passes"], "eras", [(n, s["n_pass"]) for n, s in eras], "flat rupee", round(flat_ret, 4),
           "trail U/M", round(trail_u, 2), round(trail_m, 2), "ahead L", round(ahead_l, 2))

@@ -113,6 +113,7 @@ details.sec > .body { padding: 0 16px 16px; }
 ol.events { columns: 2 280px; font-size: 12px; color: var(--text-secondary); margin: 6px 0 0; padding-left: 20px; }
 td .kind { display: block; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
 td.win { color: var(--pass); font-weight: 600; } td.lose { color: var(--fail); }
+table.years td.neg { color: var(--fail); } table.years td.best { font-weight: 700; } table.years tr.sum td { border-top: 2px solid var(--border); font-weight: 600; }
 .flaws { border: 1px solid var(--border); border-left: 4px solid var(--warn); border-radius: 8px; padding: 10px 14px; margin: 8px 0 14px; }
 .flaws h3 { margin: 0 0 6px; font-size: 15px; } .flaws ul { margin: 0; padding-left: 0; list-style: none; } .flaws li { margin: 6px 0; font-size: 13px; padding-left: 0; }
 .sev { display: inline-block; min-width: 64px; text-align: center; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-right: 6px; color: #fff; }
@@ -198,7 +199,6 @@ tr.sel td { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)) 
         <div class="tabs" id="rollBtns" role="group" aria-label="Rolling window"></div>
         <div class="chart-box"><canvas id="roll" aria-label="Rolling returns of each part"></canvas></div></div>
     </div>
-    <details style="margin-top:12px"><summary>Calendar-year returns</summary><div class="table-wrap" style="margin-top:8px"><table id="years"></table></div></details>
   </div></details>
 
   <details class="sec" open id="sec2"><summary><span>2 · How they move together<span class="hint">correlation, and what happened in the worst months</span></span></summary><div class="body">
@@ -238,6 +238,10 @@ tr.sel td { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)) 
     <h3 class="sub-h">Rolling windows: how often the mix wins</h3>
     <p class="note" id="winNote"></p>
     <div class="table-wrap"><table id="wins"></table></div>
+
+    <h3 class="sub-h">Calendar-year returns</h3>
+    <p class="note" id="yearsNote"></p>
+    <div class="table-wrap"><table id="years" class="years"></table></div>
 
     <h3 class="sub-h">Rolling returns: the mix vs its parts, 3 to 12 years</h3>
     <p class="note">Every month-end start in the selected period with a fresh ₹10 lakh, held for the chosen number of years and sold; return a year after all tax. A good mix should not just win on average: look at the worst windows and how often it trails each part.</p>
@@ -617,17 +621,6 @@ function renderParts() {
   $("eventList").innerHTML = evIndex.map(e => `<li value="${e.k}">${MON(e.i)}: ${esc(e.t)}</li>`).join("");
   lineChart("dd", lab, ALL.map(a => ds(a, P[a].s.dd, a === B ? { borderDash: [5, 4] } : {})), { offset: i0, ymax: 0 });
   renderRolling();
-  // calendar years (index after costs, before tax)
-  const years = {}; for (let i = i0; i <= i1; i++) { const y = DATES[i].getUTCFullYear(); (years[y] = years[y] || []).push(i); }
-  let y = `<thead><tr><th>Year</th>${ALL.map(a => `<th>${esc(DATA.names[a])}</th>`).join("")}</tr></thead><tbody>`;
-  const ys = Object.keys(years).map(Number);
-  for (const yr of ys) {
-    const idx = years[yr], a0 = idx[0] > 0 && yr !== ys[0] ? idx[0] - 1 : idx[0], a1 = idx[idx.length - 1];
-    const partial = yr === ys[0] || yr === ys[ys.length - 1];
-    const vals = ALL.map(a => DATA.prices[a][a1] / DATA.prices[a][a0] - 1), best = Math.max(...vals.slice(0, 4)), worst = Math.min(...vals.slice(0, 4));
-    y += `<tr><td>${yr}${partial ? " (part)" : ""}</td>${vals.map((v, k) => `<td class="${k < 4 && v === best ? "win" : k < 4 && v === worst ? "lose" : ""}">${pct(v)}</td>`).join("")}</tr>`;
-  }
-  $("years").innerHTML = y + "</tbody>";
 }
 function renderRolling() {
   const { i0, i1 } = state, y = state.roll, W = windowsIn(i0, i1, y);
@@ -882,6 +875,39 @@ function renderScore() {
     return `<td class="lead ${x.riskWin >= TH.beat_share ? "win" : "lose"}">${pct(x.riskWin, 0)}</td><td>${pct(x.retWin, 0)}</td>`; }).join("")}</tr>`;
   t += `<tr class="ref"><td>Windows</td>${R.Ys.map(y => `<td class="lead">${R.wins[y].n}</td><td></td>`).join("")}</tr>`;
   $("wins").innerHTML = t + "</tbody>";
+  const ys = { ...series }; ys[B] = part(B, state.i0, state.i1).r; renderYears(ys);
+}
+
+// ---------------------------------------------------------------- calendar-year returns
+function yearSpans(i0, i1) {
+  // [year, from, to, partial]: each calendar year's change from the previous December (or the period start)
+  const out = []; let from = i0;
+  for (let i = i0; i <= i1; i++) {
+    const y = DATES[i].getUTCFullYear(), last = i === i1 || DATES[i + 1].getUTCFullYear() !== y;
+    if (last && i > from) { out.push([y, from, i, DATES[from].getUTCMonth() !== 11 || DATES[i].getUTCMonth() !== 11]); from = i; }
+  }
+  return out;
+}
+function renderYears(series) {
+  const keys = ["mix", "bh", ...ALL], spans = yearSpans(state.i0, state.i1);
+  const ret = (a, f, t) => { const r = series[a].navs[t - state.i0] / series[a].navs[f - state.i0] - 1; return Math.abs(r) < 0.0005 ? 0 : r; };
+  const M = spans.map(([, f, t]) => keys.map(a => ret(a, f, t)));
+  $("yearsNote").textContent = `How each rupee invested changed in every calendar year (December to December), for the mix, the same mix never rebalanced and each part. Before tax: in this model tax is paid from your pocket each March. * = part year (the period's first or last). Bold = the best of the parts that year; red = a loss.`;
+  let h = `<thead><tr><th>Year</th>${keys.map(a => `<th class="${a === "mix" ? "mixcol" : ""}"><span class="sw" style="background:${COL(a)}"></span>${esc(NAME(a))}</th>`).join("")}</tr></thead><tbody>`;
+  spans.forEach(([y, , , partial], r) => {
+    const v = M[r], best = Math.max(...v.slice(2));
+    h += `<tr><td>${y}${partial ? "*" : ""}</td>${v.map((x, i) => `<td class="${keys[i] === "mix" ? "mixcol " : ""}${x < 0 ? "neg " : ""}${i >= 2 && x === best ? "best" : ""}">${pct(x, 1)}</td>`).join("")}</tr>`;
+  });
+  const full = spans.map((s, r) => [s, r]).filter(([s]) => !s[3]).map(([, r]) => r);
+  const col = i => full.map(r => M[r][i]);
+  const sum = [
+    ["Years with a loss", i => `${col(i).filter(x => x < 0).length} of ${full.length}`],
+    ["Worst year", i => { const c = col(i), m = Math.min(...c); return `${pct(m, 0)} (${spans[full[c.indexOf(m)]][0]})`; }],
+    ["Best year", i => { const c = col(i), m = Math.max(...c); return `${pct(m, 0)} (${spans[full[c.indexOf(m)]][0]})`; }],
+    ["Years the mix did better", i => i === 0 ? "—" : `${full.filter(r => M[r][0] > M[r][i]).length} of ${full.length}`],
+  ];
+  if (full.length) h += sum.map(([l, f], k) => `<tr class="${k === 0 ? "sum" : ""}"><td>${l}</td>${keys.map((a, i) => `<td class="${a === "mix" ? "mixcol" : ""}">${f(i)}</td>`).join("")}</tr>`).join("");
+  $("years").innerHTML = h + "</tbody>";
 }
 
 // ---------------------------------------------------------------- selectable metrics

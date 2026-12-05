@@ -161,10 +161,10 @@ function goals() {
   const G = DATA.goals, base = S[0].key, ok = b => b ? '<td class="win">✓</td>' : '<td class="lose">✗</td>';
   let h = `<thead><tr><th>Strategy</th><th>1 · Return per risk</th><th>2 · Beats parts</th><th>3 · Cushion</th><th>4 · Little given up</th><th>Goals met</th><th>Return a year</th><th>Return ÷ volatility</th><th>Worst fall</th><th>Promote?</th></tr></thead><tbody>`;
   S.forEach((s, i) => { const g = G[s.key]; if (!g) return;
-    h += `<tr class="${s.key === base ? "hl" : ""}"><td class="name"><span class="sw" style="background:${COL(s, i)}"></span>${esc(s.name)}</td>${g.passes.map(ok).join("")}<td><b>${g.n_pass}/4</b> ${g.verdict === "Approved" ? "" : `<span class="note">${g.verdict.toLowerCase()}</span>`}</td><td>${pct(g.mix.ret, 2)}</td><td>${g.mix.per_vol.toFixed(2)}</td><td>${pct(g.mix.max_dd, 0)}</td><td class="${s.key === base ? "" : g.promote ? "win" : "lose"}">${s.key === base ? "lead mix" : g.promote ? "Yes" : "No"}</td></tr>`; });
+    h += `<tr class="${s.key === base ? "hl" : ""}"><td class="name"><span class="sw" style="background:${COL(s, i)}"></span>${esc(s.name)}</td>${g.passes.map(ok).join("")}<td><b>${g.n_pass}/4</b> ${g.verdict === "Approved" ? "" : `<span class="note">${g.verdict.toLowerCase()}</span>`}</td><td>${pct(g.mix.ret, 2)}</td><td>${g.mix.per_vol.toFixed(2)}</td><td>${pct(g.mix.max_dd, 0)}</td><td class="${s.key === base || g.promote === null ? "" : g.promote ? "win" : "lose"}">${s.key === base ? "lead mix" : g.promote === null ? "n/a" : g.promote ? "Yes" : "No"}</td></tr>`; });
   $("goals").innerHTML = h + "</tbody>";
   const cands = S.filter(s => G[s.key] && s.key !== base), yes = cands.filter(s => G[s.key].promote);
-  $("promo").innerHTML = yes.length ? `<b>Meets the promotion rule:</b> ${yes.map(s => esc(s.name)).join("; ")}.` : `<b>None of these meets the promotion rule</b>: the lead mix met ${G[base].n_pass}/4 goals; the best experiment met ${Math.max(...cands.map(s => G[s.key].n_pass))}/4.`;
+  $("promo").innerHTML = DATA.promoteNote ? DATA.promoteNote : yes.length ? `<b>Meets the promotion rule:</b> ${yes.map(s => esc(s.name)).join("; ")}.` : `<b>None of these meets the promotion rule</b>: the lead mix met ${G[base].n_pass}/4 goals; the best experiment met ${Math.max(...cands.map(s => G[s.key].n_pass))}/4.`;
 }
 function crashes() {
   let h = `<thead><tr><th>Window</th>${S.map((s, i) => `<th><span class="sw" style="background:${COL(s, i)}"></span>${esc(s.name)}</th>`).join("")}</tr></thead><tbody>`;

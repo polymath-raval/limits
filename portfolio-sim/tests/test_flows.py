@@ -87,3 +87,30 @@ def test_schedule_changes_target_and_rebalances():
     assert r.weights.loc["2020-11-30"].round(3).tolist() == [0.5, 0.5]
     assert r.weights.loc["2020-12-31"].round(3).tolist() == [0.8, 0.2]
     assert r.trades == 1
+
+
+def test_yearly_withdrawal_takes_a_share_each_april_and_leaves_nav_alone():
+    # flat prices for 3 years: each April 10% of the value comes out, no gains so no tax, nav stays 1
+    px = monthly([[100.0, 50.0]] * 37)
+    cfg = FlowConfig(weights=(0.5, 0.5), classes=("eq", "gold"), initial=100_000, sip=0, withdraw=0.10)
+    r = simulate_flows(px, cfg)
+    outs = [a for d, a in r.flows if a > 0 and d != r.dates[-1]]
+    assert [d.month for d, a in r.flows if a > 0 and d != r.dates[-1]] == [4, 4, 4]
+    assert outs == pytest.approx([10_000, 9_000, 8_100])
+    assert r.withdrawn == pytest.approx(27_100)
+    assert r.final_after_tax == pytest.approx(72_900)
+    assert r.total_tax == 0
+    assert r.nav.iloc[-1] == pytest.approx(r.nav.iloc[0])
+    w = r.weights.iloc[-1]
+    assert w.iloc[0] == pytest.approx(0.5)                          # sold in proportion: weights unchanged
+
+
+def test_fixed_withdrawal_grows_and_realises_taxable_gains():
+    # price doubles over 3 years; ₹10,000 a year rising 10% is withdrawn; each sale realises some gain
+    px = monthly([[100.0]] + [[100.0 + 100.0 * k / 36] for k in range(1, 37)])
+    cfg = FlowConfig(weights=(1.0,), classes=("eq",), initial=1_000_000, sip=0, withdraw_fixed=10_000, withdraw_growth=0.10)
+    r = simulate_flows(px, cfg)
+    outs = [a for d, a in r.flows if a > 0 and d != r.dates[-1]]
+    assert outs == pytest.approx([10_000, 11_000, 12_100])
+    base = simulate_flows(px, FlowConfig(weights=(1.0,), classes=("eq",), initial=1_000_000, sip=0))
+    assert r.final_value < base.final_value - 33_100 + 1                # the money withdrawn no longer grows
