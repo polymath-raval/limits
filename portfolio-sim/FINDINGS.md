@@ -11,7 +11,7 @@ Rolling figures use every monthly start date with a fresh ₹1 lakh held 3, 5 or
 |---|---|
 | [`reports/index.html`](reports/index.html) | Hub page linking everything below |
 | [`reports/experiments/index.html`](reports/experiments/index.html) | Experiments under test and the archive of finished studies (write-up: [EXPERIMENTS.md](EXPERIMENTS.md)) |
-| [`reports/global/report.html`](reports/global/report.html) | Same plus gold and the S&P 500 (in ₹) at 25/20/15/20/20, ±10 pts |
+| [`reports/global/report.html`](reports/global/report.html) | **Portfolio builder:** any mix of 23 holdings (Indian index and factor funds, gold, S&P 500, MSCI World, cash, arbitrage, G-Sec), compared with the lead mix over the same dates (simple flat-tax model) |
 | [`reports/mixlab/report.html`](reports/mixlab/report.html) | **Mix Lab:** the four parts, how they move together, and a live four-goal scorecard for any mix and period |
 | [`reports/mixlab-stress/report.html`](reports/mixlab-stress/report.html) | Mix Lab with stress scenarios: no gold rally after 2024, rupee falling half as fast, both |
 

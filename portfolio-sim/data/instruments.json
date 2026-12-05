@@ -350,6 +350,225 @@
     }
    ],
    "notes": "Holds Nifty 100 and Nifty Midcap 150 at 50/50, reset every six months. One fund can replace the Nifty 100 + Midcap 150 pair when you want about half the India part in mid caps."
+  },
+  "Cash (liquid fund)": {
+   "options": [
+    {
+     "name": "Any liquid fund, Direct plan (e.g. HDFC Liquid Fund, the one simulated here as a regular plan)",
+     "type": "Liquid fund",
+     "symbol": "",
+     "ter": "≈0.1–0.3% (direct)"
+    },
+    {
+     "name": "Nippon India ETF Nifty 1D Rate Liquid BeES",
+     "type": "ETF (overnight rate)",
+     "symbol": "LIQUIDBEES",
+     "ter": "check factsheet",
+     "warning": "Sits in your demat account, handy for quick rebalancing; returns are paid as daily dividend units, so check how your broker shows them."
+    },
+    {
+     "name": "HDFC Nifty 1D Rate Liquid ETF",
+     "type": "ETF (overnight rate)",
+     "symbol": "",
+     "ter": "check factsheet"
+    }
+   ],
+   "notes": "Liquid and overnight funds are taxed at your income-tax slab rate whatever the holding period (debt funds bought since April 2023). A bank sweep-in FD is an alternative for an emergency buffer."
+  },
+  "Arbitrage fund": {
+   "options": [
+    {
+     "name": "UTI Arbitrage Fund (Direct)",
+     "type": "Arbitrage fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Any large arbitrage fund, Direct plan (Kotak, ICICI Prudential, SBI, Nippon India…)",
+     "type": "Arbitrage fund",
+     "symbol": "",
+     "ter": "≈0.3–0.4% (direct)"
+    }
+   ],
+   "notes": "Earns roughly short-term interest, taxed as equity (20% within a year, 12.5% after, with the ₹1.25 lakh exemption), which beats slab-rate tax on liquid funds for most taxpayers. Exit loads of 0.25% within 15–30 days are common."
+  },
+  "MSCI World": {
+   "options": [
+    {
+     "name": "iShares Core MSCI World UCITS ETF (Acc, Irish, via LRS)",
+     "type": "Foreign ETF",
+     "symbol": "SWDA / IWDA",
+     "ter": "0.20%",
+     "warning": "Needs a global broker. LRS limit US$250,000/yr; TCS on remittances above ₹10 lakh/yr; foreign assets must be reported in your ITR."
+    }
+   ],
+   "notes": "About 70% of MSCI World is US stocks. Indian mutual funds tracking MSCI World directly are rare; check for fund-of-funds and the industry overseas-investment cap."
+  },
+  "Nifty500 Momentum 50": {
+   "options": [
+    {
+     "name": "Motilal Oswal Nifty 500 Momentum 50 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Nippon India Nifty 500 Momentum 50 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Bandhan Nifty 500 Momentum 50 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    }
+   ],
+   "notes": "Factor index funds cost more than plain index funds (≈0.4% vs ≈0.2%) and trade more inside the fund. The index history before its launch date is back-calculated. Launched June 2024."
+  },
+  "Nifty500 Value 50": {
+   "options": [
+    {
+     "name": "UTI Nifty 500 Value 50 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Bandhan Nifty 500 Value 50 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    }
+   ],
+   "notes": "Factor index funds cost more than plain index funds (≈0.4% vs ≈0.2%) and trade more inside the fund. The index history before its launch date is back-calculated. Launched October 2018."
+  },
+  "Nifty200 Momentum 30": {
+   "options": [
+    {
+     "name": "UTI Nifty 200 Momentum 30 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Motilal Oswal Nifty 200 Momentum 30 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "ICICI Prudential Nifty 200 Momentum 30 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Motilal Oswal Nifty 200 Momentum 30 ETF",
+     "type": "ETF",
+     "symbol": "",
+     "ter": "check factsheet"
+    }
+   ],
+   "notes": "Factor index funds cost more than plain index funds (≈0.4% vs ≈0.2%) and trade more inside the fund. The index history before its launch date is back-calculated."
+  },
+  "Nifty200 Quality 30": {
+   "options": [
+    {
+     "name": "UTI Nifty 200 Quality 30 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Bandhan Nifty 200 Quality 30 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "ICICI Prudential Nifty 200 Quality 30 ETF",
+     "type": "ETF",
+     "symbol": "",
+     "ter": "check factsheet"
+    }
+   ],
+   "notes": "Factor index funds cost more than plain index funds (≈0.4% vs ≈0.2%) and trade more inside the fund. The index history before its launch date is back-calculated."
+  },
+  "Nifty Alpha 50": {
+   "options": [
+    {
+     "name": "Kotak Nifty Alpha 50 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Bandhan Nifty Alpha 50 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Kotak Nifty Alpha 50 ETF",
+     "type": "ETF",
+     "symbol": "",
+     "ter": "check factsheet"
+    }
+   ],
+   "notes": "Factor index funds cost more than plain index funds (≈0.4% vs ≈0.2%) and trade more inside the fund. The index history before its launch date is back-calculated."
+  },
+  "Nifty Alpha Low-Volatility 30": {
+   "options": [
+    {
+     "name": "UTI Nifty Alpha Low-Volatility 30 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Nippon India Nifty Alpha Low Volatility 30 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "ICICI Prudential Nifty Alpha Low-Volatility 30 ETF",
+     "type": "ETF",
+     "symbol": "",
+     "ter": "check factsheet"
+    }
+   ],
+   "notes": "Factor index funds cost more than plain index funds (≈0.4% vs ≈0.2%) and trade more inside the fund. The index history before its launch date is back-calculated."
+  },
+  "Nifty100 Equal Weight": {
+   "options": [
+    {
+     "name": "HDFC NIFTY 100 Equal Weight Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    },
+    {
+     "name": "Sundaram Smart Nifty 100 Equal Weight Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    }
+   ],
+   "notes": "Equal weighting trades more than a market-cap index fund, so costs are a little higher."
+  },
+  "Nifty Microcap 250": {
+   "options": [
+    {
+     "name": "Motilal Oswal Nifty Microcap 250 Index Fund (Direct)",
+     "type": "Index fund",
+     "symbol": "",
+     "ter": "check factsheet"
+    }
+   ],
+   "notes": "The only fund has trailed its index by about 1.5 points a year (2023–2026): small, illiquid stocks are costly to track."
   }
  },
  "sources": [

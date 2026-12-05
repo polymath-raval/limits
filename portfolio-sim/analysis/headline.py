@@ -96,7 +96,7 @@ def main():
       <li><b>Part of its edge is the falling rupee:</b> with the same rupee ups and downs but no long-run fall, it would have made {pct(flat_ret)} a year, level with Nifty 100's {pct(P['L']['ret'])}. Its cushion stays (see <a href="mixlab-stress/report.html">stress scenarios</a>).</li>
       <li><b>Not every era:</b> judged on 2005–2012, 2013–2019 and 2020–2026 separately it met {", ".join(f"{s['n_pass']}/4" for _, s in eras)} goals; in each, one part had an exceptional run (gold, the S&amp;P 500, mid caps) that no fixed mix beats.</li>
     </ul>
-    <p class="note">Also scored: B (Nifty 100 25 / Midcap 150 20 / Gold 25 / S&amp;P 30, or LargeMidcap 250 45 / Gold 25 / S&amp;P 30 as three funds) {sc['b']['n_pass']}/4, {pct(sc['b']['mix']['ret'])} a year, worst fall {pct(sc['b']['mix']['max_dd'], 0)}; growth mix A (25/35/20/20) {sc['a']['n_pass']}/4. To buy: a Nifty 100 and a Midcap 150 index fund, a gold ETF, and S&amp;P 500 exposure (see the funds in <a href="global/report.html#invest">the interactive report</a>).</p>
+    <p class="note">Also scored: B (Nifty 100 25 / Midcap 150 20 / Gold 25 / S&amp;P 30, or LargeMidcap 250 45 / Gold 25 / S&amp;P 30 as three funds) {sc['b']['n_pass']}/4, {pct(sc['b']['mix']['ret'])} a year, worst fall {pct(sc['b']['mix']['max_dd'], 0)}; growth mix A (25/35/20/20) {sc['a']['n_pass']}/4. To buy: a Nifty 100 and a Midcap 150 index fund, a gold ETF, and S&amp;P 500 exposure (see the funds in <a href="global/report.html#invest">the portfolio builder</a>).</p>
   </section>"""
 
     # ---------------------------------------------------------------- the headline table

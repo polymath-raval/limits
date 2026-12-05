@@ -26,10 +26,12 @@ INDIA=(--large data/nifty100.csv --mid data/midcap150.csv --small data/smallcap2
 echo "== India only: 33/33/33, ±10 pts"
 python3 -m portfolio_sim "${INDIA[@]}" --out reports/india
 
-echo "== India + gold + S&P 500: 25/20/15/20/20, ±10 pts"
+echo "== India + gold + S&P 500, lead mix 25/25/0/25/25, ±5 pts at year-end (CSV tables in reports/global)"
 python3 -m portfolio_sim "${INDIA[@]}" \
   --asset "Gold=data/gold_inr.csv" --asset "S&P 500=data/sp500tr_inr.csv" \
-  --short "Large,Mid,Small,Gold,S&P" --weights 25,20,15,20,20 --out reports/global
+  --short "Large,Mid,Small,Gold,S&P" --weights 25,25,0,25,25 --band 5 --check yearly --out reports/global
+echo "== Portfolio builder (replaces reports/global/report.html): 23 holdings, any weights"
+python3 -m portfolio_sim.builder --out reports/global
 
 echo "== India + gold + S&P 500 + 10y G-Sec: 20/16/12/16/16/20, ±10 pts, bonds taxed at 30%"
 python3 -m portfolio_sim "${INDIA[@]}" \

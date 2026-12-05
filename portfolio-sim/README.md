@@ -76,7 +76,8 @@ python -m portfolio_sim.fetch --global     # S&P 500 TR, gold and USD/INR from Y
 python -m portfolio_sim \
     --large data/nifty100.csv --mid data/midcap150.csv --small data/smallcap250.csv \
     --asset "Gold=data/gold_inr.csv" --asset "S&P 500=data/sp500tr_inr.csv" --short "Large,Mid,Small,Gold,S&P" \
-    --benchmark data/nifty500.csv --weights 25,20,15,20,20 --out reports/global
+    --benchmark data/nifty500.csv --weights 25,25,0,25,25 --band 5 --check yearly --out reports/global
+python -m portfolio_sim.builder --out reports/global   # the portfolio builder page (any holdings, any weights)
 ```
 
 Global assets are converted at the daily USD/INR rate and aligned to Indian trading days. Gold is COMEX futures ×
