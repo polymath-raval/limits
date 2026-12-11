@@ -1,0 +1,781 @@
+{
+  "data": {
+    "start": "2000-08-31",
+    "end": "2026-12-11",
+    "n_days": 6593
+  },
+  "premise": {
+    "corr_daily": 0.778832060309705,
+    "beta_silver_on_gold_daily": 1.454210103394588,
+    "corr_weekly": 0.7800417599801115,
+    "beta_silver_on_gold_weekly": 1.4441691204003095,
+    "corr_monthly": 0.7705130305488097,
+    "beta_silver_on_gold_monthly": 1.4499417990569337,
+    "vol_gold_ann": 0.18025956126670353,
+    "vol_silver_ann": 0.33289466853879845,
+    "cointegration": [
+      {
+        "period": "2000-2026",
+        "EngleGranger_p": 0.14101095404500974,
+        "ADF_logGSR_p": 0.055149095119682884,
+        "GSR_min": 31.995079637759535,
+        "GSR_max": 125.88836812952705
+      },
+      {
+        "period": "2000-2007",
+        "EngleGranger_p": 0.1861635135727297,
+        "ADF_logGSR_p": 0.3255687923027115,
+        "GSR_min": 43.630595213462996,
+        "GSR_max": 82.02047174009792
+      },
+      {
+        "period": "2008-2015",
+        "EngleGranger_p": 0.45267613174141574,
+        "ADF_logGSR_p": 0.508233421693145,
+        "GSR_min": 31.995079637759535,
+        "GSR_max": 84.32867883995704
+      },
+      {
+        "period": "2016-2026",
+        "EngleGranger_p": 0.12144935716124089,
+        "ADF_logGSR_p": 0.017300393830817024,
+        "GSR_min": 44.16492874522071,
+        "GSR_max": 125.88836812952705
+      }
+    ],
+    "granger_gold_leads_silver_p": {
+      "1": 0.38786322366219034,
+      "2": 0.6758330881495082,
+      "3": 0.5048308733984477,
+      "4": 0.6277413254409215,
+      "5": 0.6226613593275784
+    },
+    "granger_silver_leads_gold_p": {
+      "1": 0.7916962372980845,
+      "2": 0.6584689156296434,
+      "3": 0.6408328989612441,
+      "4": 0.8051190738556919,
+      "5": 0.7617656996992566
+    }
+  },
+  "performance_full": [
+    {
+      "strategy": "Strategy: buy on gold momentum, sell on silver-steam OR trend break",
+      "CAGR": 0.08006159197518925,
+      "Vol": 0.164971662791732,
+      "Sharpe": 0.444024850010055,
+      "MaxDD": -0.4366141868374045,
+      "Final x": 6.946848286530052,
+      "TimeInMkt": 0.5955534531693472,
+      "Trades": 66.0
+    },
+    {
+      "strategy": "Strategy (pure): sell ONLY on silver-steam",
+      "CAGR": 0.09146815861997326,
+      "Vol": 0.2097798267698304,
+      "Sharpe": 0.4393620748289977,
+      "MaxDD": -0.5474656860994056,
+      "Final x": 9.049236583273808,
+      "TimeInMkt": 0.9096499526963103,
+      "Trades": 12.0
+    },
+    {
+      "strategy": "Gold-trend only (no ratio rule)",
+      "CAGR": 0.06607265904696069,
+      "Vol": 0.17929790819180638,
+      "Sharpe": 0.35017833032576795,
+      "MaxDD": -0.41034231595109927,
+      "Final x": 5.00381528066315,
+      "TimeInMkt": 0.5785241248817408,
+      "Trades": 154.0
+    },
+    {
+      "strategy": "Buy & hold gold",
+      "CAGR": 0.10846647951769928,
+      "Vol": 0.18193753311797445,
+      "Sharpe": 0.561432605181536,
+      "MaxDD": -0.44363848149520935,
+      "Final x": 13.35112527233104,
+      "TimeInMkt": NaN,
+      "Trades": NaN
+    },
+    {
+      "strategy": "Buy & hold silver",
+      "CAGR": 0.09709557171160443,
+      "Vol": 0.33834318742431424,
+      "Sharpe": 0.3942670474195752,
+      "MaxDD": -0.7584595751687793,
+      "Final x": 10.299566891241616,
+      "TimeInMkt": NaN,
+      "Trades": NaN
+    },
+    {
+      "strategy": "Buy & hold 60/40 gold/silver",
+      "CAGR": 0.11091465234611508,
+      "Vol": 0.2310375504776308,
+      "Sharpe": 0.49622183834970424,
+      "MaxDD": -0.5474656860994054,
+      "Final x": 14.113373074931008,
+      "TimeInMkt": NaN,
+      "Trades": NaN
+    }
+  ],
+  "performance_subperiods": [
+    {
+      "period": "2001-2007",
+      "strategy": "Strategy: buy on gold momentum, sell on silver-steam OR trend break",
+      "CAGR": 0.11076887540852276,
+      "Vol": 0.17008911507084287,
+      "Sharpe": 0.5461022148639685,
+      "MaxDD": -0.20637339832978419,
+      "Final x": 1.9297907940025107
+    },
+    {
+      "period": "2001-2007",
+      "strategy": "Gold-trend only (no ratio rule)",
+      "CAGR": 0.06348084857247338,
+      "Vol": 0.17697265863148465,
+      "Sharpe": 0.2858280508435455,
+      "MaxDD": -0.41034231595109927,
+      "Final x": 1.4698485868393618
+    },
+    {
+      "period": "2001-2007",
+      "strategy": "Buy & hold 60/40 gold/silver",
+      "CAGR": 0.21196855967584494,
+      "Vol": 0.20386921372573813,
+      "Sharpe": 0.9147919595927073,
+      "MaxDD": -0.2744601584173215,
+      "Final x": 3.330301787579958
+    },
+    {
+      "period": "2001-2007",
+      "strategy": "Buy & hold gold",
+      "CAGR": 0.19390437848140007,
+      "Vol": 0.16960271554256792,
+      "Sharpe": 0.9727278442046531,
+      "MaxDD": -0.2192275632120041,
+      "Final x": 3.031590413943356
+    },
+    {
+      "period": "2008-2012",
+      "strategy": "Strategy: buy on gold momentum, sell on silver-steam OR trend break",
+      "CAGR": 0.09885054352637046,
+      "Vol": 0.20937974626779304,
+      "Sharpe": 0.5382420925461971,
+      "MaxDD": -0.23890248386626822,
+      "Final x": 1.601513787180552
+    },
+    {
+      "period": "2008-2012",
+      "strategy": "Gold-trend only (no ratio rule)",
+      "CAGR": 0.09580037722601498,
+      "Vol": 0.2103130101081446,
+      "Sharpe": 0.5235591878317583,
+      "MaxDD": -0.2537323069252577,
+      "Final x": 1.5794270204709375
+    },
+    {
+      "period": "2008-2012",
+      "strategy": "Buy & hold 60/40 gold/silver",
+      "CAGR": 0.161063836172179,
+      "Vol": 0.27842087812816574,
+      "Sharpe": 0.6630530152304861,
+      "MaxDD": -0.4152627576975161,
+      "Final x": 2.108740435081029
+    },
+    {
+      "period": "2008-2012",
+      "strategy": "Buy & hold gold",
+      "CAGR": 0.14951257086632408,
+      "Vol": 0.21845604528877421,
+      "Sharpe": 0.7304912309607774,
+      "MaxDD": -0.2973484848484844,
+      "Final x": 2.0059887411665973
+    },
+    {
+      "period": "2013-2019",
+      "strategy": "Strategy: buy on gold momentum, sell on silver-steam OR trend break",
+      "CAGR": -0.007866605185537723,
+      "Vol": 0.10011138086219966,
+      "Sharpe": -0.10566029683037428,
+      "MaxDD": -0.27879997518773236,
+      "Final x": 0.9463646959699156
+    },
+    {
+      "period": "2013-2019",
+      "strategy": "Gold-trend only (no ratio rule)",
+      "CAGR": -0.013234994177841686,
+      "Vol": 0.0964085528978628,
+      "Sharpe": -0.16980969489680658,
+      "MaxDD": -0.26849590882548857,
+      "Final x": 0.9111942763384604
+    },
+    {
+      "period": "2013-2019",
+      "strategy": "Buy & hold 60/40 gold/silver",
+      "CAGR": -0.03522220266890541,
+      "Vol": 0.1781572284916357,
+      "Sharpe": -0.1549685097143028,
+      "MaxDD": -0.46151046879363355,
+      "Final x": 0.7785743374014102
+    },
+    {
+      "period": "2013-2019",
+      "strategy": "Buy & hold gold",
+      "CAGR": -0.013844560912700477,
+      "Vol": 0.14798334685159956,
+      "Sharpe": -0.07190905092618667,
+      "MaxDD": -0.3792533081285442,
+      "Final x": 0.9072725101504634
+    },
+    {
+      "period": "2020-2026",
+      "strategy": "Strategy: buy on gold momentum, sell on silver-steam OR trend break",
+      "CAGR": 0.13290117214309038,
+      "Vol": 0.17606455088719003,
+      "Sharpe": 0.6332192039907184,
+      "MaxDD": -0.3102246723422547,
+      "Final x": 2.375135394760751
+    },
+    {
+      "period": "2020-2026",
+      "strategy": "Gold-trend only (no ratio rule)",
+      "CAGR": 0.13223525239635614,
+      "Vol": 0.21725854310167672,
+      "Sharpe": 0.5495152479193498,
+      "MaxDD": -0.3651624486519165,
+      "Final x": 2.365473696947403
+    },
+    {
+      "period": "2020-2026",
+      "strategy": "Buy & hold 60/40 gold/silver",
+      "CAGR": 0.1465803518012634,
+      "Vol": 0.2615308700223858,
+      "Sharpe": 0.5451762131300815,
+      "MaxDD": -0.4750861460928064,
+      "Final x": 2.581214052839608
+    },
+    {
+      "period": "2020-2026",
+      "strategy": "Buy & hold gold",
+      "CAGR": 0.13595043067902246,
+      "Vol": 0.19424028504152643,
+      "Sharpe": 0.6053216512613038,
+      "MaxDD": -0.33901173922630357,
+      "Final x": 2.419809081934844
+    }
+  ],
+  "signals": {
+    "buys": [
+      "2001-08-31",
+      "2003-05-16",
+      "2004-06-01",
+      "2004-07-15",
+      "2004-08-16",
+      "2004-09-10",
+      "2005-06-22",
+      "2005-08-02",
+      "2005-08-31",
+      "2006-05-18",
+      "2006-09-27",
+      "2006-12-18",
+      "2007-01-12",
+      "2007-08-23",
+      "2008-03-18",
+      "2008-09-22",
+      "2008-12-31",
+      "2009-01-20",
+      "2009-01-22",
+      "2009-10-28",
+      "2011-05-11",
+      "2012-01-19",
+      "2012-03-26",
+      "2012-08-23",
+      "2014-02-14",
+      "2014-04-04",
+      "2014-04-25",
+      "2014-05-02",
+      "2014-05-14",
+      "2014-06-23",
+      "2014-08-06",
+      "2014-08-28",
+      "2015-01-15",
+      "2015-05-14",
+      "2015-10-14",
+      "2015-10-20",
+      "2015-10-28",
+      "2016-02-03",
+      "2016-08-22",
+      "2017-04-11",
+      "2017-05-02",
+      "2017-05-17",
+      "2017-07-28",
+      "2017-12-27",
+      "2018-12-20",
+      "2019-09-06",
+      "2020-03-17",
+      "2020-03-23",
+      "2020-09-23",
+      "2021-05-19",
+      "2021-07-29",
+      "2021-10-25",
+      "2021-11-04",
+      "2021-12-16",
+      "2021-12-22",
+      "2022-01-11",
+      "2022-02-02",
+      "2022-02-04",
+      "2022-12-01",
+      "2023-01-04",
+      "2023-10-19",
+      "2023-11-13",
+      "2024-07-17",
+      "2026-03-20",
+      "2026-08-19",
+      "2026-09-03"
+    ],
+    "sells": [
+      {
+        "date": "2003-03-21",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2004-01-05",
+        "reason": "silver_steam"
+      },
+      {
+        "date": "2004-06-02",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2004-07-21",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2004-09-03",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2005-05-12",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2005-07-01",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2005-08-30",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2006-03-02",
+        "reason": "silver_steam"
+      },
+      {
+        "date": "2006-09-11",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2006-10-03",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2007-01-05",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2007-08-16",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2008-03-05",
+        "reason": "silver_steam"
+      },
+      {
+        "date": "2008-08-05",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2008-09-23",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2009-01-07",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2009-01-21",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2009-09-03",
+        "reason": "silver_steam"
+      },
+      {
+        "date": "2010-09-29",
+        "reason": "silver_steam"
+      },
+      {
+        "date": "2011-12-14",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2012-03-06",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2012-03-28",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2012-12-20",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2014-03-27",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2014-04-17",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2014-04-28",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2014-05-07",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2014-05-15",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2014-07-31",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2014-08-21",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2014-09-02",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2015-02-06",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2015-05-19",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2015-10-19",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2015-10-21",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2015-10-29",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2016-06-30",
+        "reason": "silver_steam"
+      },
+      {
+        "date": "2016-10-06",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2017-05-01",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2017-05-03",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2017-07-03",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2017-12-05",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2018-05-15",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2019-09-04",
+        "reason": "silver_steam"
+      },
+      {
+        "date": "2020-03-16",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2020-03-18",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2020-08-06",
+        "reason": "silver_steam"
+      },
+      {
+        "date": "2020-11-27",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2021-06-17",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2021-07-30",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2021-10-26",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2021-11-23",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2021-12-21",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2022-01-06",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2022-01-27",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2022-02-03",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2022-05-12",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2022-12-05",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2023-09-26",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2023-11-10",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2024-05-17",
+        "reason": "silver_steam"
+      },
+      {
+        "date": "2025-11-12",
+        "reason": "silver_steam"
+      },
+      {
+        "date": "2026-06-05",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2026-08-28",
+        "reason": "trend_stop"
+      },
+      {
+        "date": "2026-09-04",
+        "reason": "trend_stop"
+      }
+    ]
+  },
+  "predictive_regressions": [
+    {
+      "test": "fwd 3m basket return ~ gold_momentum(0/1)",
+      "n_days": 6530,
+      "intercept": 0.011426358595083166,
+      "slope": 0.023952319666424603,
+      "t_stat_NW": 2.0309587725954197,
+      "p_value": 0.0422591769516769,
+      "R2": 0.014559268466334374
+    },
+    {
+      "test": "fwd 3m basket return ~ ratio z",
+      "n_days": 6279,
+      "intercept": 0.02397202633586491,
+      "slope": 0.008880713782014419,
+      "t_stat_NW": 1.7251882956579359,
+      "p_value": 0.08449354429588878,
+      "R2": 0.014938428079412258
+    },
+    {
+      "test": "fwd 3m silver-minus-gold ~ ratio z",
+      "n_days": 6279,
+      "intercept": -0.003654831288984389,
+      "slope": 0.008884983535862733,
+      "t_stat_NW": 1.457145319211163,
+      "p_value": 0.1450762708055399,
+      "R2": 0.013464234959268295
+    },
+    {
+      "test": "fwd 3m change log GSR ~ ratio z",
+      "n_days": 6279,
+      "intercept": 0.003654831288984384,
+      "slope": -0.008884983535862725,
+      "t_stat_NW": -1.4571453192111616,
+      "p_value": 0.14507627080554023,
+      "R2": 0.013464234959268517
+    }
+  ],
+  "event_study_silver_steam": [
+    {
+      "horizon_days": 21,
+      "n_events": 26,
+      "basket_after_signal": 0.008955139970664867,
+      "basket_hit_rate_down": 0.46153846153846156,
+      "basket_unconditional": 0.007892714210551103,
+      "silver_minus_gold_after_signal": 0.015236376018642224,
+      "silver_minus_gold_unconditional": -0.0012940549328881756
+    },
+    {
+      "horizon_days": 63,
+      "n_events": 26,
+      "basket_after_signal": 0.04937604478031442,
+      "basket_hit_rate_down": 0.34615384615384615,
+      "basket_unconditional": 0.02501278922975952,
+      "silver_minus_gold_after_signal": 0.015926172540483948,
+      "silver_minus_gold_unconditional": -0.0028873405831805394
+    },
+    {
+      "horizon_days": 126,
+      "n_events": 26,
+      "basket_after_signal": 0.0671976628775368,
+      "basket_hit_rate_down": 0.34615384615384615,
+      "basket_unconditional": 0.05169093449880577,
+      "silver_minus_gold_after_signal": 0.040604448200671966,
+      "silver_minus_gold_unconditional": -0.004535822901121849
+    }
+  ],
+  "event_study_gold_momentum_on": [
+    {
+      "horizon_days": 21,
+      "n_events": 153,
+      "basket_after_signal": 0.012412843236583702,
+      "basket_hit_rate_down": 0.45098039215686275,
+      "basket_unconditional": 0.007892714210551103,
+      "silver_minus_gold_after_signal": 0.002200951143170933,
+      "silver_minus_gold_unconditional": -0.0012940549328881756
+    },
+    {
+      "horizon_days": 63,
+      "n_events": 153,
+      "basket_after_signal": 0.02449223445605141,
+      "basket_hit_rate_down": 0.3333333333333333,
+      "basket_unconditional": 0.02501278922975952,
+      "silver_minus_gold_after_signal": -0.019597894957175236,
+      "silver_minus_gold_unconditional": -0.0028873405831805394
+    },
+    {
+      "horizon_days": 126,
+      "n_events": 151,
+      "basket_after_signal": 0.06321347433966043,
+      "basket_hit_rate_down": 0.33774834437086093,
+      "basket_unconditional": 0.05169093449880577,
+      "silver_minus_gold_after_signal": -0.005047815667925581,
+      "silver_minus_gold_unconditional": -0.004535822901121849
+    }
+  ],
+  "random_null": {
+    "strategy_sharpe": 0.444024850010055,
+    "null_mean": 0.3740787069628427,
+    "null_p95": 0.5504567299932828,
+    "pctile_of_strategy": 0.7305
+  },
+  "grid_summary": {
+    "n_variants": 216,
+    "eval_start": "2002-09-11",
+    "sharpe_median": 0.4370488899791625,
+    "sharpe_min": 0.13727417930115823,
+    "sharpe_max": 0.6174830966094929,
+    "share_beating_BH_same_weights_sharpe": 0.3101851851851852,
+    "share_beating_gold_trend_only_sharpe": 0.8703703703703703,
+    "share_with_smaller_maxDD_than_BH": 0.8379629629629629,
+    "share_higher_CAGR_than_BH": 0.032407407407407406,
+    "BH_gold": {
+      "CAGR": 0.10660880607953294,
+      "Vol": 0.183176569430493,
+      "Sharpe": 0.5499164951487727,
+      "MaxDD": -0.4436384814952091,
+      "Final x": 11.566215476564858
+    },
+    "share_beating_BH_gold_sharpe": 0.10185185185185185,
+    "BH_basket_60_40": {
+      "CAGR": 0.10997548815534319,
+      "Vol": 0.23363753119734476,
+      "Sharpe": 0.48984301341741665,
+      "MaxDD": -0.547465686099406,
+      "Final x": 12.447253939691098
+    },
+    "gold_trend_only": {
+      "CAGR": 0.06760885217549073,
+      "Vol": 0.18064151726365374,
+      "Sharpe": 0.35711304798067184,
+      "MaxDD": -0.41034231595109816,
+      "Final x": 4.859900166610758
+    },
+    "trend_stop_true_median_sharpe": 0.4188302513675312,
+    "trend_stop_false_median_sharpe": 0.4574001536722129,
+    "median_sharpe_by_z_sell": {
+      "1.5": 0.41579336487318574,
+      "2.0": 0.42504810947999416,
+      "2.5": 0.48698815219019254
+    },
+    "walk_forward": {
+      "best_IS_params": {
+        "sma": 250.0,
+        "zwin": 126.0,
+        "z_sell": 2.5,
+        "w_gold": 0.8,
+        "trend_stop": "False"
+      },
+      "best_IS_sharpe": 0.7884012587366608,
+      "its_OOS_sharpe": 0.34293594352841483,
+      "share_of_variants_beating_it_OOS": 0.4537037037037037,
+      "OOS_BH_basket_sharpe": 0.25573276165251374,
+      "OOS_gold_trend_only_sharpe": 0.30538162940976454,
+      "OOS_median_variant_sharpe": 0.32931860961089165,
+      "IS_OOS_rank_correlation": -0.1496148082257601
+    }
+  },
+  "trade_summary": {
+    "n": 66,
+    "win_rate": 0.24242424242424243,
+    "avg": 0.039855580179929656,
+    "median": -0.01699514573374905,
+    "by_reason": {
+      "silver_steam": {
+        "count": 10,
+        "mean": 0.3913248193626431,
+        "median": 0.30300800336995204
+      },
+      "trend_stop": {
+        "count": 56,
+        "mean": -0.0229067839598406,
+        "median": -0.02084968954497768
+      }
+    }
+  }
+}
