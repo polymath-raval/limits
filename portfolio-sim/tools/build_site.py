@@ -43,7 +43,7 @@ def build(out: Path, branch: str) -> dict:
     html = re.sub(r'href="(\.\./[^"]*)"', outside, html)
 
     # every file the hub links to inside reports/, and (one level down) what those pages link to, e.g. the
-    # experiments page and its reports
+    # experiments page and its reports, plus videos a report links to
     files, queue = {}, [(href, Path(".")) for href in re.findall(r'href="([^"#:]+)"', html)]
     while queue:
         href, base = queue.pop()
@@ -60,6 +60,8 @@ def build(out: Path, branch: str) -> dict:
         files[rel] = str(REPORTS / rel)
         if rel.endswith("index.html") and rel != "index.html":
             queue += [(h, Path(rel).parent) for h in re.findall(r'href="([^"#:]+)"', src.read_text(encoding="utf-8"))]
+        elif rel.endswith(".html"):                                # a report's own media, e.g. the replay video
+            queue += [(h, Path(rel).parent) for h in re.findall(r'(?:href|src)="([^"#:]+\.mp4)"', src.read_text(encoding="utf-8"))]
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.html").write_text(html, encoding="utf-8")
     (out / "manifest.json").write_text(json.dumps(files, indent=1), encoding="utf-8")

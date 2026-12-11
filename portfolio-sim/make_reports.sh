@@ -108,6 +108,9 @@ python3 analysis/world.py
 python3 analysis/withdraw.py
 python3 analysis/stagger.py
 
+echo "== Replay of the lead mix (page; the video needs node + ffmpeg: node tools/replay_video.js)"
+python3 analysis/replay.py
+
 echo "== Hub cards and the experiments page (from catalog.json)"
 python3 tools/build_indexes.py
 

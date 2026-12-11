@@ -36,6 +36,8 @@ analysis/trend.py, voltarget.py, sleeve.py
                           analysis/experiments.py, page in analysis/experiment_template.html)
 catalog.json              every report with its tier: main (hub), test or archive (experiments page);
                           tools/build_indexes.py builds both pages from it
+analysis/replay.py        the lead mix played back month by month (reports/replay); tools/replay_video.js records
+                          it as reports/replay/replay.mp4 (Playwright + ffmpeg)
 tools/build_site.py       published copy of the hub (build/site + manifest of linked files)
 tools/build_pages.py      GitHub Pages site (_site: reports + findings.html + data); deployed by
                           .github/workflows/pages.yml on every push that changes reports, FINDINGS.md or data

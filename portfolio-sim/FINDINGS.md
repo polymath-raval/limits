@@ -75,6 +75,13 @@ safe sleeve) are in **[EXPERIMENTS.md](EXPERIMENTS.md)**.
 
 ---
 
+**Month by month** (`reports/replay/report.html`, with an 82-second video): played back from April 2005, the lead mix
+ended with ₹2.55 Cr after all tax against ₹1.78 Cr for the same four parts never rebalanced and ₹1.55 Cr for Nifty 500.
+Over nine chapters of market history it was ahead of Nifty 500 in five (the 2008 crash, 2011–13, 2018–19, COVID, gold's
+2024–26 run) and behind in four, all Indian rallies (2005–07, 2009–10, 2014–17, 2021–23): it wins by losing less, and
+holding it means sitting through long stretches of trailing an Indian fund. The single most useful rebalance was
+December 2008, which sold gold (grown to 45% of the mix) to buy Indian shares near the bottom.
+
 **Every calendar year** (hub table, `reports/analysis/calendar_years.csv`): the lead mix lost money in 3 of the 20 full
 years 2006–2025 (2008 −28%, 2011 −2%, 2018 −0.1%); Nifty 100 also lost in 3 (worst −53%), Midcap 150 in 4 (worst −65%).
 Its best year was 2009 (+60%). It did better than Nifty 100 in 10 of 20 years and than the S&P 500 in 11: it rarely tops

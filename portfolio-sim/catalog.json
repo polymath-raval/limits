@@ -36,6 +36,17 @@
    "goal": "Try changes to the lead mix (cash, factor tilts, more gold) and see the effect on return per risk and falls, against the lead mix over the same dates."
   },
   {
+   "id": "replay",
+   "title": "Replay: the lead mix month by month",
+   "tier": "main",
+   "path": "replay/report.html",
+   "desc": "₹10 lakh in the lead mix (Nifty 100 / Midcap 150 / Gold / S&amp;P 500, 25 each, ±5 each December) played back month by month from April 2005, next to the same mix never rebalanced and a Nifty 500 fund: what it holds, every rebalance and its tax, and each chapter of market history marked good or bad for the mix. With an 82-second video.",
+   "findings": [
+    "<b>Replay, 2005–2026:</b> after all tax ₹10 lakh became ₹2.55 Cr in the lead mix (15.8% a year), ₹1.78 Cr in the same mix never rebalanced (14.3%) and ₹1.55 Cr in Nifty 500 (13.5%); worst falls −32%, −43%, −61%. The mix was ahead in 5 of 9 chapters (the 2008 crash, 2011–13, 2018–19, COVID, gold's 2024–26 run) and behind in 4, all Indian rallies (2005–07, 2009–10, 2014–17, 2021–23). The December 2008 check, selling gold at 45% of the mix to buy Indian shares near the bottom, did the most work; rebalancing tax along the way was ₹6.0 lakh."
+   ],
+   "goal": "Goals 3 and 4 shown over time: the cushion pays in every crash; the return given up shows in every Indian rally."
+  },
+  {
    "id": "trend",
    "title": "Trend filter",
    "tier": "test",
