@@ -83,7 +83,8 @@ python -m portfolio_sim \
     --benchmark data/nifty500.csv --weights 25,25,0,25,25 --band 5 --check yearly --out reports/global
 python -m portfolio_sim.builder --out reports/global   # the portfolio builder page (any holdings, any weights,
                                                        # lump sum + SIP until a date, full Indian tax; Mix Lab's
-                                                       # engine, checked against flows.py with node)
+                                                       # engine, checked against flows.py with node; save a setup as A and compare it
+                                                       # with any other, B, on the same dates)
 ```
 
 Global assets are converted at the daily USD/INR rate and aligned to Indian trading days. Gold is COMEX futures ×

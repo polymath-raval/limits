@@ -20,6 +20,7 @@
   --series-8: #0aa5c2; --series-9: #b5462f; --series-10: #7a8b00; --series-bench: #9a7b55;
   --ink-strong: #191919; /* rebalanced portfolio */
   --ink-muted: #8a8a8a;  /* buy & hold */
+  --cmp-a: #d4560f;      /* saved setup A in the comparison */
   --good: #0a7d24;
   --bad: #c62828;
   --warn-bg: #fff4d6;
@@ -34,7 +35,7 @@
     --text-primary: #efefef; --text-secondary: #9c9c9c;
     --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef;
     --series-8: #2bbcd6; --series-9: #e07a5f; --series-10: #a5b82a; --series-bench: #c2a37a;
-    --ink-strong: #efefef; --ink-muted: #8a8a8a;
+    --ink-strong: #efefef; --ink-muted: #8a8a8a; --cmp-a: #f08a4b;
     --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
     --seq-0: #1d2530; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac;
     --seq-4: #1b64be; --seq-5: #338ced; --seq-6: #6aabf1; --seq-7: #b6d5f8;
@@ -46,7 +47,7 @@
   --text-primary: #efefef; --text-secondary: #9c9c9c;
   --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef;
   --series-8: #2bbcd6; --series-9: #e07a5f; --series-10: #a5b82a; --series-bench: #c2a37a;
-  --ink-strong: #efefef; --ink-muted: #8a8a8a;
+  --ink-strong: #efefef; --ink-muted: #8a8a8a; --cmp-a: #f08a4b;
   --good: #3ecf5c; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-ink: #f5d68a;
   --seq-0: #1d2530; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac;
   --seq-4: #1b64be; --seq-5: #338ced; --seq-6: #6aabf1; --seq-7: #b6d5f8;
@@ -154,6 +155,14 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 .controls label.chk input { width: auto; }
 .taxrules { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--text-secondary); }
 .taxrules b { color: var(--text-primary); font-weight: 600; }
+.ab-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.ab-who td, .ab-who th { white-space: normal; text-align: left; vertical-align: top; }
+.ab-who td:first-child { color: var(--text-secondary); width: 9em; }
+.ab-who tr.diff td { background: color-mix(in srgb, var(--cmp-a) 9%, transparent); }
+.ab-who tr.diff td:first-child { color: var(--text-primary); font-weight: 600; }
+.ab-tag { display: inline-block; min-width: 1.6em; text-align: center; font-weight: 700; font-size: 12px; border-radius: 4px; padding: 0 5px; color: var(--surface-1); }
+.ab-verdict { font-size: 14px; margin: 10px 0 12px; max-width: 90ch; }
+td.better { color: var(--good); } td.worse { color: var(--bad); }
 .subcontrols { border-top: 1px solid var(--grid); margin-top: 14px; padding-top: 12px; }
 @media (max-width: 640px) {
   .hrow { grid-template-columns: 12px 1fr 84px 30px; row-gap: 4px; }
@@ -210,6 +219,23 @@ details summary { cursor: pointer; color: var(--text-secondary); }
       <label class="chk"><input type="checkbox" id="carry"> Carry losses forward (8 years)</label>
     </div>
     <ul class="taxrules" id="taxRules"></ul>
+  </section>
+
+  <section class="card" id="abCard">
+    <div class="row-head"><h2>Compare two setups</h2><div class="ab-btns" id="abBtns"></div></div>
+    <p class="note" id="abIntro"></p>
+    <div id="abBody" hidden>
+      <p class="ab-verdict" id="abVerdict"></p>
+      <div class="table-wrap"><table class="ab-who" id="abWho"></table></div>
+      <h3 class="subhead">Results on the same dates</h3>
+      <div class="table-wrap"><table id="abTable"></table></div>
+      <h3 class="subhead">Growth and falls</h3>
+      <div class="legend" id="abLegend"></div>
+      <div class="chart-box"><canvas id="abGrowth" aria-label="Value of setup A and setup B over time"></canvas></div>
+      <div class="chart-box short" style="margin-top:8px"><canvas id="abDD" aria-label="Drawdown of setup A and setup B"></canvas></div>
+      <details style="margin-top:14px"><summary id="abYearsSum">Calendar years</summary>
+      <div class="table-wrap"><table id="abYears" class="years"></table></div></details>
+    </div>
   </section>
 
   <section class="card">
@@ -562,9 +588,7 @@ function readCfg() {
     slab: +$("slab").value, cess: $("cess").checked, carry: $("carry").checked,
   };
   if (initial + sip <= 0) cfg.initial = 100000;
-  cfg.opts = { initial: cfg.initial, sip, sipMonths: sipMonths > 0 ? sipMonths : Infinity, contrib: $("contrib").value,
-               band: cfg.band, calendar: mode === "annual" ? "annual" : null, check: $("check").value,
-               slab: cfg.slab, cess: cfg.cess ? 0.04 : 0, carryForward: cfg.carry };
+  cfg.opts = optsOf(snap());
   return cfg;
 }
 
@@ -600,6 +624,7 @@ function render() {
   renderTax(cfg, main, dates);
   renderEvents(dates, main);
   renderInvest(cfg);
+  renderAB();
 }
 
 function planRows(cfg, n) {                 // contribution on each of n rows (the last row only sells)
@@ -1044,6 +1069,144 @@ function renderEvents(dates, m) {
   $("eventTable").innerHTML = html + `</tbody><caption style="caption-side:bottom;text-align:left;padding-top:8px;color:var(--text-secondary);font-size:12px">Gains are taxed with the rest of that financial year's (see the tax card).</caption>`;
 }
 
+
+// ---------- compare two setups: A is saved, B is whatever is in the editor now ----------
+let PIN = null, wantStart = null;
+const PIN_KEY = "portfolio-builder.setupA";
+function snap() {
+  return { sel: SEL.filter(x => x.w > 0).map(x => ({ n: FULL.assets[x.a], w: +x.w })), band: $("band").value, check: $("check").value,
+    contrib: $("contrib").value, start: FULL.dates[+$("start").value] || FULL.dates[0], initial: Math.max(0, +$("initial").value || 0),
+    sip: Math.max(0, +$("sip").value || 0), sipMonths: Math.max(0, Math.round(+$("sipMonths").value || 0)),
+    slab: $("slab").value, cess: $("cess").checked, carry: $("carry").checked };
+}
+function optsOf(p) {
+  const mode = p.band === "none" ? "none" : p.band === "annual" ? "annual" : "band";
+  const initial = p.initial + p.sip <= 0 ? 100000 : p.initial;
+  return { initial, sip: p.sip, sipMonths: p.sipMonths > 0 ? p.sipMonths : Infinity, contrib: p.contrib,
+           band: mode === "band" ? +p.band : null, calendar: mode === "annual" ? "annual" : null, check: p.check,
+           slab: +p.slab, cess: p.cess ? 0.04 : 0, carryForward: p.carry };
+}
+function colsOf(p) {
+  const sel = p.sel.map(x => ({ i: FULL.assets.indexOf(x.n), w: x.w })).filter(x => x.i >= 0 && x.w > 0);
+  const t = sel.reduce((a, x) => a + x.w, 0);
+  return { cols: sel.map(x => x.i), w: sel.map(x => x.w / t) };
+}
+function loadSetup(p) {
+  setMix(Object.fromEntries(p.sel.map(x => [x.n, x.w])));
+  ["band", "check", "contrib", "slab"].forEach(k => { $(k).value = p[k]; });
+  $("initial").value = p.initial; $("sip").value = p.sip; $("sipMonths").value = p.sipMonths || "";
+  $("cess").checked = p.cess; $("carry").checked = p.carry;
+  sipBy = "months"; wantStart = p.start;
+  update();
+}
+function savePin() { try { PIN ? localStorage.setItem(PIN_KEY, JSON.stringify(PIN)) : localStorage.removeItem(PIN_KEY); } catch (e) { /* storage off: A lasts this visit */ } }
+function setPin(p) { PIN = p; savePin(); renderAB(); }
+const optText = (id, v) => { const o = [...$(id).options].find(o => o.value === v); return o ? o.textContent : v; };
+function describe(p) {
+  const k = p.sip > 0 ? (p.sipMonths > 0 ? `${p.sipMonths} months` : "to the end") : "";
+  return [
+    ["Holdings", p.sel.map(x => `${esc(x.n)} ${round1(x.w)}%`).join(" · ") || "—"],
+    ["Rebalance", optText("band", p.band)],
+    ["Check drift", p.band === "none" ? "—" : optText("check", p.check)],
+    ["New money", optText("contrib", p.contrib)],
+    ["Start", monthName(p.start)],
+    ["Lump sum", money(p.initial)],
+    ["SIP", p.sip > 0 ? `${money(p.sip)} a month, ${k}` : "None"],
+    ["Tax", `${Math.round(+p.slab * 100)}% slab${p.cess ? " + 4% cess" : ""}${p.carry ? ", losses carried forward" : ""}`],
+  ];
+}
+function renderAB() {
+  const A = PIN, B = snap(), ca = css("--cmp-a"), cb = css("--ink-strong");
+  const tag = (t, c) => `<span class="ab-tag" style="background:${c}">${t}</span>`;
+  const btn = (f, t) => `<button type="button" class="btn" data-f="${f}">${t}</button>`;
+  $("abBtns").innerHTML = A ? btn("pin", "Save this setup as A") + btn("swap", "Swap A and B") + btn("clear", "Clear A")
+                            : btn("pin", "Save this setup as A") + btn("lead", "Use the lead mix as A");
+  $("abBtns").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const f = b.dataset.f;
+    if (f === "pin") setPin(snap());
+    else if (f === "lead") setPin({ ...snap(), sel: Object.entries(FULL.defaults.weights).map(([n, w]) => ({ n, w })), band: "0.05", check: "yearly" });
+    else if (f === "clear") setPin(null);
+    else if (f === "swap") { PIN = snap(); savePin(); loadSetup(A); }
+  });
+  const off = () => { $("abBody").hidden = true; ["abGrowth", "abDD"].forEach(id => { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }); };
+  if (!A) {
+    $("abIntro").innerHTML = `Save the setup above as ${tag("A", ca)}, then change anything (holdings, weights, rebalancing, start, lump sum or SIP, tax). This card then compares ${tag("A", ca)} with what is in the editor now, ${tag("B", cb)}, on the same dates. A is kept in this browser.`;
+    return off();
+  }
+  const a = colsOf(A), b = colsOf(B);
+  if (!a.cols.length || !b.cols.length) { $("abIntro").textContent = "Both setups need at least one holding above 0%."; return off(); }
+  const row = d => Math.max(0, FULL.dates.indexOf(d)), last = FULL.dates.length - 1;
+  const s = Math.max(row(A.start), row(B.start), ...a.cols.map(i => FULL.starts[i]), ...b.cols.map(i => FULL.starts[i]));
+  if (s > last - 12) { $("abIntro").textContent = "The two setups share less than a year of history: pick an earlier start or other holdings."; return off(); }
+  const dates = FULL.dates.slice(s, last + 1);
+  const run = (p, c, from, to) => runOn(c.cols, c.w, from, to, { opts: optsOf(p) });
+  const rA = run(A, a, s, last), rB = run(B, b, s, last), mA = measure(rA, dates), mB = measure(rB, dates);
+  const shifted = [A, B].filter(p => row(p.start) < s).length;
+  $("abIntro").innerHTML = `${tag("A", ca)} is the saved setup; ${tag("B", cb)} is the editor above and updates as you change it. Both run from ${monthName(dates[0])} to ${monthName(dates[dates.length - 1])}` +
+    (shifted ? ` (the later of the two starts and holding histories, so ${shifted === 2 ? "both start" : "one starts"} later than chosen)` : "") + ".";
+  $("abBody").hidden = false;
+
+  const dA = describe(A), dB = describe(B);
+  $("abWho").innerHTML = `<thead><tr><th>Setting</th><th>${tag("A", ca)} saved</th><th>${tag("B", cb)} editor</th></tr></thead><tbody>` +
+    dA.map(([k, v], i) => `<tr class="${v !== dB[i][1] ? "diff" : ""}"><td>${k}</td><td>${v}</td><td>${dB[i][1]}</td></tr>`).join("") + `</tbody>`;
+
+  // every rolling window from the common start, as long as the rolling-returns card says
+  const years = +$("rollYears").value, H = years * 12, roll = [];
+  for (let t = s; t + H <= last; t++) roll.push([run(A, a, t, t + H).xirr, run(B, b, t, t + H).xirr]);
+  const yA = calYears(rA.navs, dates), yB = calYears(rB.navs, dates);
+  const winY = yA.filter((x, i) => yB[i] > x).length, winR = roll.filter(([x, y]) => y > x).length;
+  const med = v => quantile(v, 0.5);
+  const sameIn = Math.abs(rA.invested - rB.invested) < 1, mg = sameIn ? 1 : 0;    // more money in is not "better"
+  const dm = d => (d >= 0 ? "+" : "−") + money(Math.abs(d)), dp = k => d => signed(d, k), dn = k => d => (d >= 0 ? "+" : "−") + Math.abs(d).toFixed(k);
+  // [label, A, B, format, +1 if higher is better / -1 if lower / 0 neither, difference format]
+  const M = [
+    ["Money put in", rA.invested, rB.invested, money, 0, dm],
+    ["Value at the end", rA.finalValue, rB.finalValue, money, mg, dm],
+    ["After tax if sold", rA.finalAfterTax, rB.finalAfterTax, money, mg, dm],
+    ["XIRR after all tax", mA.xirr, mB.xirr, x => pct(x, 2), 1, dp(2)],
+    ["Volatility (a year)", mA.vol, mB.vol, x => pct(x), -1, dp(1)],
+    ["Return ÷ volatility", mA.rpv, mB.rpv, x => x.toFixed(2), 1, dn(2)],
+    ["Worst fall", mA.mdd, mB.mdd, x => pct(x), 1, dp(1)],
+    ["Worst calendar year", mA.worstY, mB.worstY, x => pct(x), 1, dp(1)],
+    ["Years with a loss", mA.losing, mB.losing, x => `${x} of ${mA.ny}`, -1, dn(0)],
+    ["Tax, all years", rA.totalTax, rB.totalTax, money, -mg, dm],
+    ["Tax along the way", rA.totalTax - rA.finalTax, rB.totalTax - rB.finalTax, money, -mg, dm],
+    ["Rebalances", rA.trades, rB.trades, x => String(x), 0, dn(0)],
+  ];
+  if (roll.length) M.push(
+    [`Median ${years}-year XIRR`, med(roll.map(r => r[0])), med(roll.map(r => r[1])), x => pct(x, 2), 1, dp(2)],
+    [`Worst ${years}-year XIRR`, Math.min(...roll.map(r => r[0])), Math.min(...roll.map(r => r[1])), x => pct(x, 2), 1, dp(2)]);
+  $("abTable").innerHTML = `<thead><tr><th></th><th>${tag("A", ca)}</th><th>${tag("B", cb)}</th><th>B − A</th></tr></thead><tbody>` +
+    M.map(([k, x, y, f, good, df]) => {
+      const d = y - x, ok = isFinite(d), cls = !good || !ok || Math.abs(d) < 1e-9 ? "" : (d * good > 0 ? "better" : "worse");
+      return `<tr><td>${k}</td><td>${isFinite(x) ? f(x) : "—"}</td><td>${isFinite(y) ? f(y) : "—"}</td><td class="${cls}">${ok ? df(d) : "—"}</td></tr>`;
+    }).join("") +
+    `<tr class="sel"><td>B did better in</td><td colspan="3" style="text-align:left;white-space:normal">${yA.length ? `${winY} of ${yA.length} calendar years` : "no full calendar years"}${roll.length ? `; ${winR} of ${roll.length} ${years}-year windows (${pct(winR / roll.length, 0)})` : ""}</td></tr></tbody>` +
+    `<caption style="caption-side:bottom;text-align:left;padding-top:8px;color:var(--text-secondary);font-size:12px">Green: B better than A on that line; red: worse${sameIn ? "" : " (money rows not coloured, since B and A put in different amounts)"}. ${years}-year windows start every month from ${monthName(dates[0])}; change their length under Rolling returns. Volatility and falls from month-end unit values.</caption>`;
+
+  const dv = rB.finalAfterTax - rA.finalAfterTax, dx = mB.xirr - mA.xirr;
+  $("abVerdict").innerHTML = JSON.stringify(A) === JSON.stringify(B) ? `${tag("A", ca)} and ${tag("B", cb)} are the same setup: change something above to compare.` : `${tag("B", cb)} ` + (sameIn ? `ends with ${money(Math.abs(dv))} ${dv >= 0 ? "more" : "less"} after tax than ${tag("A", ca)}` : `puts in ${money(rB.invested)} against ${money(rA.invested)} for ${tag("A", ca)}`) +
+    ` (${dx >= 0 ? "+" : "−"}${Math.abs(dx * 100).toFixed(2)} points a year), with a worst fall of ${pct(mB.mdd)} against ${pct(mA.mdd)}.` +
+    (roll.length ? ` Started in any month and held ${years} years, it did better ${pct(winR / roll.length, 0)} of the time.` : "");
+
+  if (window.Chart) {
+    const log = $("logscale").checked;
+    const g = baseOpts(money, { y: { type: log ? "logarithmic" : "linear" } });
+    if (log) g.scales.y.ticks.callback = v => { const m = v / Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 5].some(k => Math.abs(m - k) < 1e-6) ? money(v) : ""; };
+    upsert("abGrowth", { type: "line", data: { labels: dates, datasets: [line("A", rA.values, ca), line("B", rB.values, cb, { borderWidth: 2.5 })] }, options: g });
+    upsert("abDD", { type: "line", data: { labels: dates, datasets: [line("A", mA.dd, ca), line("B", mB.dd, cb)] }, options: baseOpts(v => pct(v, 0), { y: { max: 0 } }) });
+  }
+  $("abLegend").innerHTML = `<span><span class="line-key" style="border-color:${ca}"></span> A (saved)</span><span><span class="line-key" style="border-color:${cb}"></span> B (editor)</span><span>Top: value before tax on unrealised gains. Bottom: fall from the previous high.</span>`;
+
+  let h = `<thead><tr><th>Year</th><th>${tag("A", ca)}</th><th>${tag("B", cb)}</th><th>B − A</th></tr></thead><tbody>`;
+  yearSpans(dates).forEach(([y, f, t, part]) => {
+    const x = rA.navs[t] / rA.navs[f] - 1, z = rB.navs[t] / rB.navs[f] - 1, d = z - x;
+    h += `<tr><td>${y}${part ? "*" : ""}</td><td class="${x < 0 ? "neg" : ""}">${pct(x)}</td><td class="${z < 0 ? "neg" : ""}">${pct(z)}</td><td class="${Math.abs(d) < 5e-4 ? "" : d > 0 ? "better" : "worse"}">${signed(d)}</td></tr>`;
+  });
+  $("abYearsSum").textContent = `Calendar years: B did better in ${winY} of ${yA.length}`;
+  $("abYears").innerHTML = h + `</tbody><caption style="caption-side:bottom;text-align:left;padding-top:8px;color:var(--text-secondary);font-size:12px">Return of each rupee invested in each calendar year, before the tax bills. * = part year.</caption>`;
+}
+
 // ---------- builder ----------
 const GROUPS = [...new Set(FULL.groups)];
 const sum = () => SEL.reduce((t, s) => t + (+s.w || 0), 0);
@@ -1131,6 +1294,7 @@ function applyView() {
   for (let t = DATA.s0 + 1; t <= last - 36; t++) if (FULL.dates[t].slice(5, 7) === "12") starts.push(t);
   $("start").innerHTML = starts.map((t, k) => `<option value="${t}">${k === 0 ? monthName(FULL.dates[t]) : "Jan " + (+FULL.dates[t].slice(0, 4) + 1)}</option>`).join("");
   if (starts.includes(prevStart)) $("start").value = String(prevStart);
+  if (wantStart) { const t = FULL.dates.indexOf(wantStart); $("start").value = String(starts.includes(t) ? t : (starts.filter(x => x <= t).pop() ?? starts[0])); wantStart = null; }
   const opt = sel => IDX().map(i => `<option value="${i}" ${i === sel ? "selected" : ""}>${esc(DATA.assets[i])}</option>`).join("");
   if (N() >= 2) {
     $("heatAxes").innerHTML = `<label>Across<select id="heatX">${opt(0)}</select></label><label>Up<select id="heatY">${opt(1)}</select></label>`;
@@ -1178,6 +1342,7 @@ function init() {
   });
   $("sipMonths").addEventListener("input", () => { sipBy = "months"; });
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  try { const saved = JSON.parse(localStorage.getItem(PIN_KEY) || "null"); if (saved && Array.isArray(saved.sel)) PIN = saved; } catch (e) { PIN = null; }
   update();
 }
 window.addEventListener("load", init);
