@@ -108,6 +108,7 @@ python3 analysis/world.py
 python3 analysis/withdraw.py
 python3 analysis/stagger.py
 python3 analysis/target.py
+python3 analysis/momvalue.py
 
 echo "== Replay of the lead mix (page; the video needs node + ffmpeg: node tools/replay_video.js)"
 python3 analysis/replay.py

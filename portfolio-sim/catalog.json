@@ -136,6 +136,17 @@
    ]
   },
   {
+   "id": "momvalue",
+   "title": "Momentum + Value: checking a YouTube portfolio",
+   "tier": "test",
+   "path": "experiments/momvalue/report.html",
+   "desc": "A popular video proposes Nifty500 Momentum 50 + Nifty500 Value 50, half each by SIP, as a lifetime portfolio. Each of its claims checked on NSE's indices (correlation, long-run returns, the Apr 2015 – Mar 2025 SIP, the 2024–25 fall, smoother ride), then every 10-year SIP since 2006 after costs and tax against Nifty 500 and the lead mix, back-calculated vs live history, and the video's pause-momentum-when-P/E-is-24 rule using Nifty 50's P/E.",
+   "goal": "A check of outside claims, not a change to the lead mix: promotion doesn't apply. The earlier factor-mix experiment covers putting these indices inside the lead mix.",
+   "findings": [
+    "<b>Momentum + Value (YouTube check):</b> the video's numbers reproduce (₹10k SIP Apr 2015 – Mar 2025: 20.0% momentum, 21.4% value, 20.7% half-and-half vs 15.1% Nifty 500). But the two are not weakly correlated (0.76 monthly; both fell in 2008, COVID and 2024–25), and 50/50 is not smoother than momentum alone (volatility 26% vs 25%). Over every 10-year SIP since 2006 after tax, 50/50 had a median of 17.2% vs 13.7% for the lead mix, on mostly back-calculated data: Momentum 50 has returned −4.5% a year since its Jun 2024 launch vs +3.3% for Nifty 500. The P/E-24 pause rule rests on one episode (2017–2021)."
+   ]
+  },
+  {
    "id": "india",
    "title": "India only · 33/33/33",
    "tier": "archive",

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum + Value: checking a YouTube portfolio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>/*__BASE_CSS__*/</style>
+<style>
+.banner { background: var(--surface-1); border: 1px solid var(--border); border-left: 4px solid var(--c4); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: 0 0 14px; }
+td.win { color: var(--good); font-weight: 600; } td.lose { color: var(--bad); }
+td.name { white-space: normal; min-width: 180px; text-align: left; }
+td.ok { color: var(--good); font-weight: 600; } td.part { color: var(--c4); font-weight: 600; } td.no { color: var(--bad); font-weight: 600; }
+.yr td, .yr th { text-align: center; padding: 5px 4px; font-size: 12px; }
+.yr td:first-child, .yr th:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="../index.html">← Experiments</a></p>
+  <h1>Momentum + Value: does our data agree with the video?</h1>
+  <p class="sub" id="sub"></p>
+  <p class="banner">Experiment. Checks the claims of a YouTube video (transcript supplied by you) that Nifty500 Momentum 50 + Nifty500 Value 50, half each by SIP, makes a "lifetime portfolio". Most of both indices' history is back-calculated by NSE: Value 50 launched in Oct 2018, Momentum 50 in Jun 2024.</p>
+
+  <section class="card"><h2>Verdict</h2><ul class="takeaways" id="verdict"></ul></section>
+
+  <section class="card">
+    <h2>Claim by claim</h2>
+    <p class="note">The video's figures run to 25 Apr 2025 (SIP to 31 Mar 2025). Ours use the same NSE total-return indices, before fund costs and tax, as the video does.</p>
+    <div class="table-wrap"><table id="claims"></table></div>
+  </section>
+
+  <section class="card">
+    <div class="legend" id="legend"></div>
+    <div class="charts">
+      <div><h3>Growth of ₹1 (log scale, before costs and tax)</h3><div class="chart-box" style="height:320px"><canvas id="growth" aria-label="Growth of 1 rupee"></canvas></div></div>
+      <div><h3>Falls from the previous peak</h3><div class="chart-box" style="height:320px"><canvas id="dd" aria-label="Falls from peak"></canvas></div></div>
+    </div>
+    <p class="note">Dotted vertical lines: Value 50 launched (Oct 2018) and Momentum 50 launched (Jun 2024). Everything before is a backtest.</p>
+  </section>
+
+  <section class="card">
+    <h2>Do they cushion each other?</h2>
+    <p class="note" id="corrNote"></p>
+    <div class="table-wrap"><table id="risk"></table></div>
+    <h3 style="margin-top:14px">In the big falls</h3>
+    <p class="note">Change from the month-end before each window to its last month-end, before costs and tax.</p>
+    <div class="table-wrap"><table id="crash"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Every 10-year SIP, after costs and tax</h2>
+    <p class="note">₹10,000 a month from each month-end start since Apr 2006, held 10 years, everything sold and taxed at the end. Momentum, value and the 50/50 are never rebalanced (separate SIPs); the lead mix keeps its December ±5-point band. The marked start month is the video's (Apr 2015).</p>
+    <div class="chart-box" style="height:320px"><canvas id="roll" aria-label="Rolling 10-year SIP returns"></canvas></div>
+    <div class="table-wrap" style="margin-top:10px"><table id="rollTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Backtest vs live</h2>
+    <p class="note">Return a year of each index before and after NSE launched it, against Nifty 500 and Midcap 150 over the same months (after typical fund costs, before tax).</p>
+    <div class="table-wrap"><table id="live"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Year by year</h2>
+    <p class="note" id="yrNote"></p>
+    <div class="table-wrap"><table class="yr" id="years"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>The P/E pause rule</h2>
+    <p class="note" id="peNote"></p>
+    <div class="chart-box" style="height:240px"><canvas id="pe" aria-label="Nifty 50 P/E"></canvas></div>
+    <div class="table-wrap" style="margin-top:10px"><table id="peTable"></table></div>
+  </section>
+
+  <section class="card"><details><summary>Method and caveats</summary><ul id="method" style="padding-left:18px"></ul></details></section>
+</main>
+<script>
+const D = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => { if (x == null || !isFinite(x)) return "—"; const t = Math.abs(x * 100).toFixed(d); return (x < 0 && +t ? "−" : "") + t + "%"; };
+const lakh = x => "₹" + (x / 1e5).toFixed(1) + " L";
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const monthName = l => new Date(l + "-01T00:00:00Z").toLocaleString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+const med = v => { const a = [...v].sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+const NAME = { MO: "Momentum 50", VA: "Value 50", MV: "50/50", N: "Nifty 500", M: "Midcap 150", lead: "Lead mix", M30: "Nifty200 Momentum 30" };
+const COL = { MO: "--c1", VA: "--c2", MV: "--c5", N: "--c-ref", M: "--c3", lead: "--text-primary" };
+const col = k => css(COL[k]);
+const V = D.video;
+
+function claims() {
+  const s = V.sip, t = V.trail;
+  const rows = [
+    ["Momentum and value are weakly correlated", "Weak correlation, big gaps", `Monthly correlation ${V.corr.toFixed(2)}; relative to Nifty 500 ${V.ex_corr >= 0 ? "+" : "−"}${Math.abs(V.ex_corr).toFixed(2)}; median yearly gap ${pct(V.gap_median, 0)}`, "part", "Gaps yes, cushion no"],
+    ["Nifty200 Momentum 30, 10 years to Apr 2025", "~18% a year", pct(t["10"].M30), "ok", "Matches"],
+    ["Value over the long run", "~15% a year", `${pct(t["19"].VA)} (19 years), ${pct(t["10"].VA)} (10 years)`, "ok", "Matches"],
+    ["Momentum over 19 years", "18–19% a year", `${pct(t["19"].MO)} (Momentum 50)`, "ok", "Matches, on a backtest"],
+    ["Momentum often 15%+ over long holds", "High probability", `${pct(V.roll["10"].MO.p15, 0)} of 10-year holds, ${pct(V.roll["7"].MO.p15, 0)} of 7-year`, "ok", "Matches, on a backtest"],
+    ["SIP ₹10k, Apr 2015 – Mar 2025: momentum", "19.9% · ₹35.6 L", `${pct(s.MO.xirr)} · ${lakh(s.MO.value)}`, "ok", "Matches"],
+    ["Same SIP: value", "21.1% · ₹38 L", `${pct(s.VA.xirr)} · ${lakh(s.VA.value)}`, "ok", "Matches"],
+    ["Same SIP: 50/50", "20.6%", `${pct(s.MV.xirr)} · ${lakh(s.MV.value)} (Nifty 500 ${pct(s.N.xirr)})`, "ok", "Matches"],
+    ["Oct 2024 – Apr 2025 fall: momentum", "about −25%", `${pct(V.fall.MO, 0)} (peak to low ${pct(V.peak.MO, 0)})`, "ok", "Close"],
+    ["Oct 2024 – Apr 2025 fall: value", "−13% to −14%", `${pct(V.fall.VA, 0)} (peak to low ${pct(V.peak.VA, 0)})`, "ok", "Matches"],
+    ["50/50 smooths the journey", "Lower volatility", `Volatility ${pct(V.risk.MV.vol)} vs ${pct(V.risk.MO.vol)} momentum alone; worst fall ${pct(V.risk.MV.dd, 0)} vs ${pct(V.risk.MO.dd, 0)}`, "no", "Not really"],
+    ["Pause momentum SIPs when P/E ≥ 24", "Suggested", `See the P/E section: one episode, mixed result`, "part", "Unproven"],
+  ];
+  let h = `<thead><tr><th>Claim</th><th>Video</th><th>Our data</th><th>Verdict</th></tr></thead><tbody>`;
+  for (const [c, v, o, k, w] of rows) h += `<tr><td class="name">${c}</td><td class="name">${v}</td><td class="name">${o}</td><td class="${k}">${w}</td></tr>`;
+  $("claims").innerHTML = h + "</tbody>";
+}
+const charts = {};
+function chart(id, cfg) { charts[id] && charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+function opts(yfmt, { log = false, max, marks = [] } = {}) {
+  const txt = css("--text-secondary"), grid = css("--grid");
+  return { animation: false, responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: false }, tooltip: { filter: it => !it.dataset.ref, itemSort: (a, b) => b.parsed.y - a.parsed.y, callbacks: { title: it => monthName(it[0].label), label: c => ` ${c.dataset.label}: ${yfmt(c.parsed.y)}` } } },
+    scales: { x: { grid: { display: false }, ticks: { color: txt, maxTicksLimit: 8, maxRotation: 0, callback: function (v) { return this.getLabelForValue(v).slice(0, 4); } } },
+      y: { type: log ? "logarithmic" : "linear", max, grid: { color: grid }, ticks: { color: txt, callback: yfmt, maxTicksLimit: 7 } } } };
+}
+const ds = (k, data) => ({ label: NAME[k], data, borderColor: col(k), backgroundColor: col(k), borderWidth: k === "MV" || k === "lead" ? 2.6 : 1.6, borderDash: k === "N" ? [5, 4] : [], pointRadius: 0, spanGaps: true });
+const launchPlugin = { id: "launch", afterDatasetsDraw(c, _, o) { if (!o.at) return; const { ctx, chartArea: a, scales: { x } } = c; ctx.save(); ctx.strokeStyle = css("--text-secondary"); ctx.setLineDash([2, 3]);
+  for (const l of o.at) { const i = c.data.labels.indexOf(l); if (i < 0) continue; const px = x.getPixelForValue(i); ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke(); } ctx.restore(); } };
+function lines() {
+  const S = D.series, K = ["MO", "VA", "MV", "N", "M"];
+  $("legend").innerHTML = K.map(k => `<span><span class="line-key${k === "N" ? " dash" : ""}" style="border-color:${col(k)}"></span>${NAME[k]}</span>`).join("");
+  const at = ["2018-10", "2024-06"];
+  chart("growth", { type: "line", data: { labels: S.dates, datasets: K.map(k => ds(k, S.growth[k])) }, options: { ...opts(v => "₹" + (+v).toFixed(v < 10 ? 1 : 0), { log: true }), plugins: { ...opts(x => x).plugins, tooltip: { ...opts(x => x).plugins.tooltip, callbacks: { title: it => monthName(it[0].label), label: c => ` ${c.dataset.label}: ₹${c.parsed.y.toFixed(1)}` } }, launch: { at } } }, plugins: [launchPlugin] });
+  chart("dd", { type: "line", data: { labels: S.dates, datasets: K.map(k => ds(k, S.dd[k])) }, options: { ...opts(v => pct(v, 0), { max: 0 }), plugins: { ...opts(v => pct(v, 0)).plugins, launch: { at } } }, plugins: [launchPlugin] });
+  const R = D.rolling, RK = ["MO", "VA", "MV", "N", "lead"];
+  const ro = opts(v => pct(v, 0)); ro.plugins.launch = { at: ["2015-04"] };
+  chart("roll", { type: "line", data: { labels: R.starts, datasets: RK.map(k => ds(k, R[k])) }, options: ro, plugins: [launchPlugin] });
+  const P = D.pe, po = opts(v => (+v).toFixed(0));
+  chart("pe", { type: "line", data: { labels: P.pe_dates, datasets: [{ label: "Nifty 50 P/E", data: P.pe, borderColor: col("MO"), borderWidth: 1.6, pointRadius: 0 },
+    { label: "24", ref: true, data: P.pe_dates.map(() => D.pe_limit), borderColor: css("--bad"), borderDash: [4, 3], borderWidth: 1, pointRadius: 0 }] }, options: { ...po, plugins: { ...po.plugins, launch: { at: ["2021-04"] } } }, plugins: [launchPlugin] });
+}
+function risk() {
+  $("corrNote").innerHTML = `Monthly returns of the two indices have a correlation of <b>${V.corr.toFixed(2)}</b> (1 = move in lockstep); in months when Nifty 500 fell it was ${V.corr_down.toFixed(2)}, and both fell together ${pct(V.both_down, 0)} of the time. What each earns <i>above or below Nifty 500</i> is barely related (${(V.ex_corr < 0 ? "−" : "+") + Math.abs(V.ex_corr).toFixed(2)}), which is where the big yearly gaps come from. Since 2005, before costs and tax:`;
+  const K = ["MO", "VA", "MV", "N", "M"];
+  let h = `<thead><tr><th></th><th>Return a year</th><th>Volatility</th><th>Worst fall</th></tr></thead><tbody>`;
+  for (const k of K) { const r = V.risk[k]; h += `<tr class="${k === "MV" ? "hl" : ""}"><td class="name"><span class="sw" style="background:${col(k)}"></span>${NAME[k]}${k === "MV" ? " (rebalanced monthly)" : ""}</td><td>${pct(r.cagr)}</td><td>${pct(r.vol)}</td><td>${pct(r.dd, 0)}</td></tr>`; }
+  $("risk").innerHTML = h + "</tbody>";
+  h = `<thead><tr><th>Window</th>${K.map(k => `<th><span class="sw" style="background:${col(k)}"></span>${NAME[k]}</th>`).join("")}</tr></thead><tbody>`;
+  for (const c of D.series.crash) { const b = Math.max(...K.map(k => c.ret[k])); h += `<tr><td class="name">${esc(c.name)}</td>${K.map(k => `<td class="${c.ret[k] === b ? "win" : ""}">${pct(c.ret[k], 0)}</td>`).join("")}</tr>`; }
+  $("crash").innerHTML = h + "</tbody>";
+}
+function rollTable() {
+  const R = D.rolling, K = ["MO", "VA", "MV", "N", "lead"], vid = R.starts.indexOf("2015-04");
+  let h = `<thead><tr><th>${R.starts.length} ten-year SIPs</th><th>Median</th><th>Worst</th><th>Worst started</th><th>Best</th><th>Video's window (Apr 2015)</th><th>Ahead of the lead mix</th><th>Ahead of Nifty 500</th></tr></thead><tbody>`;
+  for (const k of K) { const v = R[k], wi = v.indexOf(Math.min(...v));
+    const ahead = b => v.filter((x, i) => x > R[b][i] + 1e-9).length / v.length;
+    h += `<tr class="${k === "MV" ? "hl" : ""}"><td class="name"><span class="sw" style="background:${col(k)}"></span>${NAME[k]}</td><td>${pct(med(v))}</td><td>${pct(Math.min(...v))}</td><td>${monthName(R.starts[wi])}</td><td>${pct(Math.max(...v))}</td><td>${vid >= 0 ? pct(v[vid]) : "—"}</td><td>${k === "lead" ? "—" : pct(ahead("lead"), 0)}</td><td>${k === "N" ? "—" : pct(ahead("N"), 0)}</td></tr>`; }
+  $("rollTable").innerHTML = h + "</tbody>";
+}
+function live() {
+  let h = `<thead><tr><th>Index</th><th>Period</th><th>Months</th><th>Index</th><th>Nifty 500</th><th>Midcap 150</th><th>Ahead of Nifty 500</th></tr></thead><tbody>`;
+  for (const r of D.live) { const g = r.ret - r.n500;
+    h += `<tr><td class="name">${NAME[r.index]}</td><td class="name">${r.period}</td><td>${monthName(r.from)} – ${monthName(r.to)}</td><td>${pct(r.ret)}</td><td>${pct(r.n500)}</td><td>${pct(r.mid)}</td><td class="${g >= 0 ? "win" : "lose"}">${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(1)} pts</td></tr>`; }
+  $("live").innerHTML = h + "</tbody>";
+}
+function years() {
+  $("yrNote").textContent = `Calendar-year returns before costs and tax (2026 to November). Gap = momentum minus value; the median gap (either way) was ${pct(V.gap_median, 0)}.`;
+  let h = `<thead><tr><th>Year</th><th>Momentum 50</th><th>Value 50</th><th>Nifty 500</th><th>Gap</th></tr></thead><tbody>`;
+  for (const [y, r] of Object.entries(V.years)) { const g = r.MO - r.VA;
+    h += `<tr><td>${y}</td>${["MO", "VA", "N"].map(k => `<td class="${r[k] < -0.005 ? "lose" : ""}">${pct(r[k], 0)}</td>`).join("")}<td>${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(0)}</td></tr>`; }
+  $("years").innerHTML = h + "</tbody>";
+}
+function pe() {
+  const P = D.pe;
+  $("peNote").innerHTML = `The video suggests pausing momentum SIPs when the P/E is 24 or more. NSE publishes no P/E history for the momentum indices, so this uses Nifty 50's. It was at or above 24 in ${pct(P.share_hot, 0)} of months (${P.spells.map(s => s[0] === s[1] ? monthName(s[0]) : `${monthName(s[0])} – ${monthName(s[1])}`).join("; ")}). The dotted line marks Apr 2021, when NSE switched to consolidated earnings, which lowered the P/E by itself. 50/50 SIP of ₹10,000 a month over every 10-year window, before tax:`;
+  const N = { plain: "Plain 50/50, no pause", to_value: "P/E ≥ 24: momentum's half goes to value", liquid_keep: "P/E ≥ 24: momentum's half to a liquid fund, left there", liquid_back: "P/E ≥ 24: to a liquid fund, moved into momentum once P/E < 24" };
+  let h = `<thead><tr><th>Rule</th><th>Median</th><th>Worst</th><th>Better than plain</th><th>Median difference</th></tr></thead><tbody>`;
+  for (const [k, s] of Object.entries(P.summary)) h += `<tr class="${k === "plain" ? "hl" : ""}"><td class="name">${N[k]}</td><td>${pct(s.median)}</td><td>${pct(s.worst)}</td><td>${k === "plain" ? "—" : pct(s.beats, 0)}</td><td>${k === "plain" ? "—" : (s.diff >= 0 ? "+" : "−") + Math.abs(s.diff * 100).toFixed(2) + " pts"}</td></tr>`;
+  $("peTable").innerHTML = h + "</tbody>";
+}
+function init() {
+  $("sub").textContent = `Nifty500 Momentum 50 and Nifty500 Value 50, Apr 2005 – ${monthName(D.end.slice(0, 7))}, checked against the video's figures and then over every 10-year SIP after costs and tax.`;
+  $("verdict").innerHTML = D.verdict.map(x => `<li>${x}</li>`).join("");
+  $("method").innerHTML = D.method.map(x => `<li>${x}</li>`).join("");
+  claims(); risk(); rollTable(); live(); years(); pe();
+  if (window.Chart) lines();
+}
+window.addEventListener("load", init);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (window.Chart) lines(); });
+</script>
+</body>
+</html>

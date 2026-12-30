@@ -38,3 +38,4 @@ Any CSV with a `Date` column and a `Total Returns Index`, `Close` or `Value` col
 
 - `msciworld_tr_inr.csv`: MSCI World net total return in INR (`python -m portfolio_sim.fetch --world`): iShares MSCI World ETF (URTH, dividends reinvested, 0.24% fee added back) from Jan 2012; before that the MSCI World price index (^990100-USD-STRD) plus a 2.4% yearly net dividend yield; times USD/INR.
 - `factors/nifty500momentum50.csv`, `factors/nifty500value50.csv`: total return indices from niftyindices.com (back-calculated before their launches in Jun 2024 and Oct 2018).
+- `pe_pb.csv`: daily P/E, P/B and dividend yield of Nifty 50 and Nifty 500, 2005–2026, from niftyindices.com (`/BackPage/getpepbHistoricaldataDBtoString`, same request format as the total-return endpoint in `portfolio_sim/fetch.py`). NSE switched from standalone to consolidated earnings in Apr 2021.

@@ -97,7 +97,17 @@ Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage F
   ≤11.5% (slab tax leaves them ~4–5%). Hold-out (pick on 2006–2016, hold 2017–2026): 13.7% / −11% and 15.9% / −12%.
   Grid in `experiment_target_grid.csv`; `python analysis/target.py --render` redraws from `experiment_target.json`.
 
-Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`, `world.py`, `withdraw.py`, `stagger.py`, `target.py`; simulated paths in `experiment_stagger_simulated.csv`).
+- **Momentum + Value: checking a YouTube portfolio** (`reports/experiments/momvalue/`): the claims of a video (transcript
+  supplied by the user) that Nifty500 Momentum 50 + Nifty500 Value 50, half each by SIP, is a lifetime portfolio. On NSE's
+  indices before costs and tax the video's numbers reproduce: ₹10k SIP Apr 2015 – Mar 2025 20.0% / 21.4% / 20.7%
+  (video 19.9% / 21.1% / 20.6%); Oct 2024 – Apr 2025 −23% / −13%. Not borne out: "weakly correlated" (monthly 0.76; only
+  their returns relative to Nifty 500 are unrelated, −0.10) and "smoother" (50/50 volatility 26.1% vs 24.8% momentum
+  alone, worst fall −64% vs −67%). Every 10-year SIP since Apr 2006 after costs and tax: 50/50 median 17.2%, lead mix
+  13.7%, Nifty 500 12.5%; momentum alone beat 50/50 in 82% of windows; value alone −4.2% to 23.4%. Live: Value 50 since
+  Oct 2018 +5.4 pts a year over Nifty 500, Momentum 50 since Jun 2024 −7.7 pts. P/E rule (Nifty 50 P/E ≥ 24, `data/pe_pb.csv`):
+  one stretch (2017–2021) and NSE's 2021 switch to consolidated earnings, so not a usable signal.
+
+Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`, `world.py`, `withdraw.py`, `stagger.py`, `target.py`, `momvalue.py`; simulated paths in `experiment_stagger_simulated.csv`).
 
 ## Archive
 
