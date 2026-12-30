@@ -125,6 +125,17 @@
    ]
   },
   {
+   "id": "target",
+   "title": "Target 12% or 14% with the smallest falls",
+   "tier": "test",
+   "path": "experiments/target/report.html",
+   "desc": "Which mix of Nifty 100, Midcap 150, gold, the S&amp;P 500, arbitrage, liquid and 10-year G-Sec funds earns 12% (or 14%) a year after tax in at least 3 of 4 seven-year windows with the smallest worst fall? All 8,008 mixes in 10-point steps through the exact tax engine, refined in 5-point steps, with the full return-vs-fall frontier, a rupee/US stress test, sturdier picks that survive a slower rupee, and a 2006–2016 / 2017–2026 hold-out check.",
+   "goal": "A target-return search, not a strategy for the lead mix: promotion doesn't apply. The sturdy 12% mix (Midcap 150 40 / S&amp;P 500 30 / Gold 20 / Arbitrage 10) beats the lead mix on return, worst fall and consistency and is a candidate to test in Mix Lab.",
+   "findings": [
+    "<b>12% or 14% with the smallest falls:</b> the calmest mix reaching 12% in 3 of 4 seven-year windows was S&amp;P 500 50 / Gold 35 / Midcap 150 10 / G-Sec 5 (worst fall −15% vs −32% for the lead mix); for 14%, S&amp;P 500 60 / Midcap 150 25 / Gold 15 (−33%, reaching 14% in 77% of windows vs 34% for the lead). Both lean on the falling rupee: with it falling half as fast the 12% pick's median drops to 10.9%. Mixes that hold up with a slower rupee: for 12%, Midcap 150 40 / S&amp;P 500 30 / Gold 20 / Arbitrage 10 (−31%, 15.2% a year, ahead of the lead mix); for 14%, Midcap 150 50 / S&amp;P 500 50 (−51%). Debt funds barely help above 11.5% after slab tax."
+   ]
+  },
+  {
    "id": "india",
    "title": "India only · 33/33/33",
    "tier": "archive",

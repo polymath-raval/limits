@@ -85,7 +85,19 @@ Liquid and arbitrage funds are real NAVs of HDFC Liquid Fund and UTI Arbitrage F
   ended below the money put in 12% of the time spread vs 16% at once (worst 10%: ₹34.4 L vs ₹27.3 L); deepest loss
   on money put in since 2006: −41% vs −61% (Nifty 500), −25% vs −32% (lead mix). Engine: `sip_months` in `FlowConfig`.
 
-Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`, `world.py`, `withdraw.py`, `stagger.py`; simulated paths in `experiment_stagger_simulated.csv`).
+- **Target 12% or 14% with the smallest falls** (`reports/experiments/target/`): Nifty 100, Midcap 150, gold, S&P 500,
+  arbitrage, liquid and 10-year G-Sec funds; ₹10 lakh, ±5 band each December, full tax, Jul 2006 – Nov 2026. A target is
+  reached when the after-tax XIRR meets it in at least 3 of 4 seven-year windows; the pick has the smallest worst fall
+  (tie-break volatility). All 8,008 mixes in 10-point steps, then a 5-point local search. Calmest 12%: S&P 500 50 /
+  Gold 35 / Midcap 150 10 / G-Sec 5 (worst fall −15%, median 13.0%); calmest 14%: S&P 500 60 / Midcap 150 25 / Gold 15
+  (−33%, 77% of windows at 14% vs 34% for the lead mix). Both rely on the rupee's ~3.4% yearly fall: half as fast, the
+  12% pick's median is 10.9% (28% of windows at 12%). Sturdier picks that also pass with the rupee falling half as fast:
+  12% Midcap 150 40 / S&P 500 30 / Gold 20 / Arbitrage 10 (−31%, 15.2% a year, ahead of the lead mix on return, fall and
+  consistency); 14% Midcap 150 50 / S&P 500 50 (−51%, only 4 grid mixes pass). Debt funds take 10%+ only for targets
+  ≤11.5% (slab tax leaves them ~4–5%). Hold-out (pick on 2006–2016, hold 2017–2026): 13.7% / −11% and 15.9% / −12%.
+  Grid in `experiment_target_grid.csv`; `python analysis/target.py --render` redraws from `experiment_target.json`.
+
+Tables: `reports/analysis/experiment_*.csv` (`analysis/trend.py`, `voltarget.py`, `sleeve.py`, `factormix.py`, `world.py`, `withdraw.py`, `stagger.py`, `target.py`; simulated paths in `experiment_stagger_simulated.csv`).
 
 ## Archive
 
