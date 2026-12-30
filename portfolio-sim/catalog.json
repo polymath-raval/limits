@@ -47,6 +47,17 @@
    "goal": "Goals 3 and 4 shown over time: the cushion pays in every crash; the return given up shows in every Indian rally."
   },
   {
+   "id": "funds",
+   "title": "Lead mix vs mutual funds",
+   "tier": "main",
+   "path": "funds/report.html",
+   "desc": "The lead mix against 400-odd actively managed Indian funds, 2013–2026: trailing periods, well-known funds side by side, rolling windows and \"do winners stay winners\".",
+   "findings": [
+    "<b>Against active mutual funds (Jan 2013 – Nov 2026, after costs and 12.5% tax):</b> the lead mix beat 80% of funds over 10 years, 87% over 5 and 59% since 2013, with a worst fall of −17% against −28% for the median fund (95%+ of funds fell further). The funds that beat it were mostly mid- and small-cap funds with falls of −30% to −45%, and the best funds of 2013–2019 didn't stay on top."
+   ],
+   "goal": "Goal 4 vs active funds: the lead mix sits in the top fifth to top third of funds over the long run with much smaller falls."
+  },
+  {
    "id": "trend",
    "title": "Trend filter",
    "tier": "test",
@@ -256,17 +267,6 @@
     "<b>Refined mix:</b> Low Volatility 30 for large caps and Midcap150 Momentum 50 for mid caps (no small caps) beat the Balanced mix by about 0.9% a year even with pessimistic history, and by 0.3% on live data since 2022, with a smaller worst fall (−41% vs −45%). Modest and plausible, not proven."
    ],
    "goal": "Goals 1 and 3: a factor-tilted mix looked slightly better but isn't proven; not needed."
-  },
-  {
-   "id": "funds",
-   "title": "Strategies vs mutual funds",
-   "tier": "archive",
-   "path": "funds/report.html",
-   "desc": "The strategies against 431 actively managed Indian funds, 2013–2026: trailing, rolling and \"do winners stay winners\".",
-   "findings": [
-    "<b>Against 431 active mutual funds (2013–2026):</b> a Midcap 150 index fund beat 83–87% of them over 5+ years; the 5-asset mix beat 52–95% depending on the period, with a much smaller worst fall (−28% vs −37% for the median fund). The best funds are only known in hindsight: the ten best of 2013–2019 ranked between 2nd and 137th afterwards."
-   ],
-   "goal": "Goal 4 vs active funds: the mix lands above the median fund with much smaller falls."
   },
   {
    "id": "rupee",

@@ -45,8 +45,8 @@ tests/                    engine, data and study helpers
 ```
 
 Studies on the realistic engine: `sip`, `tax`, `goal`, `lumpsum_odds`, `walkforward`, `largemid`, `microcap`,
-`rupee`, `headline`. Older studies (`rolling_*`, `check_frequency`, `bonds_*`, `scenarios`, `factors`, `refined`,
-`funds_compare`) use the original engine and keep their own styles. Mix definitions live only in
+`rupee`, `headline`, `funds_compare`. Older studies (`rolling_*`, `check_frequency`, `bonds_*`, `scenarios`, `factors`,
+`refined`) use the original engine and keep their own styles. Mix definitions live only in
 `portfolio_sim/study.py`; scripts refer to them by key.
 
 ## Rules (original engine)

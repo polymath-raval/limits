@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Strategies vs Mutual Funds</title>
+<title>Lead mix vs Mutual Funds</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 :root {
@@ -56,7 +56,7 @@ th { color: var(--text-secondary); font-weight: 500; vertical-align: bottom; }
 td.name, th.name { white-space: normal; min-width: 220px; text-align: left; }
 td.cat, th.cat { text-align: left; color: var(--text-secondary); }
 tr.strat td { background: var(--strat-bg); font-weight: 600; }
-.pct-good { color: var(--good); } .pct-bad { color: var(--bad); }
+.pct-good, .pos { color: var(--good); } .pct-bad, .neg { color: var(--bad); }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
 .tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border);
   background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
@@ -84,7 +84,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
 <body>
 <main>
   <p class="back"><a href="../index.html">← All reports</a></p>
-  <h1>Strategies vs mutual funds</h1>
+  <h1>Lead mix vs mutual funds</h1>
   <p class="sub" id="subtitle"></p>
   <div class="banner" id="hindsight"></div>
 
@@ -97,6 +97,12 @@ details summary { cursor: pointer; color: var(--text-secondary); }
     <h2>How each strategy ranked against the funds</h2>
     <p class="note">Share of funds each strategy beat on after-tax return (hover a cell for its rank and return). Trailing periods end <span class="endDate"></span>. Rolling columns: the strategy's median percentile across every 3-, 5- or 7-year window. Click a heading to sort.</p>
     <div class="table-wrap"><table class="sortable" id="summaryTable" style="font-size:12.5px"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Lead mix against well-known funds</h2>
+    <p class="note" id="popNote"></p>
+    <div class="table-wrap"><table class="sortable" id="popTable" style="font-size:12.5px"></table></div>
   </section>
 
   <section class="card">
@@ -224,10 +230,14 @@ function renderTakeaways() {
   const r7 = DATA.rolling.find(r => r.years === 7) || DATA.rolling[DATA.rolling.length - 1];
   const s7 = k => r7.strategies.find(x => x.key === k);
   const p = DATA.persistence;
+  const lead = t => by(t, "lead");
+  const five = DATA.trailing.find(t => t.label === "5 years");
   const items = [
-    `<b>Since Jan 2013 (${since.funds} funds):</b> the best fund made ${signed(best.cagr)} a year after tax (${esc(shortName(best.name))}); the median fund ${signed(med(fs.map(r => r.cagr)))}. The 5-asset mix with yearly rebalancing made ${signed(by(since, "fiveyr").cagr)}, beating ${pct(by(since, "fiveyr").beats, 0)} of funds; the Nifty 500 index fund beat ${pct(by(since, "n500").beats, 0)}.`,
-    `<b>Over ${r7.years}-year windows</b> the 5-asset yearly mix beat the median fund in ${pct(s7("fiveyr").beat_median_fund, 0)} of windows and a top-quartile fund in ${pct(s7("fiveyr").beat_top_quartile, 0)}; the India-only 33/33/33 split beat the median fund in ${pct(s7("india10").beat_median_fund, 0)}.`,
-    `<b>Falls:</b> since 2013 the 5-asset yearly mix's worst drop was ${signed(by(since, "fiveyr").dd, 1)}, against a median of ${signed(med(fs.map(r => r.dd)), 1)} for funds. Multi-asset and balanced-advantage funds are the closest comparison on risk.`,
+    `<b>Since Jan 2013 (${since.funds} funds):</b> the lead mix made ${signed(lead(since).cagr)} a year after tax, beating ${pct(lead(since).beats, 0)} of funds; the median fund made ${signed(med(fs.map(r => r.cagr)))} and the best ${signed(best.cagr)} (${esc(shortName(best.name))}). The Nifty 500 index fund beat ${pct(by(since, "n500").beats, 0)}.`,
+    `<b>Over 10 and 5 years</b> the lead mix beat ${pct(lead(ten).beats, 0)} and ${pct(lead(five).beats, 0)} of funds (${signed(lead(ten).cagr)} and ${signed(lead(five).cagr)} a year). The funds that beat it were mostly mid- and small-cap funds that fell much further.`,
+    `<b>Falls:</b> since 2013 the lead mix's worst drop was ${signed(lead(since).dd, 1)}, against ${signed(med(fs.map(r => r.dd)), 1)} for the median fund; ${pct(fs.filter(r => r.dd < lead(since).dd).length / fs.length, 0)} of funds fell further. Gold and the S&P 500 do most of this: they often rise when Indian shares fall.`,
+    `<b>A Midcap 150 index fund alone ranked higher on return</b> (beat ${pct(by(since, "mid150").beats, 0)} of funds since 2013, ${signed(by(since, "mid150").cagr)} a year) but fell ${signed(by(since, "mid150").dd, 1)} at worst, about twice the lead mix's fall. (A Nifty 500 index fund, by contrast, beat only ${pct(by(since, "n500").beats, 0)}.)`,
+    `<b>Over ${r7.years}-year windows</b> the lead mix beat the median fund in ${pct(s7("lead").beat_median_fund, 0)} of windows and a top-quarter fund in ${pct(s7("lead").beat_top_quartile, 0)}. Over shorter windows it is closer to the middle: its edge is the smaller falls more than the return.`,
     `<b>Picking the best fund in advance is the hard part.</b> The ten best funds of ${p.a} had a median rank of ${med(p.top10.map(r => r.rank_b))} of ${p.funds} in ${p.b}; the top decile's median later percentile was ${pct(p.top_decile_median_pct_b, 0)}.`,
   ];
   $("takeaways").innerHTML = items.map(x => `<li>${x}</li>`).join("");
@@ -237,7 +247,7 @@ function renderTakeaways() {
 let chart, shown = null;
 function renderGrowth() {
   const g = DATA.growth;
-  if (!shown) shown = Object.fromEntries(DATA.strategies.map(s => [s.key, ["n500", "india10", "fiveyr"].includes(s.key)]));
+  if (!shown) shown = Object.fromEntries(DATA.strategies.map(s => [s.key, ["lead", "n500"].includes(s.key)]));
   $("growthNote").textContent = `Grey bands: the middle 50% (darker) and 80% of ${g.funds} funds that existed in Jan 2013; dashed line = median fund. Before tax, after fund costs. Top 3 funds since 2013 are dotted.`;
   const leg = DATA.strategies.map((s, i) => `<label><input type="checkbox" data-k="${s.key}" ${shown[s.key] ? "checked" : ""}><span class="line-key" style="border-color:${css(STRAT_COLORS[i])}"></span> ${esc(s.name)}</label>`).join("")
     + `<span><span class="band-key"></span> Funds 10th–90th / 25th–75th percentile</span><span><span class="line-key dash" style="border-color:${css("--band-line")}"></span> Median fund</span>`;
@@ -298,6 +308,20 @@ function renderRoll() {
   makeSortable($("rollFunds"));
 }
 
+// ---------- well-known funds ----------
+function renderPopular() {
+  const labels = DATA.trailing.map(t => t.label).filter(l => l !== "1 year");
+  const lead = Object.fromEntries(DATA.trailing.map(t => [t.label, t.rows.find(r => r.code === "lead")]));
+  $("popNote").textContent = `After-tax return a year, with the worst fall over the same period underneath, to ${DATA.end}. Green: the fund beat the lead mix's return; its worst fall is shown in red when it was deeper than the lead mix's. "—": the Direct plan didn't exist yet.`;
+  let h = `<thead><tr><th class="name">Fund</th><th class="cat">Category</th>${labels.map(l => `<th>${l}</th>`).join("")}</tr></thead><tbody>`;
+  const cell = (x, ref) => x == null ? `<td data-v="">—</td>` :
+    `<td data-v="${x.cagr}"><span class="${x.cagr > ref.cagr ? "pos" : ""}">${signed(x.cagr)}</span><br><span class="${x.dd < ref.dd ? "neg" : ""}" style="font-size:11.5px">${signed(x.dd, 0)}</span></td>`;
+  h += `<tr class="strat"><td class="name">Lead mix (25% each)</td><td class="cat">Strategy</td>${labels.map(l => `<td data-v="${lead[l].cagr}">${signed(lead[l].cagr)}<br><span style="font-size:11.5px">${signed(lead[l].dd, 0)}</span></td>`).join("")}</tr>`;
+  DATA.popular.forEach(f => h += `<tr><td class="name">${esc(shortName(f.name))}</td><td class="cat">${esc(f.category)}</td>${labels.map(l => cell(f.periods[l], lead[l])).join("")}</tr>`);
+  $("popTable").innerHTML = h + "</tbody>";
+  makeSortable($("popTable"));
+}
+
 // ---------- persistence ----------
 function renderPersist() {
   const p = DATA.persistence;
@@ -318,7 +342,7 @@ function renderPersist() {
 function init() {
   document.querySelectorAll(".endDate").forEach(e => e.textContent = DATA.end);
   const cats = Object.keys(DATA.categories).sort();
-  $("subtitle").textContent = `${DATA.universe} live Direct-plan Growth funds in diversified equity and multi-asset-type hybrid categories (mfapi.in / AMFI NAVs) against the backtested strategies, Jan 2013 → ${DATA.end}. Both sides after fund costs and after tax if sold.`;
+  $("subtitle").textContent = `The lead mix (Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each, ±5-point band checked each December) against ${DATA.universe} live Direct-plan Growth funds in diversified equity and multi-asset-type hybrid categories (mfapi.in / AMFI NAVs), Jan 2013 → ${DATA.end}. Nifty 500 and Midcap 150 index funds shown for reference. Both sides after fund costs and after tax if sold.`;
   $("hindsight").textContent = "\"Best performing\" funds are only known in hindsight, and only funds that still exist are included (merged or closed funds, often weak ones, are missing). Both effects flatter the funds. The section \"Do the best funds stay the best?\" tests whether past winners kept winning.";
   $("catFilter").innerHTML = `<option value="all">All categories</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)} (${DATA.categories[c]})</option>`).join("");
   $("catFilter").onchange = renderPeriod; $("showN").onchange = renderPeriod;
@@ -326,13 +350,14 @@ function init() {
   $("method").innerHTML = [
     "Funds: every live, open-ended Direct-plan Growth scheme in Large, Large & Mid, Mid, Small, Flexi, Multi cap, ELSS, Focused, Value, Contra, Dividend Yield, Aggressive Hybrid, Balanced Advantage / Dynamic Asset Allocation and Multi Asset Allocation categories. Sector/thematic funds, index funds, ETFs and fund-of-funds are excluded. A fund counts in a period only if it existed at the period's start.",
     "Direct plans began on 1 January 2013, so no comparison starts earlier. Fund NAVs are net of the fund's own expenses.",
-    `Strategies use index data reduced by a typical index-fund/ETF expense ratio a year: Nifty 100 ${pct(ter.L, 2)}, Midcap 150 ${pct(ter.M, 2)}, Smallcap 250 ${pct(ter.S, 2)}, gold ${pct(ter.G, 2)}, S&P 500 ${pct(ter.U, 2)}, 10y G-Sec ${pct(ter.B, 2)}, Nifty 500 ${pct(ter.N, 2)}.`,
-    "After tax if sold: 12.5% on gains for funds and strategies (bonds inside the 6-asset mix at 30%). Funds rebalance inside the fund without tax; the strategies pay tax when they rebalance. Hybrid funds are treated as equity-taxed; some multi-asset funds are taxed differently. The ₹1.25 lakh LTCG exemption is ignored.",
+    `The lead mix and index funds use index data reduced by a typical index-fund/ETF expense ratio a year: Nifty 100 ${pct(ter.L, 2)}, Midcap 150 ${pct(ter.M, 2)}, gold ${pct(ter.G, 2)}, S&P 500 ${pct(ter.U, 2)}, Nifty 500 ${pct(ter.N, 2)}. They run on the same cash-flow engine as the other reports: a lump sum at the start, rebalanced back to 25% each in any December when a part is more than 5 points off.`,
+    "Everything is measured at month-ends, for funds and strategies alike (returns and worst falls). Daily worst falls would be a little deeper on both sides.",
+    "After tax if sold: a flat 12.5% on gains for funds and strategies, so both are treated the same. Funds rebalance inside the fund without tax; the lead mix pays 12.5% on gains whenever it rebalances. Hybrid funds are treated as equity-taxed; some multi-asset funds are taxed differently. The ₹1.25 lakh LTCG exemption is ignored. Over 1 year this understates tax on both sides (short-term rates are higher).",
+    "In practice, Indian S&P 500 funds have at times stopped taking new money because of the overseas-investment limit; the backtest assumes you could always buy.",
     "Survivorship and hindsight bias favour the funds: weak funds that closed or merged are missing, and the 'best' funds are chosen after the fact.",
-    "Strategy bond data before 2011 is approximate, but nothing here starts before 2013.",
-    `Data cleaning: one-day NAV spikes that reversed the next day were replaced by the previous NAV (${DATA.quality.fixed.length} funds: ${DATA.quality.fixed.map(f => shortName(f.name)).join(", ") || "none"}). Funds with a remaining single-day move over 15% on a day the Nifty 500 moved under 5% were excluded as unreliable (${DATA.quality.excluded.length}: ${DATA.quality.excluded.map(f => shortName(f.name) + " (" + f.dates.join(", ") + ")").join("; ") || "none"}).`,
+        `Data cleaning: one-day NAV spikes that reversed the next day were replaced by the previous NAV (${DATA.quality.fixed.length} funds: ${DATA.quality.fixed.map(f => shortName(f.name)).join(", ") || "none"}). Funds with a remaining single-day move over 15% on a day the Nifty 500 moved under 5% were excluded as unreliable (${DATA.quality.excluded.length}: ${DATA.quality.excluded.map(f => shortName(f.name) + " (" + f.dates.join(", ") + ")").join("; ") || "none"}).`,
   ].map(x => `<li>${esc(x)}</li>`).join("");
-  renderTakeaways(); renderSummary(); renderGrowth(); renderPeriodTabs(); renderPeriod(); renderRoll(); renderPersist();
+  renderTakeaways(); renderSummary(); renderPopular(); renderGrowth(); renderPeriodTabs(); renderPeriod(); renderRoll(); renderPersist();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderGrowth(); renderSummary(); renderRoll(); });
 }
 window.addEventListener("load", init);
