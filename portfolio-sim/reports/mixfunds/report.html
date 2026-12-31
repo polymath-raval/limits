@@ -752,6 +752,7 @@ function renderRoll() {
   makeSortable($("rollTable"));
 }
 
+const REFIDX = ["Nifty 500", "Nifty Midcap 150"].map(n => D.assets.indexOf(n)).filter(i => i >= 0);
 function renderYears() {
   const L = R.L.map(x => ({ ...x, full: runMix(x.cfg, 0, LAST, "lump") }));
   const yrs = []; for (let y = DATES[0].getUTCFullYear(); y <= DATES[LAST].getUTCFullYear(); y++) yrs.push(y);
@@ -760,14 +761,14 @@ function renderYears() {
     const b = y === yrs[0] ? 0 : idxEnd(y - 1), en = idxEnd(y);
     const fr = FUNDS.map(f => isFinite(f.v[b]) && isFinite(f.v[en]) ? f.v[en] / f.v[b] - 1 : NaN).filter(isFinite);
     const partial = (y === yrs[0] && DATES[0].getUTCMonth() > 0) || (y === yrs[yrs.length - 1] && DATES[LAST].getUTCMonth() < 11);
-    return { y, partial, mixes: L.map(x => x.full.nav[en] / x.full.nav[b] - 1), med: median(fr), top: quant(fr, 0.75), best: Math.max(...fr), n: fr.length,
+    return { y, partial, mixes: L.map(x => x.full.nav[en] / x.full.nav[b] - 1), med: median(fr), top: quant(fr, 0.75), best: Math.max(...fr), n: fr.length, idx: REFIDX.map(i => D.prices[en][i] / D.prices[b][i] - 1),
              picks: S.picks.map(id => { const v = FUNDS[id].v; return isFinite(v[b]) && isFinite(v[en]) ? v[en] / v[b] - 1 : NaN; }) };
   });
   const c = (x, ref) => `<td class="${isFinite(ref) && isFinite(x) ? (x > ref ? "pos" : x < ref ? "neg" : "") : ""}">${pct(x, 1)}</td>`;
-  $("yearNote").textContent = `Calendar-year returns after fund costs, before tax (lump sum, each mix's rebalance rule). Green/red: above/below the median fund that year. ${yrs[0]} starts at the end of January; ${yrs[yrs.length - 1]} ends ${fmtM(DATES[LAST])} (marked *).`;
-  $("years").innerHTML = `<thead><tr><th>Year</th>${L.map(x => `<th>${sw(x.color)}${esc(x.short)}</th>`).join("")}<th>Median fund</th><th>Top-quarter fund</th><th>Best fund</th>${S.picks.map((id, k) => `<th>${sw(PICKC[k])}${esc(FUNDS[id].name)}</th>`).join("")}<th>Funds</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td data-v="${r.y}">${r.y}${r.partial ? "*" : ""}</td>${r.mixes.map(x => c(x, r.med)).join("")}<td>${pct(r.med, 1)}</td><td>${pct(r.top, 1)}</td><td>${pct(r.best, 1)}</td>${r.picks.map(x => c(x, r.med)).join("")}<td>${r.n}</td></tr>`).join("") +
-    `</tbody><tfoot><tr class="hl"><td>Years above the median fund</td>${L.map((_, k) => `<td>${rows.filter(r => r.mixes[k] > r.med).length} of ${rows.length}</td>`).join("")}<td></td><td></td><td></td>${S.picks.map((_, k) => `<td>${rows.filter(r => r.picks[k] > r.med).length} of ${rows.filter(r => isFinite(r.picks[k])).length}</td>`).join("")}<td></td></tr></tfoot>`;
+  $("yearNote").textContent = `Calendar-year returns after fund costs, before tax (lump sum, each mix's rebalance rule). Green/red: above/below the median fund that year. The grey index columns (after index-fund costs) show what the market did: most active funds hold more mid and small caps than the Nifty 100, so they rise further in rallies such as 2014 and 2017. ${yrs[0]} starts at the end of January; ${yrs[yrs.length - 1]} ends ${fmtM(DATES[LAST])} (marked *).`;
+  $("years").innerHTML = `<thead><tr><th>Year</th>${L.map(x => `<th>${sw(x.color)}${esc(x.short)}</th>`).join("")}<th>Median fund</th><th>Top-quarter fund</th><th>Best fund</th>${REFIDX.map(i => `<th>${esc(D.short[i])} index</th>`).join("")}${S.picks.map((id, k) => `<th>${sw(PICKC[k])}${esc(FUNDS[id].name)}</th>`).join("")}<th>Funds</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td data-v="${r.y}">${r.y}${r.partial ? "*" : ""}</td>${r.mixes.map(x => c(x, r.med)).join("")}<td>${pct(r.med, 1)}</td><td>${pct(r.top, 1)}</td><td>${pct(r.best, 1)}</td>${r.idx.map(x => `<td style="color:var(--text-secondary)">${pct(x, 1)}</td>`).join("")}${r.picks.map(x => c(x, r.med)).join("")}<td>${r.n}</td></tr>`).join("") +
+    `</tbody><tfoot><tr class="hl"><td>Years above the median fund</td>${L.map((_, k) => `<td>${rows.filter(r => r.mixes[k] > r.med).length} of ${rows.length}</td>`).join("")}<td></td><td></td><td></td>${REFIDX.map(() => "<td></td>").join("")}${S.picks.map((_, k) => `<td>${rows.filter(r => r.picks[k] > r.med).length} of ${rows.filter(r => isFinite(r.picks[k])).length}</td>`).join("")}<td></td></tr></tfoot>`;
   makeSortable($("years"));
 }
 
