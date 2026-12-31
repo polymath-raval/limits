@@ -83,18 +83,33 @@ th .arrow::after { content: ""; } th[aria-sort="descending"] .arrow::after { con
 </style>
 <style>
 .banner { background: var(--surface-1); border: 1px solid var(--border); border-left: 4px solid var(--c4); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: 0 0 14px; }
-.hold { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 18px; }
-.hold fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px 8px; margin: 0; min-width: 0; }
-.hold legend { font-size: 12px; color: var(--text-secondary); padding: 0 4px; }
-.hold label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; padding: 2px 0; }
-.hold label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hold input { width: 64px; font: inherit; font-size: 13px; padding: 2px 4px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-1); color: var(--text-primary); text-align: right; }
-.hold input.on { border-color: var(--c1); font-weight: 600; }
+.holdings { display: flex; flex-direction: column; gap: 2px; }
+.hrow { display: grid; grid-template-columns: 12px minmax(150px, 1.25fr) minmax(120px, 2fr) 84px 30px; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; }
+.hrow:hover { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+.hrow .sw { width: 12px; height: 12px; border-radius: 3px; margin: 0; }
+.hrow .nm { line-height: 1.25; min-width: 0; } .hrow .nm b { font-weight: 600; font-size: 13.5px; } .hrow .nm small { display: block; color: var(--text-secondary); font-size: 11.5px; }
+.hrow input[type=range] { width: 100%; accent-color: var(--text-primary); }
+.hrow .pc { display: flex; align-items: center; gap: 3px; }
+.hrow .pc input { width: 62px; font: inherit; text-align: right; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 5px 6px; }
+.hrow .rm { font: inherit; font-size: 16px; line-height: 1; border: 0; background: none; color: var(--text-secondary); cursor: pointer; border-radius: 6px; padding: 4px 6px; }
+.hrow .rm:hover { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.addrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 4px 8px; }
+.addrow select { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px dashed var(--text-secondary); border-radius: 8px; padding: 6px 10px; max-width: 100%; }
+.allocbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--grid); margin: 12px 0 6px; }
+.allocbar span { height: 100%; } .allocbar span.gap { background: repeating-linear-gradient(45deg, var(--grid), var(--grid) 4px, transparent 4px, transparent 8px); }
+.totalrow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; }
+.totalrow .ok { color: var(--good); font-weight: 600; } .totalrow .off { color: var(--bad); font-weight: 600; }
+.abrow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; border-top: 1px solid var(--grid); margin-top: 12px; padding-top: 10px; }
+.abtag { display: inline-block; min-width: 1.6em; text-align: center; font-weight: 700; font-size: 12px; border-radius: 4px; padding: 0 5px; color: var(--surface-1); }
+@media (max-width: 640px) {
+  .hrow { grid-template-columns: 12px 1fr 84px 30px; row-gap: 4px; }
+  .hrow input[type=range] { grid-column: 2 / -1; grid-row: 2; }
+}
 .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
 .presets button, .btn { font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
 .presets button:hover, .btn:hover { border-color: var(--accent); }
-.total { font-weight: 600; } .total.bad { color: var(--bad); }
-.tile.you { border-left: 4px solid var(--c1); } .tile.lead { border-left: 4px solid var(--c2); } .tile.med { border-left: 4px solid var(--c-ref); }
+.presets button.on { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.tile.you { border-left: 4px solid var(--c1); } .tile.amix { border-left: 4px solid var(--c7); } .tile.lead { border-left: 4px solid var(--c2); } .tile.med { border-left: 4px solid var(--c-ref); }
 .tile .v.sm { font-size: 18px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--border); border-radius: 999px; padding: 2px 4px 2px 10px; }
@@ -103,13 +118,15 @@ th .arrow::after { content: ""; } th[aria-sort="descending"] .arrow::after { con
 td.name { white-space: normal; min-width: 200px; text-align: left; }
 td.cat { white-space: normal; color: var(--text-secondary); text-align: left; min-width: 120px; }
 tr.you td { background: color-mix(in srgb, var(--c1) 12%, var(--surface-1)); font-weight: 600; }
+tr.arow td { background: color-mix(in srgb, var(--c7) 12%, var(--surface-1)); font-weight: 600; }
 tr.leadrow td { background: color-mix(in srgb, var(--c2) 12%, var(--surface-1)); font-weight: 600; }
 .pos { color: var(--good); } .neg { color: var(--bad); }
 .yr td, .yr th { text-align: center; padding: 5px 4px; }
 .yr td:first-child, .yr th:first-child { text-align: left; }
-#warn { color: var(--bad); font-size: 13px; }
 .ctrl label { flex-wrap: wrap; max-width: 100%; } .ctrl select { min-width: 0; width: auto; max-width: 100%; }
 #catHi, #catFilter { max-width: 240px; }
+th button.sort { all: unset; cursor: pointer; display: inline; } th button.sort:focus-visible { outline: 2px solid var(--accent); }
+th .arrow::after { content: ""; } th[aria-sort="descending"] .arrow::after { content: " ↓"; } th[aria-sort="ascending"] .arrow::after { content: " ↑"; }
 </style>
 </head>
 <body>
@@ -122,13 +139,10 @@ tr.leadrow td { background: color-mix(in srgb, var(--c2) 12%, var(--surface-1));
   <section class="card">
     <h2>1. Build a mix</h2>
     <div class="presets" id="presets" role="group" aria-label="Start from a preset"></div>
-    <div class="hold" id="hold"></div>
-    <div class="ctrl" style="margin-top:12px">
-      <span>Total <span class="total" id="total"></span></span>
-      <button type="button" class="btn" id="scale">Scale to 100%</button>
-      <button type="button" class="btn" id="clear">Clear</button>
-      <span id="warn"></span>
-    </div>
+    <div class="holdings" id="holdings"></div>
+    <div class="addrow"><select id="addSel" aria-label="Add a holding"></select><span class="note" id="holdNote" style="margin:0"></span></div>
+    <div class="allocbar" id="allocBar"></div>
+    <div class="totalrow" id="totalRow"></div>
     <div class="ctrl">
       <label>Rebalance <select id="band">
         <option value="0.05">±5-point band, checked each December</option>
@@ -145,7 +159,8 @@ tr.leadrow td { background: color-mix(in srgb, var(--c2) 12%, var(--surface-1));
         <option value="full">Full Indian rules for the mix</option>
       </select></label>
     </div>
-    <p class="note">The page saves your mix in its address, so you can bookmark or share it.</p>
+    <div class="abrow" id="abRow"></div>
+    <p class="note">The page saves your mix in its address, so you can bookmark or share it. Every table below sorts when you click a heading.</p>
   </section>
 
   <section class="card">
@@ -405,8 +420,15 @@ const FUNDS = D.funds.map((f, k) => {
 
 // ---------- state ----------
 const LEAD = Object.fromEntries(Object.entries(D.lead).map(([k, v]) => [D.assets.indexOf(k), v]));
-const S = { w: { ...LEAD }, band: "0.05", mode: "lump", tax: "flat", period: "10y", roll: 5, picks: [], catHi: "", catFilter: "all", showN: "25" };
+const S = { sel: [], band: "0.05", mode: "lump", tax: "flat", period: "10y", roll: 5, picks: [], catHi: "", catFilter: "all", showN: "25", A: null };
 const PERIODS = [["3y", "3 years", 3], ["5y", "5 years", 5], ["7y", "7 years", 7], ["10y", "10 years", 10], ["all", "Since Jan 2013", null]];
+const HOLDC = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6", "--c7", "--c-ref"];
+const BANDS = { "0.05": "±5 band", "0.10": "±10 band", annual: "every December", none: "never rebalanced" };
+const round1 = x => Math.round(x * 10) / 10;
+const weights = () => Object.fromEntries(S.sel.filter(h => h.w > 0).map(h => [h.a, h.w]));
+const total = () => S.sel.reduce((a, h) => a + (+h.w || 0), 0);
+function setSel(w) { S.sel = Object.entries(w).map(([a, v]) => ({ a: +a, w: +v })).filter(h => D.assets[h.a] != null); }
+setSel(LEAD);
 
 function startIndex(years, end = LAST) {
   if (years == null) return 0;
@@ -422,21 +444,32 @@ function endIndex(s, years) {
 }
 const yearsBetween = (s, e) => (DATES[e] - DATES[s]) / (365.25 * 864e5);
 
-// ---------- the mix ----------
-function taxOpts() { return S.tax === "flat" ? { stEq: TAX, lt: TAX, slab: TAX, exemption: 0 } : {}; }
-function bandOpts(n) {
-  if (n < 2 || S.band === "none") return { band: null };
-  if (S.band === "annual") return { band: null, calendar: "annual" };
-  return { band: +S.band };
-}
-function runMix(w, s, e, mode = S.mode) {
-  const cols = Object.keys(w).map(Number).filter(i => w[i] > 0);
+// ---------- the mix: cfg = { w: {assetIndex: weight}, band, tax } ----------
+function runMix(cfg, s, e, mode = S.mode) {
+  const w = cfg.w, cols = Object.keys(w).map(Number).filter(i => w[i] > 0);
   const tot = cols.reduce((a, i) => a + w[i], 0);
   const px = []; for (let t = s; t <= e; t++) px.push(cols.map(i => D.prices[t][i]));
-  const opts = { ...taxOpts(), ...bandOpts(cols.length), initial: mode === "lump" ? LUMP : 0, sip: mode === "sip" ? SIP : 0 };
-  const r = MixEngine.simulate(DATES.slice(s, e + 1), px, cols.map(i => w[i] / tot), cols.map(i => D.classes[i]), opts);
+  const band = cols.length < 2 || cfg.band === "none" ? { band: null } : cfg.band === "annual" ? { band: null, calendar: "annual" } : { band: +cfg.band };
+  const tax = cfg.tax === "flat" ? { stEq: TAX, lt: TAX, slab: TAX, exemption: 0 } : {};
+  const r = MixEngine.simulate(DATES.slice(s, e + 1), px, cols.map(i => w[i] / tot), cols.map(i => D.classes[i]),
+    { ...tax, ...band, initial: mode === "lump" ? LUMP : 0, sip: mode === "sip" ? SIP : 0 });
   const nav = r.navs.map(x => x / r.navs[0]);
   return { ret: r.xirr, nav, dd: Math.min(...MixEngine.drawdowns(nav)), vol: MixEngine.std(MixEngine.rets(nav)) * Math.sqrt(12), trades: r.trades, tax: r.totalTax };
+}
+const cfgNow = () => ({ w: weights(), band: S.band, tax: S.tax });
+const cfgLead = () => ({ w: LEAD, band: "0.05", tax: S.tax });
+const cfgKey = c => JSON.stringify([Object.entries(c.w).filter(([, v]) => v > 0).map(([k, v]) => [+k, +(+v).toFixed(4)]).sort((a, b) => a[0] - b[0]), c.band, c.tax]);
+function mixLabel(w) {
+  const parts = Object.keys(w).map(Number).filter(i => w[i] > 0).sort((a, b) => w[b] - w[a]);
+  return parts.map(i => `${D.short[i]} ${round1(w[i])}`).join(" / ") || "empty";
+}
+// the mixes on show: B = the editor (always), A = saved setup, lead mix (each only if different)
+function seriesList() {
+  const L = [{ key: "you", label: S.A ? "B: your mix now" : "Your mix", short: S.A ? "B" : "Your mix", color: "--c1", cls: "you", cfg: cfgNow() }];
+  const seen = new Set([cfgKey(L[0].cfg)]);
+  if (S.A && !seen.has(cfgKey(S.A))) { L.push({ key: "a", label: "A: " + mixLabel(S.A.w), short: "A", color: "--c7", cls: "arow", cfg: S.A }); seen.add(cfgKey(S.A)); }
+  if (!seen.has(cfgKey(cfgLead()))) L.push({ key: "lead", label: "Lead mix: 25% each", short: "Lead mix", color: "--c2", cls: "leadrow", cfg: cfgLead() });
+  return L;
 }
 
 // ---------- funds over a period ----------
@@ -463,45 +496,133 @@ function fundsFor(s, e, mode = S.mode) {
   return cache.get(k);
 }
 
+// ---------- sortable tables ----------
+function makeSortable(table) {
+  if (!table.tHead || !table.tBodies[0]) return;
+  const body = table.tBodies[0];
+  [...body.rows].forEach((r, i) => r.dataset.order = i);
+  const heads = [...table.tHead.rows[table.tHead.rows.length - 1].cells];
+  const value = cell => {
+    const raw = cell.dataset.v ?? cell.textContent.trim();
+    const t = String(raw).replace(/−/g, "-").replace(/[%,\s+#*]/g, "").replace(/pts$/, "");
+    if (t === "" || t === "—" || t === "NaN") return null;
+    return /^-?\d+(\.\d+)?(e-?\d+)?$/.test(t) ? parseFloat(t) : cell.textContent.trim().toLowerCase();
+  };
+  heads.forEach((th, col) => {
+    if (th.querySelector("button.sort")) return;
+    th.innerHTML = `<button type="button" class="sort">${th.innerHTML}<span class="arrow" aria-hidden="true"></span></button>`;
+    th.querySelector("button").addEventListener("click", () => {
+      const first = [...body.rows].find(r => r.cells[col] && value(r.cells[col]) !== null);
+      const isText = first && typeof value(first.cells[col]) === "string";
+      const cycle = isText ? { none: "ascending", ascending: "descending", descending: "none" } : { none: "descending", descending: "ascending", ascending: "none" };
+      const next = cycle[th.getAttribute("aria-sort") || "none"];
+      heads.forEach(h => h.removeAttribute("aria-sort"));
+      const rows = [...body.rows];
+      if (next === "none") rows.sort((a, b) => a.dataset.order - b.dataset.order);
+      else {
+        th.setAttribute("aria-sort", next);
+        const dir = next === "descending" ? -1 : 1;
+        rows.sort((a, b) => {
+          const x = value(a.cells[col]), y = value(b.cells[col]);
+          if (x === null && y === null) return a.dataset.order - b.dataset.order;
+          if (x === null) return 1; if (y === null) return -1;
+          if (typeof x === "string" || typeof y === "string") return dir * String(x).localeCompare(String(y));
+          return dir * (x - y) || a.dataset.order - b.dataset.order;
+        });
+      }
+      rows.forEach(r => body.appendChild(r));
+    });
+  });
+}
+
 // ---------- UI: holdings ----------
 const GROUPS = [...new Set(D.groups)];
+function ownReturn(i) {       // the holding alone over the chosen period, a year, after its fund cost, before tax
+  const P = PERIODS.find(p => p[0] === S.period), s = startIndex(P[2]);
+  return Math.pow(D.prices[LAST][i] / D.prices[s][i], 1 / yearsBetween(s, LAST)) - 1;
+}
+function holdInfo(i) { return `${esc(D.groups[i])} · ${PERIODS.find(p => p[0] === S.period)[1].toLowerCase()} alone: ${pct(ownReturn(i), 1)} a year${D.costs[i] ? ` · cost ${(D.costs[i] * 100).toFixed(2).replace(/0$/, "")}%` : ""}`; }
 function renderHoldings() {
-  $("hold").innerHTML = GROUPS.map(g => `<fieldset><legend>${esc(g)}</legend>` +
-    D.assets.map((a, i) => D.groups[i] !== g ? "" :
-      `<label title="${esc(a)} (yearly cost ${pct(D.costs[i], 2)})"><span>${esc(D.short[i])}</span><input type="number" min="0" max="100" step="5" data-i="${i}" aria-label="${esc(a)} %" value="${S.w[i] || ""}" placeholder="0"></label>`).join("") +
-    `</fieldset>`).join("");
-  $("hold").querySelectorAll("input").forEach(inp => inp.addEventListener("input", () => {
-    const v = parseFloat(inp.value); const i = +inp.dataset.i;
-    if (v > 0) S.w[i] = Math.min(100, v); else delete S.w[i];
-    markInputs(); schedule();
-  }));
-  markInputs();
+  $("holdings").innerHTML = S.sel.map((h, k) => `<div class="hrow" data-k="${k}">
+      <span class="sw" style="background:var(${HOLDC[k % HOLDC.length]})"></span>
+      <span class="nm"><b>${esc(D.assets[h.a])}</b><small data-i="${h.a}">${holdInfo(h.a)}</small></span>
+      <input type="range" min="0" max="100" step="0.5" value="${h.w}" aria-label="${esc(D.assets[h.a])} weight">
+      <span class="pc"><input type="number" min="0" max="100" step="0.5" value="${round1(h.w)}" aria-label="${esc(D.assets[h.a])} percent">%</span>
+      <button type="button" class="rm" title="Remove" aria-label="Remove ${esc(D.assets[h.a])}">✕</button></div>`).join("");
+  $("holdings").querySelectorAll(".hrow").forEach(row => {
+    const k = +row.dataset.k, r = row.querySelector("input[type=range]"), n = row.querySelector("input[type=number]");
+    r.oninput = () => { S.sel[k].w = +r.value; n.value = round1(+r.value); renderTotal(); schedule(); };
+    n.oninput = () => { S.sel[k].w = Math.max(0, Math.min(100, +n.value || 0)); r.value = S.sel[k].w; renderTotal(); schedule(); };
+    row.querySelector(".rm").onclick = () => { S.sel.splice(k, 1); refreshBuilder(); };
+  });
+  const used = new Set(S.sel.map(h => h.a));
+  $("addSel").innerHTML = `<option value="">+ Add a holding…</option>` + GROUPS.map(g =>
+    `<optgroup label="${esc(g)}">${D.assets.map((n, i) => D.groups[i] === g ? `<option value="${i}" ${used.has(i) ? "disabled" : ""}>${esc(n)}</option>` : "").join("")}</optgroup>`).join("");
+  $("holdNote").textContent = S.sel.length ? "Drag a slider or type a weight; results update as you go." : "Add a holding or pick a preset to start.";
 }
-function markInputs() {
-  $("hold").querySelectorAll("input").forEach(inp => inp.classList.toggle("on", (S.w[+inp.dataset.i] || 0) > 0));
-  const tot = Object.values(S.w).reduce((a, b) => a + b, 0);
-  $("total").textContent = (Math.round(tot * 100) / 100) + "%";
-  $("total").classList.toggle("bad", Math.abs(tot - 100) > 0.01);
+function refreshHoldInfo() { $("holdings").querySelectorAll("small[data-i]").forEach(el => el.innerHTML = holdInfo(+el.dataset.i)); }
+function renderTotal() {
+  const t = total(), gap = 100 - t;
+  $("allocBar").innerHTML = S.sel.map((h, k) => `<span style="width:${Math.max(0, h.w) / Math.max(t, 100) * 100}%;background:var(${HOLDC[k % HOLDC.length]})" title="${esc(D.assets[h.a])} ${round1(h.w)}%"></span>`).join("") +
+    (gap > 0.05 ? `<span class="gap" style="width:${gap}%"></span>` : "");
+  let x;
+  if (Math.abs(gap) < 0.05) x = `<span class="ok">Total 100% ✓</span>`;
+  else if (gap > 0) x = `<span class="off">Total ${round1(t)}%: ${round1(gap)}% not allocated</span>` + (t > 0 ? `<button type="button" class="btn" data-f="scale">Scale up to 100%</button>` : "") +
+    (S.sel.length ? `<button type="button" class="btn" data-f="last">Add it to ${esc(D.short[S.sel[S.sel.length - 1].a])}</button>` : "");
+  else x = `<span class="off">Total ${round1(t)}%: ${round1(-gap)}% over</span><button type="button" class="btn" data-f="scale">Scale down to 100%</button>`;
+  if (Math.abs(gap) >= 0.05 && t > 0) x += `<span class="note" style="margin:0">Results use these weights scaled to 100%.</span>`;
+  x += `<button type="button" class="btn" data-f="equal" ${S.sel.length ? "" : "disabled"}>Equal weights</button><button type="button" class="btn" data-f="clear">Clear</button>`;
+  $("totalRow").innerHTML = x;
+  $("totalRow").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const f = b.dataset.f;
+    if (f === "scale") { const t0 = total(); S.sel.forEach(h => h.w = round1(h.w * 100 / t0)); const d = round1(100 - total()); if (S.sel.length) S.sel[0].w = round1(S.sel[0].w + d); }
+    else if (f === "last") { const h = S.sel[S.sel.length - 1]; h.w = round1(h.w + (100 - total())); }
+    else if (f === "equal") { const n = S.sel.length; S.sel.forEach(h => h.w = round1(100 / n)); S.sel[0].w = round1(S.sel[0].w + 100 - total()); }
+    else if (f === "clear") S.sel = [];
+    refreshBuilder();
+  });
+  renderPresets();
 }
-function setWeights(w) { S.w = { ...w }; renderHoldings(); schedule(0); }
-function mixLabel(w) {
-  const parts = Object.keys(w).map(Number).filter(i => w[i] > 0).sort((a, b) => w[b] - w[a]);
-  return parts.map(i => `${D.short[i]} ${Math.round(w[i] * 10) / 10}`).join(" / ") || "empty";
+function renderPresets() {
+  const cur = cfgKey({ w: weights(), band: "", tax: "" });
+  $("presets").querySelectorAll("button").forEach(b => {
+    const w = {}; Object.entries(D.presets[+b.dataset.k].weights).forEach(([a, v]) => w[D.assets.indexOf(a)] = v);
+    b.classList.toggle("on", cfgKey({ w, band: "", tax: "" }) === cur);
+  });
 }
-function sameMix(a, b) { const k = new Set([...Object.keys(a), ...Object.keys(b)]); return [...k].every(i => Math.abs((a[i] || 0) - (b[i] || 0)) < 1e-9); }
+function refreshBuilder() { renderHoldings(); renderTotal(); schedule(0); }
+
+// ---------- A/B ----------
+const AB_KEY = "mixfunds-A";
+function describeCfg(c) { return `${mixLabel(c.w)} · ${BANDS[c.band]} · ${c.tax === "flat" ? "flat 12.5% tax" : "full tax rules"}`; }
+function renderAB() {
+  const tag = (t, c) => `<span class="abtag" style="background:${css(c)}">${t}</span>`;
+  if (!S.A) {
+    $("abRow").innerHTML = `<span>Compare two mixes: save this one as ${tag("A", "--c7")}, then change anything. The report shows both side by side.</span><button type="button" class="btn" id="saveA">Save as A</button>`;
+  } else {
+    const same = cfgKey(S.A) === cfgKey(cfgNow());
+    $("abRow").innerHTML = `<span>${tag("A", "--c7")} ${esc(describeCfg(S.A))}${same ? " <i>(the same as the editor now: change something to compare)</i>" : ` &nbsp;vs&nbsp; ${tag("B", "--c1")} the editor`}</span>` +
+      `<button type="button" class="btn" id="saveA">Replace A with this mix</button><button type="button" class="btn" id="loadA">Load A into the editor</button><button type="button" class="btn" id="clearA">Stop comparing</button>`;
+  }
+  $("saveA").onclick = () => { S.A = cfgNow(); storeA(); renderAB(); schedule(0); };
+  if ($("loadA")) $("loadA").onclick = () => { const a = S.A; setSel(a.w); S.band = a.band; S.tax = a.tax; $("band").value = a.band; $("tax").value = a.tax; refreshBuilder(); };
+  if ($("clearA")) $("clearA").onclick = () => { S.A = null; storeA(); renderAB(); schedule(0); };
+}
+function storeA() { try { S.A ? localStorage.setItem(AB_KEY, JSON.stringify(S.A)) : localStorage.removeItem(AB_KEY); } catch (e) { /* storage off: A lasts this visit */ } }
+function loadA() { try { const a = JSON.parse(localStorage.getItem(AB_KEY)); if (a && a.w && BANDS[a.band] && ["flat", "full"].includes(a.tax)) S.A = a; } catch (e) { /* ignore */ } }
 
 // ---------- URL ----------
 function saveHash() {
-  const w = Object.keys(S.w).filter(i => S.w[i] > 0).map(i => `${i}:${S.w[i]}`).join(",");
+  const w = S.sel.filter(h => h.w > 0).map(h => `${h.a}:${h.w}`).join(",");
   history.replaceState(null, "", `#w=${w}&b=${S.band}&m=${S.mode}&t=${S.tax}&p=${S.period}`);
 }
 function loadHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get("w")) {
     const w = {}; h.get("w").split(",").forEach(p => { const [i, v] = p.split(":").map(Number); if (D.assets[i] != null && v > 0) w[i] = v; });
-    if (Object.keys(w).length) S.w = w;
+    if (Object.keys(w).length) setSel(w);
   }
-  if (["0.05", "0.10", "annual", "none"].includes(h.get("b"))) S.band = h.get("b");
+  if (BANDS[h.get("b")]) S.band = h.get("b");
   if (["lump", "sip"].includes(h.get("m"))) S.mode = h.get("m");
   if (["flat", "full"].includes(h.get("t"))) S.tax = h.get("t");
   if (PERIODS.some(p => p[0] === h.get("p"))) S.period = h.get("p");
@@ -512,43 +633,40 @@ let timer;
 function schedule(ms = 250) { clearTimeout(timer); timer = setTimeout(update, ms); }
 let R = null;   // current results
 function update() {
-  const tot = Object.values(S.w).reduce((a, b) => a + b, 0);
-  if (!(tot > 0)) { $("warn").textContent = "Add at least one holding."; return; }
-  $("warn").textContent = Math.abs(tot - 100) > 0.01 ? `Weights add to ${Math.round(tot * 100) / 100}%; they are scaled to 100% for the results.` : "";
-  saveHash();
+  saveHash(); renderAB();
+  if (!(total() > 0)) { $("verdict").innerHTML = "<li>Add at least one holding above to see results.</li>"; return; }
   const P = PERIODS.find(p => p[0] === S.period);
   const s = startIndex(P[2]), e = LAST;
-  const you = runMix(S.w, s, e), lead = runMix(LEAD, s, e);
-  const funds = fundsFor(s, e);
-  R = { s, e, P, you, lead, funds, same: sameMix(S.w, LEAD) };
+  const L = seriesList().map(x => ({ ...x, r: runMix(x.cfg, s, e) }));
+  R = { s, e, P, L, you: L[0].r, funds: fundsFor(s, e) };
   renderVerdict(); renderTiles(); renderScatter(); renderGrowth(); renderRoll(); renderYears(); renderRank();
 }
 
 function rankOf(ret, funds) { return 1 + funds.filter(x => x.ret > ret).length; }
 function beat(ret, funds) { return funds.filter(x => ret > x.ret).length / funds.length; }
+const sw = c => `<span class="sw" style="background:${css(c)}"></span>`;
 
 function renderVerdict() {
-  const { you, lead, funds, P, same, s } = R;
+  const { you, funds, P, s, L } = R;
   const med = median(funds.map(x => x.ret)), medDd = median(funds.map(x => x.dd));
   const both = funds.filter(x => x.ret > you.ret && x.dd > you.dd);
   const how = S.mode === "lump" ? "a lump sum" : `₹${SIP.toLocaleString("en-IN")} a month`;
   const items = [
-    `<b>${P[1]} (${fmtM(DATES[s])} to ${fmtM(DATES[R.e])}), ${how}:</b> your mix would have made <b>${pct(you.ret, 2)} a year</b> after tax, beating <b>${pct(beat(you.ret, funds), 0)}</b> of the ${funds.length} funds that existed (rank ${rankOf(you.ret, funds)}). The median fund made ${pct(med, 2)}.`,
-    `<b>Worst fall:</b> ${pct(you.dd, 1)} for your mix against ${pct(medDd, 1)} for the median fund; ${pct(funds.filter(x => x.dd < you.dd).length / funds.length, 0)} of funds fell further.`,
+    `<b>${P[1]} (${fmtM(DATES[s])} to ${fmtM(DATES[R.e])}), ${how}:</b> ${S.A ? "B (your mix now)" : "your mix"} would have made <b>${pct(you.ret, 2)} a year</b> after tax, beating <b>${pct(beat(you.ret, funds), 0)}</b> of the ${funds.length} funds that existed (rank ${rankOf(you.ret, funds)}). The median fund made ${pct(med, 2)}.`,
+    `<b>Worst fall:</b> ${pct(you.dd, 1)} against ${pct(medDd, 1)} for the median fund; ${pct(funds.filter(x => x.dd < you.dd).length / funds.length, 0)} of funds fell further.`,
     `<b>Better on both counts:</b> ${both.length ? `${both.length} fund${both.length > 1 ? "s" : ""} made more <i>and</i> fell less: ${both.sort((a, b) => b.ret - a.ret).slice(0, 4).map(x => esc(x.f.name)).join(", ")}${both.length > 4 ? "…" : ""}.` : "no fund made more and also fell less."}`,
   ];
-  if (!same) items.push(`<b>Lead mix (25% each) over the same months:</b> ${pct(lead.ret, 2)} a year, beating ${pct(beat(lead.ret, funds), 0)} of funds, worst fall ${pct(lead.dd, 1)}. Your mix: ${pts(you.ret - lead.ret)} a year.`);
+  L.slice(1).forEach(x => items.push(`<b>${sw(x.color)}${esc(x.key === "a" ? "A" : x.label)} over the same months:</b> ${pct(x.r.ret, 2)} a year, beating ${pct(beat(x.r.ret, funds), 0)} of funds, worst fall ${pct(x.r.dd, 1)}. ${S.A ? "B" : "Your mix"}: ${pts(you.ret - x.r.ret)} a year, worst fall ${pct(you.dd, 1)} vs ${pct(x.r.dd, 1)}.`));
   $("verdict").innerHTML = items.map(x => `<li>${x}</li>`).join("");
 }
 
 function renderTiles() {
-  const { you, lead, funds } = R;
+  const { funds, L } = R;
   const med = { ret: median(funds.map(x => x.ret)), dd: median(funds.map(x => x.dd)), vol: median(funds.map(x => x.vol)) };
   const top = quant(funds.map(x => x.ret), 0.75);
   const tile = (cls, k, m, extra) => `<div class="tile ${cls}"><div class="k">${k}</div><div class="v">${pct(m.ret, 2)}</div><div class="d">a year after tax · worst fall ${pct(m.dd, 1)} · volatility ${pct(m.vol, 1)}${extra ? "<br>" + extra : ""}</div></div>`;
-  $("tiles").innerHTML =
-    tile("you", "Your mix", you, `rank <b>${rankOf(you.ret, funds)}</b> of ${funds.length} funds · beat ${pct(beat(you.ret, funds), 0)}`) +
-    (R.same ? "" : tile("lead", "Lead mix: 25% each", lead, `rank <b>${rankOf(lead.ret, funds)}</b> of ${funds.length} · beat ${pct(beat(lead.ret, funds), 0)}`)) +
+  const tcls = { you: "you", a: "amix", lead: "lead" };
+  $("tiles").innerHTML = L.map(x => tile(tcls[x.key], esc(x.key === "a" ? "A: saved mix" : x.label), x.r, `rank <b>${rankOf(x.r.ret, funds)}</b> of ${funds.length} funds · beat ${pct(beat(x.r.ret, funds), 0)}`)).join("") +
     tile("med", "Median fund", med, `top-quarter fund: ${pct(top, 2)} · best: ${pct(Math.max(...funds.map(x => x.ret)), 2)}`);
 }
 
@@ -559,18 +677,16 @@ const gridC = () => css("--grid"), txtC = () => css("--text-secondary");
 function axes(extra = {}) {
   return { x: { grid: { color: gridC() }, ticks: { color: txtC() }, ...(extra.x || {}) }, y: { grid: { color: gridC() }, ticks: { color: txtC() }, ...(extra.y || {}) } };
 }
+const STYLE = { you: "circle", a: "triangle", lead: "rectRot" };
 function renderScatter() {
-  const { you, lead, funds } = R;
+  const { funds, L } = R;
   const hi = S.catHi;
   const faint = css("--c-ref") + "55", strong = css("--c4");
   const pts_ = funds.map(x => ({ x: x.dd * 100, y: x.ret * 100, n: x.f.name, c: x.f.cat }));
-  const ds = [
-    { label: "Funds", data: pts_.filter(p => !hi || p.c !== hi), backgroundColor: faint, borderColor: "transparent", pointRadius: 3.2 },
-  ];
+  const ds = [{ label: "Funds", data: pts_.filter(p => !hi || p.c !== hi), backgroundColor: faint, borderColor: "transparent", pointRadius: 3.2 }];
   if (hi) ds.push({ label: hi, data: pts_.filter(p => p.c === hi), backgroundColor: strong, borderColor: "transparent", pointRadius: 4 });
-  if (!R.same) ds.push({ label: "Lead mix", data: [{ x: lead.dd * 100, y: lead.ret * 100, n: "Lead mix: 25% each" }], backgroundColor: css("--c2"), pointRadius: 8, pointStyle: "rectRot" });
-  ds.push({ label: "Your mix", data: [{ x: you.dd * 100, y: you.ret * 100, n: "Your mix" }], backgroundColor: css("--c1"), borderColor: css("--surface-1"), borderWidth: 2, pointRadius: 9 });
-  $("scatterNote").innerHTML = `Each grey dot is a fund over ${R.P[1].toLowerCase()} (${R.funds.length} funds). Up is more return a year after tax; right is a smaller worst fall. The best place is up and to the right. <span class="sw" style="background:${css("--c1")}"></span>Your mix${R.same ? "" : ` <span class="sw" style="background:${css("--c2")}"></span>Lead mix`}.`;
+  [...L].reverse().forEach(x => ds.push({ label: x.short, data: [{ x: x.r.dd * 100, y: x.r.ret * 100, n: x.label }], backgroundColor: css(x.color), borderColor: css("--surface-1"), borderWidth: 2, pointRadius: x.key === "you" ? 9 : 8, pointStyle: STYLE[x.key] }));
+  $("scatterNote").innerHTML = `Each grey dot is a fund over ${R.P[1].toLowerCase()} (${R.funds.length} funds); hover for its name. Up is more return a year after tax; right is a smaller worst fall, so up and to the right is best. ` + L.map(x => `${sw(x.color)}${esc(x.short)}`).join(" ") + ".";
   chart("scatter", {
     type: "scatter", data: { datasets: ds },
     options: { responsive: true, maintainAspectRatio: false, animation: false,
@@ -579,9 +695,9 @@ function renderScatter() {
   });
 }
 
-const PICKC = ["--c3", "--c5", "--c7", "--c6"];
+const PICKC = ["--c3", "--c5", "--c6", "--c4"];
 function renderGrowth() {
-  const { s, e, you, lead, funds } = R;
+  const { s, e, funds, L } = R;
   const labels = DATES.slice(s, e + 1).map(d => d.toISOString().slice(0, 7));
   const band = q => labels.map((_, j) => quant(funds.map(x => x.f.v[s + j] / x.f.v[s]), q));
   const ds = [
@@ -592,10 +708,9 @@ function renderGrowth() {
     { label: "Median fund", data: band(0.5), borderColor: css("--c-ref"), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
   ];
   S.picks.forEach((id, k) => { const f = FUNDS[id]; ds.push({ label: f.name, data: labels.map((_, j) => isFinite(f.v[s]) ? f.v[s + j] / f.v[s] : null), borderColor: css(PICKC[k]), borderWidth: 1.8, pointRadius: 0 }); });
-  if (!R.same) ds.push({ label: "Lead mix", data: lead.nav, borderColor: css("--c2"), borderWidth: 2.2, pointRadius: 0 });
-  ds.push({ label: "Your mix", data: you.nav, borderColor: css("--c1"), borderWidth: 2.6, pointRadius: 0 });
+  [...L].reverse().forEach(x => ds.push({ label: x.short, data: x.r.nav, borderColor: css(x.color), borderWidth: x.key === "you" ? 2.6 : 2.2, pointRadius: 0 }));
   $("growthNote").textContent = `Time-weighted growth of ₹1 from ${fmtM(DATES[s])}, after fund costs, before tax at exit (log scale). Grey bands: middle 50% and 80% of the ${funds.length} funds; dashed: the median fund.` + (S.mode === "sip" ? " (With a SIP the ranking above uses the SIP's return; this chart shows the growth of each rupee.)" : "");
-  $("growthLegend").innerHTML = [[css("--c1"), "Your mix"], ...(R.same ? [] : [[css("--c2"), "Lead mix"]]), ...S.picks.map((id, k) => [css(PICKC[k]), FUNDS[id].name])]
+  $("growthLegend").innerHTML = [...L.map(x => [css(x.color), x.short]), ...S.picks.map((id, k) => [css(PICKC[k]), FUNDS[id].name])]
     .map(([c, n]) => `<span><span class="line-key" style="border-color:${c}"></span>${esc(n)}</span>`).join("") +
     `<span><span class="line-key dash" style="border-color:${css("--c-ref")}"></span>Median fund</span><span><span class="band-key" style="background:${css("--c-ref")}38"></span>Funds, middle 50% / 80%</span>`;
   chart("growth", {
@@ -619,79 +734,79 @@ function rollWindows(n) {
 }
 function renderRoll() {
   const n = S.roll, { wins, F } = rollWindows(n);
-  const series = w => wins.map(([s, e]) => runMix(w, s, e, "lump").ret);
-  const y = series(S.w), l = R.same ? null : series(LEAD);
   const share = (v, f) => f.filter(x => v > x).length / f.length;
-  const py = y.map((v, i) => share(v, F[i])), pl = l && l.map((v, i) => share(v, F[i]));
+  const L = R.L.map(x => { const v = wins.map(([s, e]) => runMix(x.cfg, s, e, "lump").ret); return { ...x, v, p: v.map((y, i) => share(y, F[i])) }; });
   const labels = wins.map(([s]) => DATES[s].toISOString().slice(0, 7));
   $("rollNote").textContent = `Lump sum in every ${n}-year window starting at a month-end from ${fmtM(DATES[wins[0][0]])} to ${fmtM(DATES[wins[wins.length - 1][0]])} (${wins.length} windows), after tax, against every fund that existed at the window's start. The chart shows the share of those funds beaten (50% = the median fund).`;
-  const ds = [{ label: "Your mix", data: py.map(x => x * 100), borderColor: css("--c1"), borderWidth: 2.4, pointRadius: 0 }];
-  if (pl) ds.push({ label: "Lead mix", data: pl.map(x => x * 100), borderColor: css("--c2"), borderWidth: 2, pointRadius: 0 });
+  const ds = [...L].reverse().map(x => ({ label: x.short, data: x.p.map(y => y * 100), borderColor: css(x.color), borderWidth: x.key === "you" ? 2.4 : 2, pointRadius: 0 }));
   ds.push({ label: "Median fund", data: labels.map(() => 50), borderColor: css("--c-ref"), borderDash: [5, 4], borderWidth: 1.2, pointRadius: 0 });
   chart("roll", { type: "line", data: { labels, datasets: ds },
     options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: true, labels: { color: txtC(), boxWidth: 18, boxHeight: 2 } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: beat ${c.parsed.y.toFixed(0)}% of funds` } } },
       scales: axes({ y: { min: 0, max: 100, ticks: { color: txtC(), callback: v => v + "%" } }, x: { ticks: { color: txtC(), maxTicksLimit: 10 } } }) } });
-  const row = (name, v, p, cls) => {
-    const above = (q) => v.filter((x, i) => x > quant(F[i], q)).length / v.length;
-    return `<tr class="${cls}"><td>${name}</td><td>${pct(median(v), 2)}</td><td>${pct(Math.min(...v), 2)}</td><td>${pct(median(p), 0)}</td><td>${pct(above(0.5), 0)}</td><td>${pct(above(0.75), 0)}</td><td>${pct(above(0.9), 0)}</td></tr>`;
-  };
+  const above = (v, q) => v.filter((x, i) => x > quant(F[i], q)).length / v.length;
   const fmed = F.map(f => median(f));
-  $("rollTable").innerHTML = `<thead><tr><th>${n}-year windows</th><th>Median return a year</th><th>Worst window</th><th>Median share of funds beaten</th><th>Beat the median fund</th><th>Beat a top-quarter fund</th><th>Beat a top-10% fund</th></tr></thead><tbody>` +
-    row(`<span class="sw" style="background:${css("--c1")}"></span>Your mix`, y, py, "hl") + (l ? row(`<span class="sw" style="background:${css("--c2")}"></span>Lead mix`, l, pl, "") : "") +
-    `<tr class="ref"><td>Median fund</td><td>${pct(median(fmed), 2)}</td><td>${pct(Math.min(...fmed), 2)}</td><td>50%</td><td></td><td></td><td></td></tr></tbody>`;
+  $("rollTable").innerHTML = `<thead><tr><th>${n}-year windows</th><th>Median return a year</th><th>Worst window</th><th>Best window</th><th>Median share of funds beaten</th><th>Beat the median fund</th><th>Beat a top-quarter fund</th><th>Beat a top-10% fund</th></tr></thead><tbody>` +
+    L.map(x => `<tr class="${x.key === "you" ? "hl" : ""}"><td>${sw(x.color)}${esc(x.short)}</td><td>${pct(median(x.v), 2)}</td><td>${pct(Math.min(...x.v), 2)}</td><td>${pct(Math.max(...x.v), 2)}</td><td>${pct(median(x.p), 0)}</td><td>${pct(above(x.v, 0.5), 0)}</td><td>${pct(above(x.v, 0.75), 0)}</td><td>${pct(above(x.v, 0.9), 0)}</td></tr>`).join("") +
+    `<tr class="ref"><td>Median fund</td><td>${pct(median(fmed), 2)}</td><td>${pct(Math.min(...fmed), 2)}</td><td>${pct(Math.max(...fmed), 2)}</td><td>50%</td><td></td><td></td><td></td></tr></tbody>`;
+  makeSortable($("rollTable"));
 }
 
 function renderYears() {
-  const { s, e, funds } = R;
-  const full = runMix(S.w, 0, LAST, "lump"), fl = runMix(LEAD, 0, LAST, "lump");
+  const L = R.L.map(x => ({ ...x, full: runMix(x.cfg, 0, LAST, "lump") }));
   const yrs = []; for (let y = DATES[0].getUTCFullYear(); y <= DATES[LAST].getUTCFullYear(); y++) yrs.push(y);
   const idxEnd = y => { let k = -1; DATES.forEach((d, i) => { if (d.getUTCFullYear() === y) k = i; }); return k; };
-  const all = fundsFor(0, LAST, "lump");
   const rows = yrs.map(y => {
     const b = y === yrs[0] ? 0 : idxEnd(y - 1), en = idxEnd(y);
     const fr = FUNDS.map(f => isFinite(f.v[b]) && isFinite(f.v[en]) ? f.v[en] / f.v[b] - 1 : NaN).filter(isFinite);
     const partial = (y === yrs[0] && DATES[0].getUTCMonth() > 0) || (y === yrs[yrs.length - 1] && DATES[LAST].getUTCMonth() < 11);
-    return { y, partial, you: full.nav[en] / full.nav[b] - 1, lead: fl.nav[en] / fl.nav[b] - 1, med: median(fr), top: quant(fr, 0.75), n: fr.length,
+    return { y, partial, mixes: L.map(x => x.full.nav[en] / x.full.nav[b] - 1), med: median(fr), top: quant(fr, 0.75), best: Math.max(...fr), n: fr.length,
              picks: S.picks.map(id => { const v = FUNDS[id].v; return isFinite(v[b]) && isFinite(v[en]) ? v[en] / v[b] - 1 : NaN; }) };
   });
-  const c = (x, ref) => `<td class="${isFinite(ref) ? (x > ref ? "pos" : x < ref ? "neg" : "") : ""}">${pct(x, 1)}</td>`;
-  $("yearNote").textContent = `Calendar-year returns after fund costs, before tax (lump sum, the chosen rebalance rule). Green/red: above/below the median fund that year. ${yrs[0]} starts at the end of January; ${yrs[yrs.length - 1]} ends ${fmtM(DATES[LAST])}.`;
-  $("years").innerHTML = `<thead><tr><th>Year</th><th>Your mix</th>${R.same ? "" : "<th>Lead mix</th>"}<th>Median fund</th><th>Top-quarter fund</th>${S.picks.map(id => `<th>${esc(FUNDS[id].name)}</th>`).join("")}<th>Funds</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td>${r.y}${r.partial ? "*" : ""}</td>${c(r.you, r.med)}${R.same ? "" : c(r.lead, r.med)}<td>${pct(r.med, 1)}</td><td>${pct(r.top, 1)}</td>${r.picks.map(x => c(x, r.med)).join("")}<td>${r.n}</td></tr>`).join("") +
-    `<tr class="hl"><td>Years above the median fund</td><td>${rows.filter(r => r.you > r.med).length} of ${rows.length}</td>${R.same ? "" : `<td>${rows.filter(r => r.lead > r.med).length} of ${rows.length}</td>`}<td></td><td></td>${S.picks.map((_, k) => `<td>${rows.filter(r => r.picks[k] > r.med).length} of ${rows.filter(r => isFinite(r.picks[k])).length}</td>`).join("")}<td></td></tr></tbody>`;
+  const c = (x, ref) => `<td class="${isFinite(ref) && isFinite(x) ? (x > ref ? "pos" : x < ref ? "neg" : "") : ""}">${pct(x, 1)}</td>`;
+  $("yearNote").textContent = `Calendar-year returns after fund costs, before tax (lump sum, each mix's rebalance rule). Green/red: above/below the median fund that year. ${yrs[0]} starts at the end of January; ${yrs[yrs.length - 1]} ends ${fmtM(DATES[LAST])} (marked *).`;
+  $("years").innerHTML = `<thead><tr><th>Year</th>${L.map(x => `<th>${sw(x.color)}${esc(x.short)}</th>`).join("")}<th>Median fund</th><th>Top-quarter fund</th><th>Best fund</th>${S.picks.map((id, k) => `<th>${sw(PICKC[k])}${esc(FUNDS[id].name)}</th>`).join("")}<th>Funds</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td data-v="${r.y}">${r.y}${r.partial ? "*" : ""}</td>${r.mixes.map(x => c(x, r.med)).join("")}<td>${pct(r.med, 1)}</td><td>${pct(r.top, 1)}</td><td>${pct(r.best, 1)}</td>${r.picks.map(x => c(x, r.med)).join("")}<td>${r.n}</td></tr>`).join("") +
+    `</tbody><tfoot><tr class="hl"><td>Years above the median fund</td>${L.map((_, k) => `<td>${rows.filter(r => r.mixes[k] > r.med).length} of ${rows.length}</td>`).join("")}<td></td><td></td><td></td>${S.picks.map((_, k) => `<td>${rows.filter(r => r.picks[k] > r.med).length} of ${rows.filter(r => isFinite(r.picks[k])).length}</td>`).join("")}<td></td></tr></tfoot>`;
+  makeSortable($("years"));
 }
 
 function renderRank() {
-  const { funds, you, lead } = R;
+  const { funds, L } = R;
   const cat = S.catFilter;
-  let rows = funds.filter(x => cat === "all" || x.f.cat === cat).map(x => ({ kind: "fund", name: x.f.name, house: x.f.house, cat: x.f.cat, ret: x.ret, dd: x.dd, vol: x.vol }));
-  rows.push({ kind: "you", name: "Your mix: " + mixLabel(S.w), house: "", cat: "Your mix", ...you });
-  if (!R.same) rows.push({ kind: "lead", name: "Lead mix: 25% each", house: "", cat: "Strategy", ...lead });
+  const picked = new Set(S.picks);
+  let rows = funds.filter(x => cat === "all" || x.f.cat === cat || picked.has(x.f.id)).map(x => ({ kind: picked.has(x.f.id) ? "pick" : "fund", name: x.f.name, house: x.f.house, cat: x.f.cat, ret: x.ret, dd: x.dd, vol: x.vol }));
+  L.forEach(x => rows.push({ kind: x.key, name: x.label + (x.key === "you" ? ": " + mixLabel(x.cfg.w) : ""), house: "", cat: "Mix", ...x.r }));
   rows.sort((a, b) => b.ret - a.ret);
   rows.forEach((r, i) => r.rank = i + 1);
   const N = S.showN === "all" ? Infinity : +S.showN;
   const shown = rows.filter((r, i) => i < N || r.kind !== "fund");
-  $("rankNote").textContent = `${R.P[1]} to ${fmtM(DATES[R.e])}: ${rows.length - (R.same ? 1 : 2)} funds${cat === "all" ? "" : " in " + cat}. Return a year after tax (${S.mode === "lump" ? "lump sum" : "monthly SIP"}); worst fall and volatility from month-end values.`;
-  $("rank").innerHTML = `<thead><tr><th>Rank</th><th style="text-align:left">Fund</th><th style="text-align:left">Category</th><th>Return a year</th><th>Worst fall</th><th>Volatility</th></tr></thead><tbody>` +
-    shown.map(r => `<tr class="${r.kind === "you" ? "you" : r.kind === "lead" ? "leadrow" : ""}"><td>${r.rank}</td><td class="name">${esc(r.name)}${r.house ? `<br><span style="font-size:11.5px;color:var(--text-secondary)">${esc(r.house)}</span>` : ""}</td><td class="cat">${esc(r.cat)}</td><td>${pct(r.ret, 2)}</td><td>${pct(r.dd, 1)}</td><td>${pct(r.vol, 1)}</td></tr>`).join("") + "</tbody>";
+  const nf = rows.filter(r => r.kind === "fund" || r.kind === "pick").length;
+  $("rankNote").textContent = `${R.P[1]} to ${fmtM(DATES[R.e])}: ${nf} funds${cat === "all" ? "" : " in " + cat}. Return a year after tax (${S.mode === "lump" ? "lump sum" : "monthly SIP"}); worst fall and volatility from month-end values. Your mixes and the funds you added to the growth chart are always listed.`;
+  const cls = { you: "you", a: "arow", lead: "leadrow", pick: "hl", fund: "" };
+  $("rank").innerHTML = `<thead><tr><th>Rank</th><th style="text-align:left">Fund or mix</th><th style="text-align:left">Category</th><th>Return a year</th><th>Worst fall</th><th>Volatility</th><th>Return ÷ volatility</th></tr></thead><tbody>` +
+    shown.map(r => `<tr class="${cls[r.kind]}"><td>${r.rank}</td><td class="name">${esc(r.name)}${r.house ? `<br><span style="font-size:11.5px;color:var(--text-secondary)">${esc(r.house)}</span>` : ""}</td><td class="cat">${esc(r.cat)}</td><td>${pct(r.ret, 2)}</td><td>${pct(r.dd, 1)}</td><td>${pct(r.vol, 1)}</td><td>${(r.ret / r.vol).toFixed(2)}</td></tr>`).join("") + "</tbody>";
+  makeSortable($("rank"));
 }
 
 // ---------- init ----------
 function init() {
-  loadHash();
+  loadHash(); loadA();
   const n = FUNDS.length;
   $("sub").textContent = `Build any mix from ${D.assets.length} index holdings and see where it would have ranked among ${n} live Direct-plan Growth mutual funds (equity and hybrid) from ${fmtM(DATES[0])} to ${fmtM(DATES[LAST])}. Both sides after fund costs and tax.`;
   $("banner").textContent = "Only funds that still exist are included (merged or closed funds, often weak ones, are missing), and the best funds are only known in hindsight. Both flatter the funds. The mix side is a backtest of index funds; the fund side is what real investors got.";
   $("presets").innerHTML = D.presets.map((p, k) => `<button type="button" data-k="${k}">${esc(p.name)}</button>`).join("");
   $("presets").querySelectorAll("button").forEach(b => b.onclick = () => {
-    const w = {}; Object.entries(D.presets[+b.dataset.k].weights).forEach(([a, v]) => w[D.assets.indexOf(a)] = v); setWeights(w);
+    const w = {}; Object.entries(D.presets[+b.dataset.k].weights).forEach(([a, v]) => w[D.assets.indexOf(a)] = v); setSel(w); refreshBuilder();
   });
-  $("scale").onclick = () => { const tot = Object.values(S.w).reduce((a, b) => a + b, 0); if (tot > 0) { const w = {}; for (const i in S.w) w[i] = Math.round(S.w[i] / tot * 1000) / 10; setWeights(w); } };
-  $("clear").onclick = () => setWeights({});
+  $("addSel").onchange = () => {
+    if ($("addSel").value === "") return;
+    const a = +$("addSel").value, gap = Math.max(0, round1(100 - total()));
+    S.sel.push({ a, w: gap }); refreshBuilder();
+  };
   for (const id of ["band", "mode", "tax"]) { $(id).value = S[id]; $(id).onchange = () => { S[id] = $(id).value; schedule(0); }; }
   $("periods").innerHTML = PERIODS.map(p => `<button type="button" data-p="${p[0]}" aria-pressed="${p[0] === S.period}">${p[1]}</button>`).join("");
-  $("periods").querySelectorAll("button").forEach(b => b.onclick = () => { S.period = b.dataset.p; $("periods").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); schedule(0); });
+  $("periods").querySelectorAll("button").forEach(b => b.onclick = () => { S.period = b.dataset.p; $("periods").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); refreshHoldInfo(); schedule(0); });
   $("rollTabs").innerHTML = [3, 5, 7].map(y => `<button type="button" data-y="${y}" aria-pressed="${y === S.roll}">${y} years</button>`).join("");
   $("rollTabs").querySelectorAll("button").forEach(b => b.onclick = () => { S.roll = +b.dataset.y; $("rollTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderRoll(); });
   const cats = CAT.map(c => `<option value="${esc(c)}">${esc(c)} (${FUNDS.filter(f => f.cat === c).length})</option>`).join("");
@@ -701,7 +816,7 @@ function init() {
   $("fundList").innerHTML = FUNDS.map(f => `<option value="${esc(f.name)}">${esc(f.cat)}</option>`).join("");
   $("pick").addEventListener("change", () => {
     const f = FUNDS.find(x => x.name.toLowerCase() === $("pick").value.trim().toLowerCase());
-    if (f && !S.picks.includes(f.id)) { if (S.picks.length >= 4) S.picks.shift(); S.picks.push(f.id); renderGrowth(); renderYears(); }
+    if (f && !S.picks.includes(f.id)) { if (S.picks.length >= 4) S.picks.shift(); S.picks.push(f.id); renderGrowth(); renderYears(); renderRank(); }
     $("pick").value = "";
   });
   ["Parag Parikh Flexi Cap Fund", "HDFC Balanced Advantage Fund"].forEach(nm => { const f = FUNDS.find(x => x.name === nm); if (f) S.picks.push(f.id); });
@@ -710,11 +825,11 @@ function init() {
     "Direct plans began on 1 January 2013, so nothing starts earlier. Everything is measured at month-ends (returns, worst falls, volatility); daily worst falls would be a little deeper on both sides.",
     `The mix: each holding is a total-return index less a typical yearly index-fund cost (hover a holding for its cost), run on the same engine as the portfolio builder: the chosen investment (₹${(LUMP / 1e5).toFixed(0)} lakh at the start, or ₹${SIP.toLocaleString("en-IN")} at every month-end but the last), the chosen rebalance rule, everything sold at the end. Return a year is the XIRR of all cash flows, including any tax paid along the way.`,
     "Tax, flat (default): 12.5% on every gain, for funds and the mix alike, with no ₹1.25 lakh exemption; the mix also pays it when it rebalances (funds rebalance inside without tax). This treats debt holdings (cash, G-Sec) more kindly than the real slab rate. Full Indian rules: the mix pays tax lot by lot under the current rules (equity 20% short-term / 12.5% long-term above ₹1.25 lakh a year, gold and international at your slab rate below 2 years' holding, debt at the slab rate, 30% assumed); funds stay at the flat 12.5%.",
-    "Rolling windows always use a lump sum, whatever is chosen above.",
+    "Rolling windows always use a lump sum, whatever is chosen above. The lead mix is always shown with its own ±5 band and the tax setting chosen above. Saved mix A keeps its own holdings, rebalance rule and tax; lump sum or SIP and the period follow the page.",
     "In practice Indian S&P 500 and international funds have at times stopped taking new money because of the overseas-investment limit; the backtest assumes you could always buy. Factor indices (Momentum, Value, Quality, Low Vol, Alpha) are back-calculated by NSE before their launch, so their early years are hindsight.",
     `Data cleaning: one-day NAV spikes that reversed the next day were replaced (${D.quality.fixed} funds); funds with an unexplained one-day jump over 15% were left out (${D.quality.excluded.join(", ") || "none"}).`,
   ].map(x => `<li>${esc(x)}</li>`).join("");
-  renderHoldings();
+  renderHoldings(); renderTotal();
   update();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
 }
