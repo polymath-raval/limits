@@ -53,9 +53,20 @@
    "path": "funds/report.html",
    "desc": "The lead mix against 400-odd actively managed Indian funds, 2013–2026: trailing periods, well-known funds side by side, rolling windows and \"do winners stay winners\".",
    "findings": [
-    "<b>Against active mutual funds (Jan 2013 – Nov 2026, after costs and 12.5% tax):</b> the lead mix beat 80% of funds over 10 years, 87% over 5 and 59% since 2013, with a worst fall of −17% against −28% for the median fund (95%+ of funds fell further). The funds that beat it were mostly mid- and small-cap funds with falls of −30% to −45%, and the best funds of 2013–2019 didn't stay on top."
+    "<b>Against active mutual funds (Jan 2013 – Nov 2026, after costs and 12.5% tax):</b> the lead mix beat 77% of funds over 10 years, 86% over 5 and 54% since 2013, with a worst fall of −17% against −28% for the median fund (95%+ of funds fell further). The funds that beat it were mostly mid- and small-cap funds with falls of −30% to −45%, and the best funds of 2013–2019 didn't stay on top."
    ],
-   "goal": "Goal 4 vs active funds: the lead mix sits in the top fifth to top third of funds over the long run with much smaller falls."
+   "goal": "Goal 4 vs active funds: the lead mix sits in the top quarter to top half of funds over the long run with much smaller falls."
+  },
+  {
+   "id": "mixfunds",
+   "title": "Your mix vs mutual funds",
+   "tier": "main",
+   "path": "mixfunds/report.html",
+   "desc": "Build any mix from 23 index holdings and see where it would have ranked among ~400 Indian mutual funds since 2013: rank, return vs worst fall, growth, every start month, year by year. Lump sum or SIP.",
+   "findings": [
+    "<b>Interactive:</b> pick weights (or a preset), the rebalance rule, lump sum or SIP and the tax treatment; the page ranks your mix against every live Direct-plan equity and hybrid fund over 3, 5, 7, 10 years or since Jan 2013, plots it on return vs worst fall, and lets you overlay any fund. The lead mix: rank 45 of 188 over 10 years (beat 77%), and no fund made more while also falling less."
+   ],
+   "goal": "Goal 4: test any mix against what active funds actually delivered."
   },
   {
    "id": "trend",

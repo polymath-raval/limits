@@ -92,6 +92,8 @@ python3 analysis/bonds_vs_gold.py
 if [[ -f data/mf/universe.csv ]]; then
   echo "== Lead mix vs mutual funds"
   python3 analysis/funds_compare.py --nav-dir data/mf
+  echo "== Your mix vs mutual funds (interactive)"
+  python3 analysis/mixfunds.py
 else
   echo "== Skipping mutual fund comparison: run 'python3 -m portfolio_sim.mf --out data/mf' first"
 fi

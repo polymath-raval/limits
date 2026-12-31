@@ -13,7 +13,7 @@ dates, with each index reduced by a realistic index-fund/ETF expense ratio
 
 Both sides are after tax if sold, at a flat 12.5% on gains (no ₹1.25 lakh
 exemption). Funds rebalance internally without tax; the lead mix pays tax when
-it rebalances. Everything is measured at month-ends (returns and worst falls).
+it rebalances (paid from the investor's pocket each March; its return is the XIRR of every cash flow). Everything is measured at month-ends (returns and worst falls).
 
 Run from portfolio-sim/:  PYTHONPATH=. python analysis/funds_compare.py [--nav-dir data/mf]
 Writes reports/funds/report.html and reports/analysis/funds_*.csv.
@@ -104,7 +104,7 @@ def main(nav_dir: Path, out_html: Path, out_csv: Path):
                  "cagr": fc[c], "dd": fdd[c]} for c in elig]
         for key, lab, w in STRATS:
             r = run(pm, w, s)
-            sc = st.cagr(r)
+            sc = r.xirr
             rows.append({"kind": "strategy", "code": key, "name": lab, "category": "Strategy",
                          "cagr": sc, "dd": max_dd(r.values), "beats": float((sc > fc).mean())})
         T = pd.DataFrame(rows)
@@ -142,7 +142,7 @@ def main(nav_dir: Path, out_html: Path, out_csv: Path):
         p50, p75, p90 = (np.nanpercentile(F, q, axis=1) for q in (50, 75, 90))
         srows = []
         for key, lab, w in STRATS:
-            v = st.rolling_cagr(pm, w, n, flat=True)
+            v = np.array([run(pm, w, s, e).xirr for s, e in wins])
             pct = np.array([share_beaten(v[i], F[i]) for i in range(len(wins))])
             srows.append({"key": key, "name": lab, "median": float(np.median(v)), "worst": float(v.min()),
                           "median_pct": float(np.median(pct)), "beat_median_fund": float(np.mean(v > p50)),
@@ -178,7 +178,7 @@ def main(nav_dir: Path, out_html: Path, out_csv: Path):
     by_q = (pd.DataFrame({"q": q, "b": cb}).groupby("q", observed=True).b.median()).to_dict()
     strat_persist = []
     for key, lab, w in STRATS:
-        sa, sb = st.cagr(run(pm, w, A0, A1)), st.cagr(run(pm, w, A1, E2))
+        sa, sb = run(pm, w, A0, A1).xirr, run(pm, w, A1, E2).xirr
         strat_persist.append({"name": lab, "cagr_a": sa, "pct_a": float((sa > ca).mean()),
                               "cagr_b": sb, "pct_b": float((sb > cb).mean())})
     persistence = {"a": f"{A0.date()} → {A1.date()}", "b": f"{A1.date()} → {E2.date()}", "funds": len(elig),

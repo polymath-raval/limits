@@ -394,9 +394,9 @@ fund,153821,Groww Multi Asset Allocation Fund - Direct Plan - Growth,Multi Asset
 fund,153859,JioBlackRock Flexi Cap Fund - Direct Plan - Growth Option,Flexi Cap Fund,-0.009897251656618367,-0.1361867704280154,,361,1 year
 fund,153872,The Wealth Company Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,-0.014834280400885524,-0.14633289072873534,,371,1 year
 fund,153912,Helios Small Cap Fund - Direct Plan - Growth,Small Cap Fund,0.1390782359674727,-0.15936254980079678,,16,1 year
-strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.0009519432174094344,-0.09206717214188687,0.1620253164556962,334,1 year
-strategy,n500,Nifty 500 index fund,Strategy,0.0065715782679802714,-0.14157631020559047,0.19746835443037974,319,1 year
-strategy,mid150,Midcap 150 index fund,Strategy,0.013961799730320967,-0.1315289075105357,0.28354430379746837,284,1 year
+strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.0009519432174093234,-0.09206717214188687,0.1620253164556962,334,1 year
+strategy,n500,Nifty 500 index fund,Strategy,0.00657157826798016,-0.14157631020559047,0.19746835443037974,319,1 year
+strategy,mid150,Midcap 150 index fund,Strategy,0.013961799730320856,-0.1315289075105357,0.28354430379746837,284,1 year
 fund,103490,Quantum Value Fund - Direct Plan - Growth Option,Value Fund,0.09419360707235391,-0.14962389215759297,,258,3 years
 fund,111549,Quantum ELSS Tax Saver Fund - Direct Plan - Growth Option,ELSS,0.09493900585766646,-0.14620452163497544,,252,3 years
 fund,118269,Canara Robeco Large Cap Fund - Direct Plan - GROWTH OPTION,Large Cap Fund,0.11094884063054988,-0.1456080189923502,,165,3 years
@@ -664,7 +664,7 @@ fund,149264,NJ Balanced Advantage Fund - Direct Plan - Growth Option,Balanced Ad
 fund,149303,BANDHAN MULTI CAP FUND - Direct Plan - Growth,Multi Cap Fund,0.1126122713098725,-0.1747055374940043,,154,3 years
 fund,149335,Quant Value Fund - Direct Plan - Growth Option,Value Fund,0.13140824291914743,-0.23649712942958712,,75,3 years
 fund,149368,HDFC Multi Cap Fund - Direct Plan - Growth Option,Multi Cap Fund,0.09475120202563292,-0.1949123907901723,,256,3 years
-fund,149383,Axis Multicap Fund - Direct Plan - Growth Option,Multi Cap Fund,0.16702673040459093,-0.17273673257023925,,11,3 years
+fund,149383,Axis Multicap Fund - Direct Plan - Growth Option,Multi Cap Fund,0.16702673040459093,-0.17273673257023925,,10,3 years
 fund,149406,Mahindra Manulife Balanced Advantage Fund - Direct Plan - Growth,Balanced Advantage / Dynamic Asset Allocation,0.10063202828227613,-0.09165658053991488,,222,3 years
 fund,149533,Sundaram Focused Fund (Formerly Known as Principal Focused Multicap Fund) - Direct Plan - GROWTH,Focused Fund,0.0974565062492232,-0.1504891379181943,,240,3 years
 fund,149570,Sundaram ELSS Tax Saver Fund - Direct Plan - GROWTH,ELSS,0.07954925632897059,-0.1482138045006347,,313,3 years
@@ -706,7 +706,7 @@ fund,151232,TATA MULTICAP FUND - Direct Plan - Growth Option,Multi Cap Fund,0.09
 fund,151267,WhiteOak Capital Balanced Advantage Fund - Direct Plan - Growth Option,Balanced Advantage / Dynamic Asset Allocation,0.10942428868234,-0.094241855042425,,174,3 years
 fund,151290,HSBC Multi Cap Fund - Direct Plan - Growth,Multi Cap Fund,0.13765291194284446,-0.19020328883808213,,57,3 years
 fund,151307,Aditya Birla Sun Life Multi Asset Allocation Fund - Direct Plan - GROWTH,Multi Asset Allocation,0.13907830082968498,-0.09744207484320477,,52,3 years
-fund,151379,ITI Flexi Cap Fund - Direct Plan - Growth Option,Flexi Cap Fund,0.1656055255606277,-0.20706545094932616,,12,3 years
+fund,151379,ITI Flexi Cap Fund - Direct Plan - Growth Option,Flexi Cap Fund,0.1656055255606277,-0.20706545094932616,,11,3 years
 fund,151412,Mirae Asset Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,0.12069117870975998,-0.15070769230769232,,110,3 years
 fund,151443,BANK OF INDIA MULTI CAP FUND - Direct Plan - Growth,Multi Cap Fund,0.14449406300801604,-0.19459172852598094,,39,3 years
 fund,151471,NAVI ELSS TAX SAVER NIFTY50 INDEX FUND - Direct Plan - GROWTH,ELSS,0.0825248911091152,-0.1473805884359327,,300,3 years
@@ -736,9 +736,9 @@ fund,152094,Edelweiss Multi Cap Fund - Direct Plan - Growth,Multi Cap Fund,0.137
 fund,152107,QUANTUM SMALL CAP FUND - Direct Plan - Growth Option,Small Cap Fund,0.09058252339769579,-0.1664062500000001,,269,3 years
 fund,152128,Baroda BNP Paribas Small Cap Fund - Direct Plan - Growth Option,Small Cap Fund,0.10375747817825354,-0.2447453917444684,,200,3 years
 fund,152135,Helios Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,0.1562569486062746,-0.15739570164348926,,18,3 years
-strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.16742875726639195,-0.09209116564442932,0.9734513274336283,10,3 years
-strategy,n500,Nifty 500 index fund,Strategy,0.09610952786197635,-0.17809160620195374,0.2831858407079646,246,3 years
-strategy,mid150,Midcap 150 index fund,Strategy,0.11394121853352845,-0.2037023750420649,0.5752212389380531,146,3 years
+strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.16452817638152373,-0.09209116564442932,0.967551622418879,12,3 years
+strategy,n500,Nifty 500 index fund,Strategy,0.09610952786197646,-0.17809160620195374,0.2831858407079646,246,3 years
+strategy,mid150,Midcap 150 index fund,Strategy,0.11394121853352857,-0.2037023750420649,0.5752212389380531,146,3 years
 fund,103490,Quantum Value Fund - Direct Plan - Growth Option,Value Fund,0.106919289472301,-0.14962389215759297,,168,5 years
 fund,111549,Quantum ELSS Tax Saver Fund - Direct Plan - Growth Option,ELSS,0.10853391717501037,-0.14620452163497544,,158,5 years
 fund,118269,Canara Robeco Large Cap Fund - Direct Plan - GROWTH OPTION,Large Cap Fund,0.1024583937718202,-0.1456080189923502,,185,5 years
@@ -831,7 +831,7 @@ fund,119723,SBI ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.14194460645222
 fund,119727,SBI FOCUSED FUND - Direct Plan - Growth,Focused Fund,0.09765883027432021,-0.17949633137605692,,208,5 years
 fund,119769,Kotak Contra Fund - Direct Plan - Growth,Contra Fund,0.14273791861308105,-0.1802218568908358,,40,5 years
 fund,119773,Kotak ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.1173532239480568,-0.18810718855005826,,125,5 years
-fund,119775,Kotak Mid Cap Fund - Direct Plan - Growth,Mid Cap Fund,0.14502633705841106,-0.20028056751155743,,37,5 years
+fund,119775,Kotak Mid Cap Fund - Direct Plan - Growth,Mid Cap Fund,0.14502633705841106,-0.20028056751155743,,36,5 years
 fund,119835,SBI CONTRA FUND - Direct Plan - Growth,Contra Fund,0.13825686649754898,-0.15007677070007464,,52,5 years
 fund,119843,SBI MULTI ASSET ALLOCATION FUND - Direct Plan - Growth,Multi Asset Allocation,0.11891666139881374,-0.07003009032437191,,119,5 years
 fund,120030,HSBC Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.1001773203063192,-0.1657744649009415,,197,5 years
@@ -845,7 +845,7 @@ fund,120261,LIC MF Aggressive Hybrid Fund - Direct Plan - Growth,Aggressive Hybr
 fund,120264,LIC MF Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,0.10073845114893798,-0.21994287887717756,,193,5 years
 fund,120267,LIC MF Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.07279049526644821,-0.17210253978098422,,256,5 years
 fund,120270,LIC MF ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.09657354376030147,-0.16480957554085418,,212,5 years
-fund,120323,ICICI Prudential Value Fund (erstwhile Value Discovery Fund) - Direct Plan - Growth,Value Fund,0.14433510279853512,-0.12726816945949604,,38,5 years
+fund,120323,ICICI Prudential Value Fund (erstwhile Value Discovery Fund) - Direct Plan - Growth,Value Fund,0.14433510279853512,-0.12726816945949604,,37,5 years
 fund,120333,Invesco India Balanced Advantage Fund - Direct Plan - Growth,Balanced Advantage / Dynamic Asset Allocation,0.09167111600485955,-0.10483870967741937,,221,5 years
 fund,120334,ICICI Prudential Multi Asset Allocation Fund - Direct Plan - Growth,Multi Asset Allocation,0.14066721984071862,-0.07750052120433426,,45,5 years
 fund,120348,Invesco India Contra Fund - Direct Plan - Growth,Contra Fund,0.13261226042416485,-0.17506258777553896,,68,5 years
@@ -954,7 +954,7 @@ fund,146010,Tata Balanced Advantage Fund - Direct Plan - Growth Option,Balanced 
 fund,146130,Canara Robeco Small Cap Fund - Direct Plan - GROWTH OPTION,Small Cap Fund,0.12697970781085366,-0.22706471998256705,,85,5 years
 fund,146196,Edelweiss Small Cap Fund - Direct Plan - Growth,Small Cap Fund,0.1466884460111606,-0.20898387256356976,,35,5 years
 fund,146549,Mahindra Manulife Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.09547574880238763,-0.1404514809484131,,216,5 years
-fund,146772,HSBC Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.14355377209624742,-0.22087546909429412,,39,5 years
+fund,146772,HSBC Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.14355377209624742,-0.22087546909429412,,38,5 years
 fund,147183,ITI Multi Cap Fund - Direct Plan - Growth Option,Multi Cap Fund,0.14905238320681802,-0.2245578805325017,,32,5 years
 fund,147206,Mirae Asset Focused Fund - Direct Plan - Growth,Focused Fund,0.06731185699644926,-0.20056605751423873,,263,5 years
 fund,147406,Shriram Balanced Advantage Fund - Direct Plan - Growth,Balanced Advantage / Dynamic Asset Allocation,0.06920540450995794,-0.12831552702986848,,261,5 years
@@ -1003,9 +1003,9 @@ fund,149166,Axis Value Fund - Direct Plan - Growth Option,Value Fund,0.155478198
 fund,149185,Kotak Multi Cap Fund - Direct Plan - Growth,Multi Cap Fund,0.16661637097423543,-0.2007064101952175,,14,5 years
 fund,149261,LIC MF Balanced Advantage Fund - Direct Plan - Growth,Balanced Advantage / Dynamic Asset Allocation,0.08282686462642741,-0.0930834785065211,,243,5 years
 fund,149264,NJ Balanced Advantage Fund - Direct Plan - Growth Option,Balanced Advantage / Dynamic Asset Allocation,0.07455578730844636,-0.13417052214144087,,255,5 years
-strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.14502777409265843,-0.09209116564442943,0.8674242424242424,36,5 years
-strategy,n500,Nifty 500 index fund,Strategy,0.10055434880652148,-0.17809160620195374,0.2727272727272727,195,5 years
-strategy,mid150,Midcap 150 index fund,Strategy,0.14109263107940428,-0.2037023750420649,0.8409090909090909,44,5 years
+strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.14297344769398335,-0.09209116564442943,0.8560606060606061,39,5 years
+strategy,n500,Nifty 500 index fund,Strategy,0.10055434880652159,-0.17809160620195374,0.2727272727272727,195,5 years
+strategy,mid150,Midcap 150 index fund,Strategy,0.1410926310794044,-0.2037023750420649,0.8409090909090909,44,5 years
 fund,103490,Quantum Value Fund - Direct Plan - Growth Option,Value Fund,0.12485452492999838,-0.3125465376023827,,165,7 years
 fund,111549,Quantum ELSS Tax Saver Fund - Direct Plan - Growth Option,ELSS,0.1261550345677318,-0.30670926517571884,,159,7 years
 fund,118269,Canara Robeco Large Cap Fund - Direct Plan - GROWTH OPTION,Large Cap Fund,0.1381172728169373,-0.21755337173839384,,135,7 years
@@ -1019,7 +1019,7 @@ fund,118424,BANDHAN Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,0.12471
 fund,118473,BANDHAN ELSS - Tax Saver Fund - Direct Plan - Growth,ELSS,0.1658252527441335,-0.33091029241698333,,64,7 years
 fund,118479,BANDHAN LARGE CAP FUND - Direct Plan - Growth,Large Cap Fund,0.13853130931659074,-0.24789573717078472,,134,7 years
 fund,118481,Bandhan Value Fund - Direct Plan - Growth,Value Fund,0.1802374141388039,-0.39049429657794676,,44,7 years
-fund,118494,Templeton India Value Fund - Direct Plan - Growth,Value Fund,0.16280160542714772,-0.33720573790291175,,69,7 years
+fund,118494,Templeton India Value Fund - Direct Plan - Growth,Value Fund,0.16280160542714772,-0.33720573790291175,,68,7 years
 fund,118510,Franklin India Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.13197269161309677,-0.3491682455519932,,147,7 years
 fund,118525,Franklin India Small Cap Fund - Direct Plan - Growth,Small Cap Fund,0.18913034794028372,-0.35133273568074697,,33,7 years
 fund,118527,Franklin India Dividend Yield Fund - Direct Plan - Growth,Dividend Yield Fund,0.16182680758097256,-0.2707779655678546,,76,7 years
@@ -1040,7 +1040,7 @@ fund,118678,Nippon India Vision Large & Mid Cap Fund - Direct Plan - Growth Opti
 fund,118692,Nippon India Focused Fund - Direct Plan - Growth Option,Focused Fund,0.14563389231621882,-0.3276542122342727,,113,7 years
 fund,118736,Nippon India Balanced Advantage Fund - Direct Plan - Growth Option,Balanced Advantage / Dynamic Asset Allocation,0.10786231101853483,-0.17057563766616823,,204,7 years
 fund,118778,Nippon India Small Cap Fund - Direct Plan - Growth Option,Small Cap Fund,0.2384983997407062,-0.339172761527335,,4,7 years
-fund,118784,Nippon India Value Fund - Direct Plan - Growth Option,Value Fund,0.1627581405437779,-0.2957602418466917,,70,7 years
+fund,118784,Nippon India Value Fund - Direct Plan - Growth Option,Value Fund,0.1627581405437779,-0.2957602418466917,,69,7 years
 fund,118794,Nippon India Aggressive Hybrid Fund (Existing Number of Segregated Portfolios - 2) - Direct Plan - Growth Option,Aggressive Hybrid Fund,0.10178868000020125,-0.3489303515203942,,217,7 years
 fund,118803,Nippon India ELSS Tax Saver Fund - Direct Plan - Growth Option,ELSS,0.13443651986701144,-0.34397160703758367,,141,7 years
 fund,118825,Mirae Asset Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.11801883574055072,-0.28247736753734576,,186,7 years
@@ -1096,7 +1096,7 @@ fund,119718,SBI FLEXICAP FUND - Direct Plan - Growth,Flexi Cap Fund,0.1175843416
 fund,119721,SBI LARGE & MIDCAP FUND - Direct Plan - Growth,Large & Mid Cap Fund,0.15521020255442064,-0.3085929775308217,,90,7 years
 fund,119723,SBI ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.16590655358648387,-0.28423160639761547,,62,7 years
 fund,119727,SBI FOCUSED FUND - Direct Plan - Growth,Focused Fund,0.147336675147141,-0.24035471159632704,,107,7 years
-fund,119769,Kotak Contra Fund - Direct Plan - Growth,Contra Fund,0.16234528534981463,-0.2926231116342948,,73,7 years
+fund,119769,Kotak Contra Fund - Direct Plan - Growth,Contra Fund,0.16234528534981463,-0.2926231116342948,,72,7 years
 fund,119773,Kotak ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.14940126503929285,-0.2855764135947316,,103,7 years
 fund,119775,Kotak Mid Cap Fund - Direct Plan - Growth,Mid Cap Fund,0.19434174766327406,-0.3151003348047684,,28,7 years
 fund,119835,SBI CONTRA FUND - Direct Plan - Growth,Contra Fund,0.19742549212735105,-0.28468491967102205,,23,7 years
@@ -1115,13 +1115,13 @@ fund,120270,LIC MF ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.11716487619
 fund,120323,ICICI Prudential Value Fund (erstwhile Value Discovery Fund) - Direct Plan - Growth,Value Fund,0.18139169080131,-0.25959205089525805,,43,7 years
 fund,120333,Invesco India Balanced Advantage Fund - Direct Plan - Growth,Balanced Advantage / Dynamic Asset Allocation,0.09501069501412052,-0.17439759036144586,,225,7 years
 fund,120334,ICICI Prudential Multi Asset Allocation Fund - Direct Plan - Growth,Multi Asset Allocation,0.16043326908529543,-0.23772226875897107,,78,7 years
-fund,120348,Invesco India Contra Fund - Direct Plan - Growth,Contra Fund,0.16250849857445804,-0.2708598436647882,,71,7 years
+fund,120348,Invesco India Contra Fund - Direct Plan - Growth,Contra Fund,0.16250849857445804,-0.2708598436647882,,70,7 years
 fund,120357,Invesco India Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.18256222830778523,-0.26437346437346443,,39,7 years
 fund,120377,ICICI Prudential Balanced Advantage Fund - Direct Plan - Growth,Balanced Advantage / Dynamic Asset Allocation,0.11114182958188668,-0.19825072886297368,,198,7 years
 fund,120381,ICICI Prudential Mid Cap Fund - Direct Plan - Growth,Mid Cap Fund,0.18892533682869694,-0.3416077907198778,,35,7 years
 fund,120392,Invesco India Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.1462875477373633,-0.26521479713603824,,110,7 years
 fund,120403,Invesco India Mid Cap Fund - Direct Plan - Growth,Mid Cap Fund,0.22585238132594632,-0.25772151898734186,,9,7 years
-fund,120413,Invesco India Multi Cap Fund - Direct Plan - Growth,Multi Cap Fund,0.16234553812066155,-0.2846975088967971,,72,7 years
+fund,120413,Invesco India Multi Cap Fund - Direct Plan - Growth,Multi Cap Fund,0.16234553812066155,-0.2846975088967971,,71,7 years
 fund,120416,Invesco India ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.13702836211970393,-0.2535187945024011,,138,7 years
 fund,120465,Axis Large Cap Fund - Direct Plan - Growth Option,Large Cap Fund,0.10663142197381825,-0.19189034837235874,,207,7 years
 fund,120468,Axis Focused Fund - Direct Plan - Growth Option,Focused Fund,0.09629755403194329,-0.25401459854014596,,223,7 years
@@ -1156,7 +1156,7 @@ fund,120821,Quant Multi Asset Allocation Fund - Direct Plan - Growth Option,Mult
 fund,120823,Quant Multi Cap Fund - Direct Plan - Growth Option,Multi Cap Fund,0.18971703810264318,-0.2807753434250625,,32,7 years
 fund,120826,Quant Large & Mid Cap Fund - Direct Plan - Growth Option,Large & Mid Cap Fund,0.18248327960158361,-0.22948179597452045,,40,7 years
 fund,120828,Quant Small Cap Fund - Direct Plan - Growth Option,Small Cap Fund,0.3111476455761957,-0.31846772872743057,,1,7 years
-fund,120834,Quant Focused Fund - Direct Plan - Growth Option,Focused Fund,0.16289129523502588,-0.27774303384059484,,68,7 years
+fund,120834,Quant Focused Fund - Direct Plan - Growth Option,Focused Fund,0.16289129523502588,-0.27774303384059484,,67,7 years
 fund,120841,Quant Mid Cap Fund - Direct Plan - Growth Option,Mid Cap Fund,0.21052034216517868,-0.25630947975155616,,14,7 years
 fund,120843,Quant Flexi Cap Fund - Direct Plan - Growth Option,Flexi Cap Fund,0.22521267658574406,-0.24148844745798648,,10,7 years
 fund,120847,Quant ELSS Tax Saver Fund - Direct Plan - Growth Option,ELSS,0.23026377243820395,-0.28048906220623815,,6,7 years
@@ -1232,9 +1232,9 @@ fund,147481,Parag Parikh ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.15996
 fund,147492,Union Focused Fund - Direct Plan - Growth Option,Focused Fund,0.1433201961432824,-0.24691358024691368,,120,7 years
 fund,147541,ITI ELSS Tax Saver Fund - Direct Plan - Growth Option,ELSS,0.1394422131011286,-0.3087020021815089,,128,7 years
 fund,147704,Motilal Oswal Large and Midcap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.19580841627450107,-0.2918590218682192,,25,7 years
-strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.16413542927577263,-0.17228007641685938,0.7123893805309734,67,7 years
-strategy,n500,Nifty 500 index fund,Strategy,0.13223112168809004,-0.28909015683871775,0.3672566371681416,146,7 years
-strategy,mid150,Midcap 150 index fund,Strategy,0.1902364994329373,-0.32296542910692516,0.8672566371681416,31,7 years
+strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.16233448853807186,-0.17228007641685938,0.6858407079646017,73,7 years
+strategy,n500,Nifty 500 index fund,Strategy,0.13223112168809015,-0.28909015683871775,0.3672566371681416,146,7 years
+strategy,mid150,Midcap 150 index fund,Strategy,0.1902364994329374,-0.32296542910692516,0.8672566371681416,31,7 years
 fund,103490,Quantum Value Fund - Direct Plan - Growth Option,Value Fund,0.10520582888098873,-0.34521276595744677,,174,10 years
 fund,111549,Quantum ELSS Tax Saver Fund - Direct Plan - Growth Option,ELSS,0.1063122912921477,-0.34030758226037194,,171,10 years
 fund,118269,Canara Robeco Large Cap Fund - Direct Plan - GROWTH OPTION,Large Cap Fund,0.14326138248153675,-0.21755337173839384,,68,10 years
@@ -1245,9 +1245,9 @@ fund,118285,Canara Robeco ELSS - Tax Saver Fund - Direct Plan - GROWTH OPTION,EL
 fund,118419,Bandhan Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.15623866517106078,-0.31551116333725027,,35,10 years
 fund,118421,Bandhan Focused Fund - Direct Plan - Growth,Focused Fund,0.13786716968862023,-0.27949886104783594,,89,10 years
 fund,118424,BANDHAN Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,0.11512436701198303,-0.2755815066526275,,154,10 years
-fund,118473,BANDHAN ELSS - Tax Saver Fund - Direct Plan - Growth,ELSS,0.1528418031310339,-0.36286894607511544,,44,10 years
+fund,118473,BANDHAN ELSS - Tax Saver Fund - Direct Plan - Growth,ELSS,0.1528418031310339,-0.36286894607511544,,43,10 years
 fund,118479,BANDHAN LARGE CAP FUND - Direct Plan - Growth,Large Cap Fund,0.13394702329591168,-0.24789573717078472,,105,10 years
-fund,118481,Bandhan Value Fund - Direct Plan - Growth,Value Fund,0.15285695284692302,-0.47383105479969134,,43,10 years
+fund,118481,Bandhan Value Fund - Direct Plan - Growth,Value Fund,0.15285695284692302,-0.47383105479969134,,42,10 years
 fund,118494,Templeton India Value Fund - Direct Plan - Growth,Value Fund,0.1320857266103046,-0.41759432188658574,,109,10 years
 fund,118510,Franklin India Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.11569055047776877,-0.3684064591643087,,153,10 years
 fund,118525,Franklin India Small Cap Fund - Direct Plan - Growth,Small Cap Fund,0.14261827894505585,-0.4558885938879714,,73,10 years
@@ -1263,7 +1263,7 @@ fund,118617,Edelweiss Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.136
 fund,118620,Edelweiss ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.132818096391631,-0.27400113614845667,,106,10 years
 fund,118624,Edelweiss Aggressive Hybrid Fund - Direct Plan - growth,Aggressive Hybrid Fund,0.1345553010099505,-0.21052631578947356,,101,10 years
 fund,118632,Nippon India Large Cap Fund - Direct Plan - Growth Option,Large Cap Fund,0.14359133264627744,-0.3314693440331161,,64,10 years
-fund,118650,Nippon India Multi Cap Fund - Direct Plan - Growth Option,Multi Cap Fund,0.15320663287851954,-0.3611384168452322,,41,10 years
+fund,118650,Nippon India Multi Cap Fund - Direct Plan - Growth Option,Multi Cap Fund,0.15320663287851954,-0.3611384168452322,,40,10 years
 fund,118668,Nippon India Growth Mid Cap Fund - Direct Plan - Growth Option,Mid Cap Fund,0.17532105970295797,-0.30774784232115515,,9,10 years
 fund,118678,Nippon India Vision Large & Mid Cap Fund - Direct Plan - Growth Option,Large & Mid Cap Fund,0.12499380536701765,-0.3730413837762696,,130,10 years
 fund,118692,Nippon India Focused Fund - Direct Plan - Growth Option,Focused Fund,0.12958435626636322,-0.3598080221466615,,118,10 years
@@ -1365,7 +1365,7 @@ fund,120517,Aditya Birla Sun Life Aggressive Hybrid Fund - Direct Plan - GROWTH,
 fund,120524,Axis Multi Asset Allocation Fund - Direct Plan - Growth Option Option,Multi Asset Allocation,0.11173119668404397,-0.19107524126740105,,160,10 years
 fund,120564,Aditya Birla Sun Life Flexi Cap Fund - Direct Plan - GROWTH,Flexi Cap Fund,0.13574223187668633,-0.3064936004049462,,96,10 years
 fund,120586,ICICI Prudential Large Cap Fund (erstwhile Bluechip Fund) - Direct Plan - Growth,Large Cap Fund,0.13503035202128455,-0.284595852729581,,98,10 years
-fund,120591,ICICI Prudential Small Cap Fund - Direct Plan - Growth,Small Cap Fund,0.15319186548119834,-0.39865298268120586,,42,10 years
+fund,120591,ICICI Prudential Small Cap Fund - Direct Plan - Growth,Small Cap Fund,0.15319186548119834,-0.39865298268120586,,41,10 years
 fund,120592,ICICI Prudential ELSS - Tax Saver Fund - Direct Plan - Growth,ELSS,0.12652550922268668,-0.2996428571428572,,128,10 years
 fund,120596,ICICI Prudential Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.14291076361140598,-0.30646109074628536,,69,10 years
 fund,120599,ICICI Prudential Multi Cap Fund - Direct Plan - Growth,Multi Cap Fund,0.13882134887964703,-0.3146470955652717,,83,10 years
@@ -1374,7 +1374,7 @@ fund,120662,UTI - Flexi Cap Fund. - Direct Plan - Growth,Flexi Cap Fund,0.122009
 fund,120665,UTI Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.139298237137764,-0.35965835105091637,,82,10 years
 fund,120674,UTI Aggressive Hybrid Fund - Direct Plan - Growth,Aggressive Hybrid Fund,0.11258200053719936,-0.2656146732473502,,158,10 years
 fund,120715,UTI ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.11857228094030248,-0.2734677488167121,,148,10 years
-fund,120722,ICICI Prudential Focused Fund - Direct Plan - Growth,Focused Fund,0.1527046303264341,-0.2792899408284023,,45,10 years
+fund,120722,ICICI Prudential Focused Fund - Direct Plan - Growth,Focused Fund,0.1527046303264341,-0.2792899408284023,,44,10 years
 fund,120726,UTI - Mid Cap Fund - Direct Plan - Growth,Mid Cap Fund,0.13715339419073613,-0.3435711715759776,,91,10 years
 fund,120749,UTI - Dividend Yield Fund - Direct Plan - Growth,Dividend Yield Fund,0.13459243288890899,-0.2450880467097889,,100,10 years
 fund,120751,UTI Value Fund - Direct Plan - Growth,Value Fund,0.13528487501631914,-0.2842693434965128,,97,10 years
@@ -1417,22 +1417,22 @@ fund,135677,Navi Large & Midcap Fund - Direct Plan - Growth,Large & Mid Cap Fund
 fund,135781,Mirae Asset ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.16239990811300453,-0.2818941228807277,,23,10 years
 fund,138312,PGIM India Large Cap Fund - Direct Plan - Direct Growth,Large Cap Fund,0.11419140170829123,-0.26693308740649657,,155,10 years
 fund,138386,PGIM India Aggressive Hybrid Equity Fund - Direct Plan - Direct Growth,Aggressive Hybrid Fund,0.095937259854606,-0.22588506926629037,,185,10 years
-fund,139527,BANK OF INDIA AGGRESSIVE HYBRID FUND - Direct Plan - Growth,Aggressive Hybrid Fund,0.1537762988038407,-0.2953784326858674,,40,10 years
+fund,139527,BANK OF INDIA AGGRESSIVE HYBRID FUND - Direct Plan - Growth,Aggressive Hybrid Fund,0.1537762988038407,-0.2953784326858674,,39,10 years
 fund,139781,Mahindra Manulife ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.11868832663910367,-0.2735109415190674,,146,10 years
 fund,139872,Motilal Oswal Balanced Advantage Fund - Direct Plan - Growth,Balanced Advantage / Dynamic Asset Allocation,0.07985269937422634,-0.25422472693838083,,188,10 years
 fund,140175,Edelweiss Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.1542761966650259,-0.2583655878558292,,38,10 years
 fund,140228,Edelweiss Mid Cap Fund - Direct Plan - Growth,Mid Cap Fund,0.18220279874321377,-0.32587790048393095,,6,10 years
-fund,140353,Edelweiss Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,0.1526969078255327,-0.2709897610921501,,46,10 years
-strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.1541811997010052,-0.1741254155965014,0.8031914893617021,39,10 years
-strategy,n500,Nifty 500 index fund,Strategy,0.1288638796799002,-0.28924045986831937,0.3723404255319149,121,10 years
-strategy,mid150,Midcap 150 index fund,Strategy,0.16043804420343966,-0.3753559722395262,0.8723404255319149,25,10 years
+fund,140353,Edelweiss Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,0.1526969078255327,-0.2709897610921501,,45,10 years
+strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.15174164986525518,-0.1741254155965014,0.7659574468085106,46,10 years
+strategy,n500,Nifty 500 index fund,Strategy,0.12886387967990032,-0.28924045986831937,0.3723404255319149,121,10 years
+strategy,mid150,Midcap 150 index fund,Strategy,0.16043804420343977,-0.3753559722395262,0.8723404255319149,25,10 years
 fund,103490,Quantum Value Fund - Direct Plan - Growth Option,Value Fund,0.11650626643695894,-0.34521276595744677,,136,Since Jan 2013
 fund,111549,Quantum ELSS Tax Saver Fund - Direct Plan - Growth Option,ELSS,0.11733785502449279,-0.34030758226037194,,133,Since Jan 2013
 fund,118269,Canara Robeco Large Cap Fund - Direct Plan - GROWTH OPTION,Large Cap Fund,0.13428534158714345,-0.21755337173839384,,95,Since Jan 2013
 fund,118272,Canara Robeco Aggressive Hybrid Fund - Direct Plan - GROWTH OPTION,Aggressive Hybrid Fund,0.1312151051517827,-0.16116953912229504,,102,Since Jan 2013
 fund,118275,Canara Robeco Flexi Cap Fund - Direct Plan - GROWTH OPTION,Flexi Cap Fund,0.13490566208248067,-0.2304206482119988,,89,Since Jan 2013
 fund,118278,Canara Robeco Large and Mid Cap Fund - Direct Plan - GROWTH OPTION,Large & Mid Cap Fund,0.18317062202785328,-0.25663879445005966,,8,Since Jan 2013
-fund,118285,Canara Robeco ELSS - Tax Saver Fund - Direct Plan - GROWTH OPTION,ELSS,0.14307138326568802,-0.22003284072249585,,73,Since Jan 2013
+fund,118285,Canara Robeco ELSS - Tax Saver Fund - Direct Plan - GROWTH OPTION,ELSS,0.14307138326568802,-0.22003284072249585,,72,Since Jan 2013
 fund,118419,Bandhan Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.1467631279163053,-0.31551116333725027,,63,Since Jan 2013
 fund,118421,Bandhan Focused Fund - Direct Plan - Growth,Focused Fund,0.12391780633951588,-0.27949886104783594,,121,Since Jan 2013
 fund,118424,BANDHAN Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,0.13229312251170255,-0.2755815066526275,,100,Since Jan 2013
@@ -1445,7 +1445,7 @@ fund,118525,Franklin India Small Cap Fund - Direct Plan - Growth,Small Cap Fund,
 fund,118527,Franklin India Dividend Yield Fund - Direct Plan - Growth,Dividend Yield Fund,0.13470044583276208,-0.3076159276952065,,91,Since Jan 2013
 fund,118531,Franklin India Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.11548041291423461,-0.29657988418697045,,140,Since Jan 2013
 fund,118533,Franklin India Mid Cap Fund - Direct Plan - Growth,Mid Cap Fund,0.16766110124608224,-0.30980316975548927,,24,Since Jan 2013
-fund,118535,Franklin India Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,0.14548480950071663,-0.3217657915267368,,66,Since Jan 2013
+fund,118535,Franklin India Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,0.14548480950071663,-0.3217657915267368,,65,Since Jan 2013
 fund,118540,Franklin India ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.14018230596431724,-0.32070439815985685,,80,Since Jan 2013
 fund,118546,Franklin India Aggressive Hybrid Fund - Direct Plan - Growth,Aggressive Hybrid Fund,0.12460573646650164,-0.21455403980390098,,120,Since Jan 2013
 fund,118564,Franklin India Focused Equity Fund - Direct Plan - Growth,Focused Fund,0.15259586909361,-0.32097867017463033,,48,Since Jan 2013
@@ -1453,7 +1453,7 @@ fund,118615,Edelweiss Balanced Advantage Fund - Direct Plan - Growth,Balanced Ad
 fund,118617,Edelweiss Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.13454263886346185,-0.26588587091951166,,92,Since Jan 2013
 fund,118620,Edelweiss ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.13682545835103332,-0.27400113614845667,,87,Since Jan 2013
 fund,118624,Edelweiss Aggressive Hybrid Fund - Direct Plan - growth,Aggressive Hybrid Fund,0.13106513438934742,-0.21052631578947356,,103,Since Jan 2013
-fund,118632,Nippon India Large Cap Fund - Direct Plan - Growth Option,Large Cap Fund,0.14502501279634794,-0.3314693440331161,,67,Since Jan 2013
+fund,118632,Nippon India Large Cap Fund - Direct Plan - Growth Option,Large Cap Fund,0.14502501279634794,-0.3314693440331161,,66,Since Jan 2013
 fund,118650,Nippon India Multi Cap Fund - Direct Plan - Growth Option,Multi Cap Fund,0.14928557801136222,-0.3611384168452322,,57,Since Jan 2013
 fund,118668,Nippon India Growth Mid Cap Fund - Direct Plan - Growth Option,Mid Cap Fund,0.1703070853780646,-0.30774784232115515,,18,Since Jan 2013
 fund,118678,Nippon India Vision Large & Mid Cap Fund - Direct Plan - Growth Option,Large & Mid Cap Fund,0.12932329056048375,-0.3730413837762696,,108,Since Jan 2013
@@ -1463,14 +1463,14 @@ fund,118778,Nippon India Small Cap Fund - Direct Plan - Growth Option,Small Cap 
 fund,118784,Nippon India Value Fund - Direct Plan - Growth Option,Value Fund,0.14582624377979236,-0.3086216908582812,,64,Since Jan 2013
 fund,118794,Nippon India Aggressive Hybrid Fund (Existing Number of Segregated Portfolios - 2) - Direct Plan - Growth Option,Aggressive Hybrid Fund,0.11202522543898241,-0.3725414254931918,,144,Since Jan 2013
 fund,118803,Nippon India ELSS Tax Saver Fund - Direct Plan - Growth Option,ELSS,0.13282740532820325,-0.4631996910477747,,97,Since Jan 2013
-fund,118825,Mirae Asset Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.14337432202091094,-0.28247736753734576,,71,Since Jan 2013
+fund,118825,Mirae Asset Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.14337432202091094,-0.28247736753734576,,70,Since Jan 2013
 fund,118834,Mirae Asset Large & Midcap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.19524898061172524,-0.2735232576854981,,4,Since Jan 2013
 fund,118866,Taurus ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.12208248109448339,-0.2599118942731278,,127,Since Jan 2013
 fund,118870,Taurus Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.10490232406607247,-0.268517381157106,,149,Since Jan 2013
 fund,118872,Taurus Mid Cap Fund - Direct Plan - Growth,Mid Cap Fund,0.15205445009135632,-0.25339645944833256,,50,Since Jan 2013
 fund,118883,Taurus Flexi Cap Fund - Direct Plan - Growth,Flexi Cap Fund,0.10092336167504623,-0.32421429734570917,,152,Since Jan 2013
 fund,118935,HDFC Value Fund - Direct Plan - Growth Option,Value Fund,0.1496015995723743,-0.35244063365404277,,55,Since Jan 2013
-fund,118950,HDFC Focused Fund - Direct Plan - Growth Option,Focused Fund,0.1438373753450748,-0.3816416651143423,,69,Since Jan 2013
+fund,118950,HDFC Focused Fund - Direct Plan - Growth Option,Focused Fund,0.1438373753450748,-0.3816416651143423,,68,Since Jan 2013
 fund,118955,HDFC Flexi Cap Fund - Direct Plan - Growth Option,Flexi Cap Fund,0.15306552359063352,-0.3433714008051446,,47,Since Jan 2013
 fund,118968,HDFC Balanced Advantage Fund - Direct Plan - Growth Option,Balanced Advantage / Dynamic Asset Allocation,0.13047535789581244,-0.2707296137339057,,105,Since Jan 2013
 fund,118989,HDFC Mid Cap Fund - Direct Plan - Growth Option,Mid Cap Fund,0.18980309329865408,-0.34221425284438023,,6,Since Jan 2013
@@ -1514,7 +1514,7 @@ fund,119620,Aditya Birla Sun Life Midcap Fund - Direct Plan - GROWTH,Mid Cap Fun
 fund,119716,SBI MIDCAP FUND - Direct Plan - Growth,Mid Cap Fund,0.16824567664515877,-0.3818959196473529,,22,Since Jan 2013
 fund,119718,SBI FLEXICAP FUND - Direct Plan - Growth,Flexi Cap Fund,0.13825759589711306,-0.28321029690449673,,84,Since Jan 2013
 fund,119721,SBI LARGE & MIDCAP FUND - Direct Plan - Growth,Large & Mid Cap Fund,0.153457850523957,-0.3085929775308217,,46,Since Jan 2013
-fund,119723,SBI ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.143562144478534,-0.2964878955924112,,70,Since Jan 2013
+fund,119723,SBI ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.143562144478534,-0.2964878955924112,,69,Since Jan 2013
 fund,119727,SBI FOCUSED FUND - Direct Plan - Growth,Focused Fund,0.14898775112011786,-0.24035471159632704,,58,Since Jan 2013
 fund,119769,Kotak Contra Fund - Direct Plan - Growth,Contra Fund,0.1516992384314657,-0.2926231116342948,,51,Since Jan 2013
 fund,119773,Kotak ELSS Tax Saver Fund - Direct Plan - Growth,ELSS,0.14258726135159194,-0.2855764135947316,,74,Since Jan 2013
@@ -1557,7 +1557,7 @@ fund,120564,Aditya Birla Sun Life Flexi Cap Fund - Direct Plan - GROWTH,Flexi Ca
 fund,120586,ICICI Prudential Large Cap Fund (erstwhile Bluechip Fund) - Direct Plan - Growth,Large Cap Fund,0.13813135303103885,-0.284595852729581,,86,Since Jan 2013
 fund,120591,ICICI Prudential Small Cap Fund - Direct Plan - Growth,Small Cap Fund,0.15484106390175345,-0.39865298268120586,,42,Since Jan 2013
 fund,120592,ICICI Prudential ELSS - Tax Saver Fund - Direct Plan - Growth,ELSS,0.1393259782564762,-0.2996428571428572,,81,Since Jan 2013
-fund,120596,ICICI Prudential Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.1438476706614431,-0.30646109074628536,,68,Since Jan 2013
+fund,120596,ICICI Prudential Large & Mid Cap Fund - Direct Plan - Growth,Large & Mid Cap Fund,0.1438476706614431,-0.30646109074628536,,67,Since Jan 2013
 fund,120599,ICICI Prudential Multi Cap Fund - Direct Plan - Growth,Multi Cap Fund,0.14885004820332148,-0.3146470955652717,,59,Since Jan 2013
 fund,120656,UTI - Large Cap Fund - Direct Plan - Growth,Large Cap Fund,0.12021236563170201,-0.25873754359602463,,128,Since Jan 2013
 fund,120662,UTI - Flexi Cap Fund. - Direct Plan - Growth,Flexi Cap Fund,0.1258106597892179,-0.2609185959164325,,115,Since Jan 2013
@@ -1571,7 +1571,7 @@ fund,120751,UTI Value Fund - Direct Plan - Growth,Value Fund,0.12796854316187445
 fund,120760,UTI Multi Asset Allocation Fund - Direct Plan - Growth,Multi Asset Allocation,0.09371221962872855,-0.16848597476400173,,154,Since Jan 2013
 fund,120784,UTI - Unit Linked Insurance Plan - Direct Plan - Growth,Balanced Advantage / Dynamic Asset Allocation,0.06696149371122262,-0.13940281764979368,,156,Since Jan 2013
 fund,120819,Quant Aggressive Hybrid Fund - Direct Plan - Growth Option,Aggressive Hybrid Fund,0.15753001161886004,-0.22581653850755357,,36,Since Jan 2013
-fund,120821,Quant Multi Asset Allocation Fund - Direct Plan - Growth Option,Multi Asset Allocation,0.1431608032454188,-0.24133929888391747,,72,Since Jan 2013
+fund,120821,Quant Multi Asset Allocation Fund - Direct Plan - Growth Option,Multi Asset Allocation,0.1431608032454188,-0.24133929888391747,,71,Since Jan 2013
 fund,120823,Quant Multi Cap Fund - Direct Plan - Growth Option,Multi Cap Fund,0.17368112951294457,-0.29219904234363203,,15,Since Jan 2013
 fund,120826,Quant Large & Mid Cap Fund - Direct Plan - Growth Option,Large & Mid Cap Fund,0.16940666473737198,-0.23132933630369457,,20,Since Jan 2013
 fund,120828,Quant Small Cap Fund - Direct Plan - Growth Option,Small Cap Fund,0.16231877548038232,-0.42161157024793394,,28,Since Jan 2013
@@ -1579,6 +1579,6 @@ fund,120834,Quant Focused Fund - Direct Plan - Growth Option,Focused Fund,0.1582
 fund,120841,Quant Mid Cap Fund - Direct Plan - Growth Option,Mid Cap Fund,0.1516030872621299,-0.26908789872234395,,52,Since Jan 2013
 fund,120843,Quant Flexi Cap Fund - Direct Plan - Growth Option,Flexi Cap Fund,0.17735646414393003,-0.31618161526043287,,13,Since Jan 2013
 fund,120847,Quant ELSS Tax Saver Fund - Direct Plan - Growth Option,ELSS,0.19148863986607578,-0.2871790404032817,,5,Since Jan 2013
-strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.14574511108524635,-0.1741254155965014,0.5882352941176471,65,Since Jan 2013
-strategy,n500,Nifty 500 index fund,Strategy,0.12466498640983814,-0.28924045986831937,0.24836601307189543,118,Since Jan 2013
-strategy,mid150,Midcap 150 index fund,Strategy,0.16784615979104966,-0.3753559722395262,0.8562091503267973,23,Since Jan 2013
+strategy,lead,"Lead mix: Nifty 100 / Midcap 150 / Gold / S&P 500, 25% each",Strategy,0.1429869120145052,-0.1741254155965014,0.5359477124183006,73,Since Jan 2013
+strategy,n500,Nifty 500 index fund,Strategy,0.12466498640983803,-0.28924045986831937,0.24836601307189543,118,Since Jan 2013
+strategy,mid150,Midcap 150 index fund,Strategy,0.16784615979104955,-0.3753559722395262,0.8562091503267973,23,Since Jan 2013
