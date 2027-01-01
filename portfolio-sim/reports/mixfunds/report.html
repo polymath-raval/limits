@@ -120,6 +120,7 @@ td.cat { white-space: normal; color: var(--text-secondary); text-align: left; mi
 tr.you td { background: color-mix(in srgb, var(--c1) 12%, var(--surface-1)); font-weight: 600; }
 tr.arow td { background: color-mix(in srgb, var(--c7) 12%, var(--surface-1)); font-weight: 600; }
 tr.leadrow td { background: color-mix(in srgb, var(--c2) 12%, var(--surface-1)); font-weight: 600; }
+.line-key.dot { border-top-style: dotted; border-top-width: 3px; }
 .pos { color: var(--good); } .neg { color: var(--bad); }
 .yr td, .yr th { text-align: center; padding: 5px 4px; }
 .yr td:first-child, .yr th:first-child { text-align: left; }
@@ -165,20 +166,28 @@ th .arrow::after { content: ""; } th[aria-sort="descending"] .arrow::after { con
 
   <section class="card">
     <h2>2. How it ranks</h2>
-    <div class="tabs" id="periods" role="group" aria-label="Period"></div>
+    <p class="note">Every return in sections 2–5 and the full ranking is the same measure: rolling windows, each starting at a month-end since Jan 2013, after tax. Pick the window length:</p>
+    <div class="tabs" id="periods" role="group" aria-label="Rolling window length"></div>
+    <label class="note" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="showParts"> Show the parts of your mix on their own (charts and ranking)</label>
     <ul class="takeaways" id="verdict"></ul>
     <div class="tiles" id="tiles" style="margin-top:12px"></div>
   </section>
 
   <section class="card">
-    <h2>Return against worst fall, every fund</h2>
-    <p class="note" id="scatterNote"></p>
-    <div class="ctrl"><label>Highlight <select id="catHi"></select></label></div>
-    <div class="chart-box" style="height:420px"><canvas id="scatter" aria-label="Each fund's return a year against its worst fall, with your mix and the lead mix"></canvas></div>
+    <h2>3. Your mix and its parts</h2>
+    <p class="note" id="partsNote"></p>
+    <div class="table-wrap"><table id="parts"></table></div>
   </section>
 
   <section class="card">
-    <h2>Growth of ₹1, against the spread of funds</h2>
+    <h2>4. Typical window against worst window, every fund</h2>
+    <p class="note" id="scatterNote"></p>
+    <div class="ctrl"><label>Highlight <select id="catHi"></select></label></div>
+    <div class="chart-box" style="height:420px"><canvas id="scatter" aria-label="Each fund's median rolling return against its worst rolling window, with your mixes"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Growth of ₹1 since Jan 2013, against the spread of funds</h2>
     <p class="note" id="growthNote"></p>
     <div class="ctrl"><label>Add a fund <input type="text" id="pick" list="fundList" placeholder="Type a fund name, e.g. Parag Parikh"></label><datalist id="fundList"></datalist></div>
     <div class="chips" id="chips"></div>
@@ -187,15 +196,13 @@ th .arrow::after { content: ""; } th[aria-sort="descending"] .arrow::after { con
   </section>
 
   <section class="card">
-    <h2>Every start month: how often did it beat the funds?</h2>
-    <div class="tabs" id="rollTabs" role="group" aria-label="Window length"></div>
+    <h2>5. Every start month: how often did it beat the funds?</h2>
     <p class="note" id="rollNote"></p>
     <div class="chart-box" style="height:300px"><canvas id="roll" aria-label="Share of funds beaten in each rolling window"></canvas></div>
-    <div class="table-wrap" style="margin-top:10px"><table id="rollTable"></table></div>
   </section>
 
   <section class="card">
-    <h2>Year by year</h2>
+    <h2>Year by year (calendar years)</h2>
     <p class="note" id="yearNote"></p>
     <div class="table-wrap"><table class="yr" id="years"></table></div>
   </section>
@@ -204,7 +211,7 @@ th .arrow::after { content: ""; } th[aria-sort="descending"] .arrow::after { con
     <h2>Full ranking</h2>
     <div class="ctrl">
       <label>Category <select id="catFilter"></select></label>
-      <label>Show <select id="showN"><option value="25">Top 25 and your mix</option><option value="50">Top 50 and your mix</option><option value="all">All funds</option></select></label>
+      <label>Show <select id="showN"><option value="25">Top 25 and your mixes</option><option value="50">Top 50 and your mix</option><option value="all">All funds</option></select></label>
     </div>
     <p class="note" id="rankNote"></p>
     <div class="table-wrap"><table id="rank"></table></div>
@@ -420,9 +427,9 @@ const FUNDS = D.funds.map((f, k) => {
 
 // ---------- state ----------
 const LEAD = Object.fromEntries(Object.entries(D.lead).map(([k, v]) => [D.assets.indexOf(k), v]));
-const S = { sel: [], band: "0.05", mode: "lump", tax: "flat", period: "10y", roll: 5, picks: [], catHi: "", catFilter: "all", showN: "25", A: null };
-const PERIODS = [["3y", "3 years", 3], ["5y", "5 years", 5], ["7y", "7 years", 7], ["10y", "10 years", 10], ["all", "Since Jan 2013", null]];
-const HOLDC = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6", "--c7", "--c-ref"];
+const S = { sel: [], band: "0.05", mode: "lump", tax: "flat", win: 5, showParts: true, picks: [], catHi: "", catFilter: "all", showN: "25", A: null };
+const WINDOWS = [3, 5, 7];
+const HOLDC = ["--c3", "--c4", "--c5", "--c6", "--c-ref"];   // not the mixes' colours (B --c1, lead --c2, A --c7)
 const BANDS = { "0.05": "±5 band", "0.10": "±10 band", annual: "every December", none: "never rebalanced" };
 const round1 = x => Math.round(x * 10) / 10;
 const weights = () => Object.fromEntries(S.sel.filter(h => h.w > 0).map(h => [h.a, h.w]));
@@ -430,12 +437,6 @@ const total = () => S.sel.reduce((a, h) => a + (+h.w || 0), 0);
 function setSel(w) { S.sel = Object.entries(w).map(([a, v]) => ({ a: +a, w: +v })).filter(h => D.assets[h.a] != null); }
 setSel(LEAD);
 
-function startIndex(years, end = LAST) {
-  if (years == null) return 0;
-  const t = new Date(DATES[end]); t.setUTCFullYear(t.getUTCFullYear() - years);
-  let s = 0; for (let i = 0; i <= end; i++) if (DATES[i] <= new Date(t.getTime() + 3 * 864e5)) s = i;
-  return s;
-}
 function endIndex(s, years) {
   const t = new Date(DATES[s]); t.setUTCFullYear(t.getUTCFullYear() + years);
   if (t > new Date(DATES[LAST].getTime() + 3 * 864e5)) return -1;
@@ -474,28 +475,6 @@ function seriesList() {
 
 // ---------- funds over a period ----------
 function afterTax(ratio, yrs) { return Math.pow(ratio - TAX * Math.max(0, ratio - 1), 1 / yrs) - 1; }
-function fundStats(f, s, e, mode = S.mode) {
-  const v = f.v; if (!isFinite(v[s]) || !isFinite(v[e])) return null;
-  let peak = -Infinity, dd = 0; const lr = [];
-  for (let t = s; t <= e; t++) { peak = Math.max(peak, v[t]); dd = Math.min(dd, v[t] / peak - 1); if (t > s) lr.push(v[t] / v[t - 1] - 1); }
-  let ret;
-  if (mode === "lump") ret = afterTax(v[e] / v[s], yearsBetween(s, e));
-  else {
-    let units = 0; const flows = [];
-    for (let t = s; t < e; t++) { units += SIP / v[t]; flows.push([DATES[t], -SIP]); }
-    const fin = units * v[e], inv = SIP * (e - s);
-    flows.push([DATES[e], fin - TAX * Math.max(0, fin - inv)]);
-    ret = MixEngine.xirr(flows);
-  }
-  return { ret, dd, vol: MixEngine.std(lr) * Math.sqrt(12) };
-}
-const cache = new Map();
-function fundsFor(s, e, mode = S.mode) {
-  const k = `${s}-${e}-${mode}`;
-  if (!cache.has(k)) cache.set(k, FUNDS.map(f => { const x = fundStats(f, s, e, mode); return x && { f, ...x }; }).filter(Boolean));
-  return cache.get(k);
-}
-
 // ---------- sortable tables ----------
 function makeSortable(table) {
   if (!table.tHead || !table.tBodies[0]) return;
@@ -537,11 +516,10 @@ function makeSortable(table) {
 
 // ---------- UI: holdings ----------
 const GROUPS = [...new Set(D.groups)];
-function ownReturn(i) {       // the holding alone over the chosen period, a year, after its fund cost, before tax
-  const P = PERIODS.find(p => p[0] === S.period), s = startIndex(P[2]);
-  return Math.pow(D.prices[LAST][i] / D.prices[s][i], 1 / yearsBetween(s, LAST)) - 1;
+function holdInfo(i) {
+  const st = R && R.n ? seriesRoll(partCfg(i), S.win).st : null;
+  return `${esc(D.groups[i])}${st ? ` · alone: median ${S.win}-year ${pct(st.med, 1)}, worst ${pct(st.worst, 1)}` : ""}${D.costs[i] ? ` · cost ${(D.costs[i] * 100).toFixed(2).replace(/0$/, "")}%` : ""}`;
 }
-function holdInfo(i) { return `${esc(D.groups[i])} · ${PERIODS.find(p => p[0] === S.period)[1].toLowerCase()} alone: ${pct(ownReturn(i), 1)} a year${D.costs[i] ? ` · cost ${(D.costs[i] * 100).toFixed(2).replace(/0$/, "")}%` : ""}`; }
 function renderHoldings() {
   $("holdings").innerHTML = S.sel.map((h, k) => `<div class="hrow" data-k="${k}">
       <span class="sw" style="background:var(${HOLDC[k % HOLDC.length]})"></span>
@@ -614,7 +592,7 @@ function loadA() { try { const a = JSON.parse(localStorage.getItem(AB_KEY)); if 
 // ---------- URL ----------
 function saveHash() {
   const w = S.sel.filter(h => h.w > 0).map(h => `${h.a}:${h.w}`).join(",");
-  history.replaceState(null, "", `#w=${w}&b=${S.band}&m=${S.mode}&t=${S.tax}&p=${S.period}`);
+  history.replaceState(null, "", `#w=${w}&b=${S.band}&m=${S.mode}&t=${S.tax}&p=${S.win}`);
 }
 function loadHash() {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -625,7 +603,81 @@ function loadHash() {
   if (BANDS[h.get("b")]) S.band = h.get("b");
   if (["lump", "sip"].includes(h.get("m"))) S.mode = h.get("m");
   if (["flat", "full"].includes(h.get("t"))) S.tax = h.get("t");
-  if (PERIODS.some(p => p[0] === h.get("p"))) S.period = h.get("p");
+  if (WINDOWS.includes(+h.get("p"))) S.win = +h.get("p");
+}
+
+// ---------- rolling windows: the one yardstick for every return in the ranking ----------
+const TY = DATES.map(d => (d - DATES[0]) / (365.25 * 864e5));
+const WIN = {};
+function wins(n) {
+  if (!WIN[n]) { const w = []; for (let s = 0; s <= LAST; s++) { const e = endIndex(s, n); if (e < 0) break; w.push([s, e]); } WIN[n] = w; }
+  return WIN[n];
+}
+function xirrFast(t, a) {           // Newton on yearly times t and amounts a; bisection fallback
+  let r = 0.1;
+  for (let k = 0; k < 60; k++) {
+    let f = 0, df = 0;
+    for (let i = 0; i < t.length; i++) { const d = Math.pow(1 + r, -t[i]); f += a[i] * d; df -= t[i] * a[i] * d / (1 + r); }
+    const nr = r - f / df;
+    if (!isFinite(nr)) break;
+    if (Math.abs(nr - r) < 1e-10) return nr;
+    r = Math.max(nr, -0.95);
+  }
+  const npv = x => a.reduce((s, y, i) => s + y / Math.pow(1 + x, t[i]), 0);
+  let lo = -0.95, hi = 5; if (npv(lo) * npv(hi) > 0) return NaN;
+  for (let k = 0; k < 100; k++) { const m = (lo + hi) / 2; if (npv(lo) * npv(m) <= 0) hi = m; else lo = m; }
+  return (lo + hi) / 2;
+}
+function fundRet(v, s, e, mode) {
+  if (!isFinite(v[s]) || !isFinite(v[e])) return NaN;
+  if (mode === "lump") return afterTax(v[e] / v[s], TY[e] - TY[s]);
+  let units = 0; const t = [], a = [];
+  for (let k = s; k < e; k++) { units += SIP / v[k]; t.push(TY[k] - TY[s]); a.push(-SIP); }
+  const fin = units * v[e]; t.push(TY[e] - TY[s]); a.push(fin - TAX * Math.max(0, fin - SIP * (e - s)));
+  return xirrFast(t, a);
+}
+const lowerCount = (sorted, x) => { let lo = 0, hi = sorted.length; while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] < x) lo = m + 1; else hi = m; } return lo; };
+const RF = {};
+function fundRoll(n, mode = S.mode) {           // every fund in every window, plus per-window distribution
+  const k = n + mode; if (RF[k]) return RF[k];
+  const W = wins(n);
+  const M = FUNDS.map(f => W.map(([s, e]) => fundRet(f.v, s, e, mode)));
+  const sorted = W.map((_, i) => M.map(r => r[i]).filter(isFinite).sort((x, y) => x - y));
+  const q = p => sorted.map(a => quant(a, p));
+  const out = { W, M, sorted, med: q(0.5), q75: q(0.75), q90: q(0.9) };
+  out.full = FUNDS.map((f, j) => M[j].every(isFinite) ? { f, v: M[j], st: rstats(M[j], out) } : null).filter(Boolean);
+  return RF[k] = out;
+}
+function rstats(v, rf) {
+  const ok = v.map((x, i) => [x, i]).filter(([x]) => isFinite(x));
+  const share = ok.map(([x, i]) => lowerCount(rf.sorted[i], x) / rf.sorted[i].length);
+  const frac = key => ok.filter(([x, i]) => x > rf[key][i]).length / ok.length;
+  return { med: median(ok.map(([x]) => x)), worst: Math.min(...ok.map(([x]) => x)), best: Math.max(...ok.map(([x]) => x)),
+           beatMed: frac("med"), topQ: frac("q75"), top10: frac("q90"), share: median(share), shares: v.map((x, i) => isFinite(x) ? lowerCount(rf.sorted[i], x) / rf.sorted[i].length : NaN), n: ok.length };
+}
+const SR = new Map();
+function seriesRoll(cfg, n, mode = S.mode) {
+  const k = cfgKey(cfg) + n + mode;
+  if (!SR.has(k)) { const v = wins(n).map(([s, e]) => runMix(cfg, s, e, mode).ret); SR.set(k, { v, st: rstats(v, fundRoll(n, mode)) }); }
+  return SR.get(k);
+}
+const RISK = new Map();
+function riskOf(cfg) {                             // since Jan 2013, lump sum: time-weighted path
+  const k = cfgKey(cfg);
+  if (!RISK.has(k)) { const r = runMix(cfg, 0, LAST, "lump"); RISK.set(k, { dd: r.dd, vol: r.vol, nav: r.nav }); }
+  return RISK.get(k);
+}
+function fundRisk(f) {
+  if (!f.risk) {
+    const s = f.v.findIndex(isFinite); let peak = -Infinity, dd = 0; const lr = [];
+    for (let t = s; t <= LAST; t++) { peak = Math.max(peak, f.v[t]); dd = Math.min(dd, f.v[t] / peak - 1); if (t > s) lr.push(f.v[t] / f.v[t - 1] - 1); }
+    f.risk = { dd, vol: MixEngine.std(lr) * Math.sqrt(12), from: s };
+  }
+  return f.risk;
+}
+const partCfg = i => ({ w: { [i]: 100 }, band: "none", tax: S.tax });
+function partsList() {                             // the holdings of the mix in the editor
+  return S.sel.filter(h => h.w > 0).map((h, k) => ({ key: "p" + h.a, a: h.a, w: h.w, label: D.assets[h.a], short: D.short[h.a], color: HOLDC[S.sel.indexOf(h) % HOLDC.length], cfg: partCfg(h.a) }));
 }
 
 // ---------- compute + render ----------
@@ -635,39 +687,53 @@ let R = null;   // current results
 function update() {
   saveHash(); renderAB();
   if (!(total() > 0)) { $("verdict").innerHTML = "<li>Add at least one holding above to see results.</li>"; return; }
-  const P = PERIODS.find(p => p[0] === S.period);
-  const s = startIndex(P[2]), e = LAST;
-  const L = seriesList().map(x => ({ ...x, r: runMix(x.cfg, s, e) }));
-  R = { s, e, P, L, you: L[0].r, funds: fundsFor(s, e) };
-  renderVerdict(); renderTiles(); renderScatter(); renderGrowth(); renderRoll(); renderYears(); renderRank();
+  const n = S.win, rf = fundRoll(n);
+  const L = seriesList().map(x => ({ ...x, ...seriesRoll(x.cfg, n), risk: riskOf(x.cfg) }));
+  const P = partsList().map(x => ({ ...x, ...seriesRoll(x.cfg, n), risk: riskOf(x.cfg) }));
+  const full = rf.full;
+  const medFund = { med: median(full.map(x => x.st.med)), worst: median(full.map(x => x.st.worst)), best: median(full.map(x => x.st.best)),
+                    dd: median(full.map(x => fundRisk(x.f).dd)), vol: median(full.map(x => fundRisk(x.f).vol)) };
+  R = { n, rf, L, P, full, medFund, you: L[0] };
+  refreshHoldInfo();
+  renderVerdict(); renderTiles(); renderParts(); renderScatter(); renderGrowth(); renderRoll(); renderYears(); renderRank();
 }
-
-function rankOf(ret, funds) { return 1 + funds.filter(x => x.ret > ret).length; }
-function beat(ret, funds) { return funds.filter(x => ret > x.ret).length / funds.length; }
+const rankOf = med => 1 + R.full.filter(x => x.st.med > med).length;
 const sw = c => `<span class="sw" style="background:${css(c)}"></span>`;
+const winsTxt = () => { const W = R.rf.W; return `${W.length} ${R.n}-year windows starting each month from ${fmtM(DATES[W[0][0]])} to ${fmtM(DATES[W[W.length - 1][0]])}`; };
+const howTxt = () => S.mode === "lump" ? "lump sum" : `₹${SIP.toLocaleString("en-IN")} a month SIP`;
 
 function renderVerdict() {
-  const { you, funds, P, s, L } = R;
-  const med = median(funds.map(x => x.ret)), medDd = median(funds.map(x => x.dd));
-  const both = funds.filter(x => x.ret > you.ret && x.dd > you.dd);
-  const how = S.mode === "lump" ? "a lump sum" : `₹${SIP.toLocaleString("en-IN")} a month`;
+  const { you, full, medFund, L, P, n } = R, st = you.st;
+  const both = full.filter(x => x.st.med > st.med && x.st.worst > st.worst);
+  const nm = S.A ? "B (your mix now)" : "Your mix";
   const items = [
-    `<b>${P[1]} (${fmtM(DATES[s])} to ${fmtM(DATES[R.e])}), ${how}:</b> ${S.A ? "B (your mix now)" : "your mix"} would have made <b>${pct(you.ret, 2)} a year</b> after tax, beating <b>${pct(beat(you.ret, funds), 0)}</b> of the ${funds.length} funds that existed (rank ${rankOf(you.ret, funds)}). The median fund made ${pct(med, 2)}.`,
-    `<b>Worst fall:</b> ${pct(you.dd, 1)} against ${pct(medDd, 1)} for the median fund; ${pct(funds.filter(x => x.dd < you.dd).length / funds.length, 0)} of funds fell further.`,
-    `<b>Better on both counts:</b> ${both.length ? `${both.length} fund${both.length > 1 ? "s" : ""} made more <i>and</i> fell less: ${both.sort((a, b) => b.ret - a.ret).slice(0, 4).map(x => esc(x.f.name)).join(", ")}${both.length > 4 ? "…" : ""}.` : "no fund made more and also fell less."}`,
+    `<b>Every ${n}-year window since Jan 2013 (${winsTxt().split(" starting")[0]}, ${howTxt()}):</b> ${nm} made a median <b>${pct(st.med, 2)} a year</b> after tax, rank <b>${rankOf(st.med)} of ${full.length}</b> funds that existed throughout (the median fund: ${pct(medFund.med, 2)}). It beat the median fund in <b>${pct(st.beatMed, 0)}</b> of windows and typically beat ${pct(st.share, 0)} of all funds.`,
+    `<b>Range:</b> its worst ${n}-year window made ${pct(st.worst, 2)} a year and its best ${pct(st.best, 2)}; for the median fund ${pct(medFund.worst, 2)} and ${pct(medFund.best, 2)}. Worst fall since Jan 2013: ${pct(you.risk.dd, 1)} against ${pct(medFund.dd, 1)}.`,
+    `<b>Better on both counts:</b> ${both.length ? `${both.length} fund${both.length > 1 ? "s" : ""} had a higher median <i>and</i> a better worst window: ${both.sort((a, b) => b.st.med - a.st.med).slice(0, 4).map(x => esc(x.f.name)).join(", ")}${both.length > 4 ? "…" : ""}.` : "no fund had both a higher median and a better worst window."}`,
   ];
-  L.slice(1).forEach(x => items.push(`<b>${sw(x.color)}${esc(x.key === "a" ? "A" : x.label)} over the same months:</b> ${pct(x.r.ret, 2)} a year, beating ${pct(beat(x.r.ret, funds), 0)} of funds, worst fall ${pct(x.r.dd, 1)}. ${S.A ? "B" : "Your mix"}: ${pts(you.ret - x.r.ret)} a year, worst fall ${pct(you.dd, 1)} vs ${pct(x.r.dd, 1)}.`));
+  if (P.length > 1) items.push(`<b>The parts on their own</b> (median ${n}-year return): ` + P.map(x => `${sw(x.color)}${esc(x.short)} ${pct(x.st.med, 1)}`).join(", ") + `. ${nm}: ${pct(st.med, 1)}, with a worst window of ${pct(st.worst, 1)} against ${pct(Math.min(...P.map(x => x.st.worst)), 1)} for the weakest part's worst.`);
+  L.slice(1).forEach(x => items.push(`<b>${sw(x.color)}${esc(x.key === "a" ? "A" : x.label)}:</b> median ${pct(x.st.med, 2)} a year (rank ${rankOf(x.st.med)}), worst window ${pct(x.st.worst, 2)}, beat the median fund in ${pct(x.st.beatMed, 0)} of windows. ${S.A ? "B" : "Your mix"}: ${pts(st.med - x.st.med)} on the median.`));
   $("verdict").innerHTML = items.map(x => `<li>${x}</li>`).join("");
 }
 
 function renderTiles() {
-  const { funds, L } = R;
-  const med = { ret: median(funds.map(x => x.ret)), dd: median(funds.map(x => x.dd)), vol: median(funds.map(x => x.vol)) };
-  const top = quant(funds.map(x => x.ret), 0.75);
-  const tile = (cls, k, m, extra) => `<div class="tile ${cls}"><div class="k">${k}</div><div class="v">${pct(m.ret, 2)}</div><div class="d">a year after tax · worst fall ${pct(m.dd, 1)} · volatility ${pct(m.vol, 1)}${extra ? "<br>" + extra : ""}</div></div>`;
+  const { full, medFund, L, n } = R;
+  const tile = (cls, k, st, risk, extra) => `<div class="tile ${cls}"><div class="k">${k}</div><div class="v">${pct(st.med, 2)}</div><div class="d">median ${n}-year return a year after tax · worst ${pct(st.worst, 1)} · best ${pct(st.best, 1)} · worst fall ${pct(risk.dd, 1)}${extra ? "<br>" + extra : ""}</div></div>`;
   const tcls = { you: "you", a: "amix", lead: "lead" };
-  $("tiles").innerHTML = L.map(x => tile(tcls[x.key], esc(x.key === "a" ? "A: saved mix" : x.label), x.r, `rank <b>${rankOf(x.r.ret, funds)}</b> of ${funds.length} funds · beat ${pct(beat(x.r.ret, funds), 0)}`)).join("") +
-    tile("med", "Median fund", med, `top-quarter fund: ${pct(top, 2)} · best: ${pct(Math.max(...funds.map(x => x.ret)), 2)}`);
+  $("tiles").innerHTML = L.map(x => tile(tcls[x.key], esc(x.key === "a" ? "A: saved mix" : x.label), x.st, x.risk, `rank <b>${rankOf(x.st.med)}</b> of ${full.length} funds · beat the median fund in ${pct(x.st.beatMed, 0)} of windows`)).join("") +
+    tile("med", "Median fund", { med: medFund.med, worst: medFund.worst, best: medFund.best }, { dd: medFund.dd }, `top-quarter fund: ${pct(quant(full.map(x => x.st.med), 0.75), 2)} · best: ${pct(Math.max(...full.map(x => x.st.med)), 2)}`);
+}
+
+function renderParts() {
+  const { L, P, medFund, n } = R;
+  $("partsNote").textContent = `Each holding on its own (after its index-fund cost, the same tax and ${howTxt()}), next to the mixes, over ${winsTxt()}. Worst fall and volatility are since Jan 2013 (month-end, lump sum). This is what rebalancing across the parts buys: the mix's worst window against each part's.`;
+  const row = (x, cls, name, w) => `<tr class="${cls}"><td>${name}</td><td>${w}</td><td>${pct(x.st.med, 2)}</td><td>${pct(x.st.worst, 2)}</td><td>${pct(x.st.best, 2)}</td><td>${pct(x.st.beatMed, 0)}</td><td>${pct(x.st.share, 0)}</td><td>${pct(x.risk.dd, 1)}</td><td>${pct(x.risk.vol, 1)}</td></tr>`;
+  const tcls = { you: "you", a: "arow", lead: "leadrow" };
+  $("parts").innerHTML = `<thead><tr><th>Mix or part</th><th>Weight</th><th>Median ${n}-year return</th><th>Worst window</th><th>Best window</th><th>Beat the median fund</th><th>Share of funds beaten (median)</th><th>Worst fall</th><th>Volatility</th></tr></thead><tbody>` +
+    L.map(x => row(x, tcls[x.key], `${sw(x.color)}${esc(x.key === "you" ? (S.A ? "B: your mix now" : "Your mix") : x.key === "a" ? "A: saved mix" : x.label)}`, "100%")).join("") +
+    P.map(x => row(x, "", `<span class="sw" style="background:${css(x.color)};border-radius:50%"></span>${esc(x.label)}`, `${round1(x.w * 100 / total())}%`)).join("") +
+    `<tr class="ref"><td>Median fund</td><td></td><td>${pct(medFund.med, 2)}</td><td>${pct(medFund.worst, 2)}</td><td>${pct(medFund.best, 2)}</td><td>50%</td><td>50%</td><td>${pct(medFund.dd, 1)}</td><td>${pct(medFund.vol, 1)}</td></tr></tbody>`;
+  makeSortable($("parts"));
 }
 
 // ---------- charts ----------
@@ -679,27 +745,30 @@ function axes(extra = {}) {
 }
 const STYLE = { you: "circle", a: "triangle", lead: "rectRot" };
 function renderScatter() {
-  const { funds, L } = R;
+  const { full, L, P, n } = R;
   const hi = S.catHi;
   const faint = css("--c-ref") + "55", strong = css("--c4");
-  const pts_ = funds.map(x => ({ x: x.dd * 100, y: x.ret * 100, n: x.f.name, c: x.f.cat }));
+  const pts_ = full.map(x => ({ x: x.st.worst * 100, y: x.st.med * 100, n: x.f.name, c: x.f.cat }));
   const ds = [{ label: "Funds", data: pts_.filter(p => !hi || p.c !== hi), backgroundColor: faint, borderColor: "transparent", pointRadius: 3.2 }];
   if (hi) ds.push({ label: hi, data: pts_.filter(p => p.c === hi), backgroundColor: strong, borderColor: "transparent", pointRadius: 4 });
-  [...L].reverse().forEach(x => ds.push({ label: x.short, data: [{ x: x.r.dd * 100, y: x.r.ret * 100, n: x.label }], backgroundColor: css(x.color), borderColor: css("--surface-1"), borderWidth: 2, pointRadius: x.key === "you" ? 9 : 8, pointStyle: STYLE[x.key] }));
-  $("scatterNote").innerHTML = `Each grey dot is a fund over ${R.P[1].toLowerCase()} (${R.funds.length} funds); hover for its name. Up is more return a year after tax; right is a smaller worst fall, so up and to the right is best. ` + L.map(x => `${sw(x.color)}${esc(x.short)}`).join(" ") + ".";
+  if (S.showParts) P.forEach(x => ds.push({ label: x.short, data: [{ x: x.st.worst * 100, y: x.st.med * 100, n: x.label + " alone" }], backgroundColor: css("--surface-1"), borderColor: css(x.color), borderWidth: 2.5, pointRadius: 6, pointStyle: "rect" }));
+  [...L].reverse().forEach(x => ds.push({ label: x.short, data: [{ x: x.st.worst * 100, y: x.st.med * 100, n: x.label }], backgroundColor: css(x.color), borderColor: css("--surface-1"), borderWidth: 2, pointRadius: x.key === "you" ? 9 : 8, pointStyle: STYLE[x.key] }));
+  $("scatterNote").innerHTML = `Each grey dot is one of the ${full.length} funds that existed for every ${n}-year window since Jan 2013; hover for its name. Up: a higher median ${n}-year return. Right: a better worst window. Up and to the right is best. ` + L.map(x => `${sw(x.color)}${esc(x.short)}`).join(" ") + (S.showParts && P.length ? ". Open squares: the parts on their own" : "") + ".";
   chart("scatter", {
     type: "scatter", data: { datasets: ds },
     options: { responsive: true, maintainAspectRatio: false, animation: false,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.raw.n}: ${c.raw.y.toFixed(2)}% a year, worst fall ${c.raw.x.toFixed(1)}%` } } },
-      scales: axes({ x: { title: { display: true, text: "Worst fall (month-end), %", color: txtC() } }, y: { title: { display: true, text: "Return a year after tax, %", color: txtC() } } }) }
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.raw.n}: median ${c.raw.y.toFixed(2)}% a year, worst window ${c.raw.x.toFixed(2)}%` } } },
+      scales: axes({ x: { title: { display: true, text: `Worst ${n}-year window, % a year after tax`, color: txtC() } }, y: { title: { display: true, text: `Median ${n}-year return, % a year after tax`, color: txtC() } } }) }
   });
 }
 
-const PICKC = ["--c3", "--c5", "--c6", "--c4"];
+const PICKC = ["--ink", "--ink", "--ink", "--ink"];   // added funds: dark lines, told apart by dash
+const PICKD = [[], [9, 4], [3, 3], [12, 3, 2, 3]], PICKK = ["solid", "dashed", "dotted", "double"];
 function renderGrowth() {
-  const { s, e, funds, L } = R;
-  const labels = DATES.slice(s, e + 1).map(d => d.toISOString().slice(0, 7));
-  const band = q => labels.map((_, j) => quant(funds.map(x => x.f.v[s + j] / x.f.v[s]), q));
+  const { L, P } = R, s = 0, e = LAST;
+  const labels = DATES.map(d => d.toISOString().slice(0, 7));
+  const live = FUNDS.filter(f => isFinite(f.v[0]));
+  const band = q => labels.map((_, j) => quant(live.map(f => f.v[j] / f.v[0]), q));
   const ds = [
     { label: "10th", data: band(0.1), borderWidth: 0, pointRadius: 0, fill: false, noTip: true },
     { label: "Funds 10th–90th", data: band(0.9), borderWidth: 0, pointRadius: 0, fill: "-1", backgroundColor: css("--c-ref") + "22", noTip: true },
@@ -707,87 +776,75 @@ function renderGrowth() {
     { label: "Funds 25th–75th", data: band(0.75), borderWidth: 0, pointRadius: 0, fill: "-1", backgroundColor: css("--c-ref") + "38", noTip: true },
     { label: "Median fund", data: band(0.5), borderColor: css("--c-ref"), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
   ];
-  S.picks.forEach((id, k) => { const f = FUNDS[id]; ds.push({ label: f.name, data: labels.map((_, j) => isFinite(f.v[s]) ? f.v[s + j] / f.v[s] : null), borderColor: css(PICKC[k]), borderWidth: 1.8, pointRadius: 0 }); });
-  [...L].reverse().forEach(x => ds.push({ label: x.short, data: x.r.nav, borderColor: css(x.color), borderWidth: x.key === "you" ? 2.6 : 2.2, pointRadius: 0 }));
-  $("growthNote").textContent = `Time-weighted growth of ₹1 from ${fmtM(DATES[s])}, after fund costs, before tax at exit (log scale). Grey bands: middle 50% and 80% of the ${funds.length} funds; dashed: the median fund.` + (S.mode === "sip" ? " (With a SIP the ranking above uses the SIP's return; this chart shows the growth of each rupee.)" : "");
-  $("growthLegend").innerHTML = [...L.map(x => [css(x.color), x.short]), ...S.picks.map((id, k) => [css(PICKC[k]), FUNDS[id].name])]
-    .map(([c, n]) => `<span><span class="line-key" style="border-color:${c}"></span>${esc(n)}</span>`).join("") +
+  if (S.showParts) P.forEach(x => ds.push({ label: x.short + " alone", data: x.risk.nav, borderColor: css(x.color), borderDash: [2, 3], borderWidth: 1.6, pointRadius: 0 }));
+  S.picks.forEach((id, k) => { const f = FUNDS[id], f0 = f.v.findIndex(isFinite); ds.push({ label: f.name, data: labels.map((_, j) => j < f0 ? null : f.v[j] / f.v[f0] * (f0 ? band(0.5)[f0] : 1)), borderColor: css(PICKC[k]), borderDash: PICKD[k], borderWidth: 1.5, pointRadius: 0 }); });
+  [...L].reverse().forEach(x => ds.push({ label: x.short, data: x.risk.nav, borderColor: css(x.color), borderWidth: x.key === "you" ? 2.6 : 2.2, pointRadius: 0 }));
+  $("growthNote").textContent = `Growth of ₹1 from ${fmtM(DATES[0])} to ${fmtM(DATES[LAST])}, after fund costs, before tax at exit (log scale). Grey bands: middle 50% and 80% of the ${live.length} funds that existed in Jan 2013; dashed: the median fund. A fund launched later starts on the median fund's line.`;
+  $("growthLegend").innerHTML = [...L.map(x => [css(x.color), x.short, ""]), ...S.picks.map((id, k) => [css(PICKC[k]), FUNDS[id].name, "pk" + k]), ...(S.showParts ? P.map(x => [css(x.color), x.short + " alone", "dot"]) : [])]
+    .map(([c, n, d]) => `<span><span class="line-key ${d === "dot" ? "dot" : ""}" style="border-color:${c}${d && d.startsWith("pk") ? ";border-top-style:" + PICKK[+d.slice(2)] + ";border-top-width:" + (d === "pk3" ? 4 : 2) + "px" : ""}"></span>${esc(n)}</span>`).join("") +
     `<span><span class="line-key dash" style="border-color:${css("--c-ref")}"></span>Median fund</span><span><span class="band-key" style="background:${css("--c-ref")}38"></span>Funds, middle 50% / 80%</span>`;
   chart("growth", {
     type: "line", data: { labels, datasets: ds },
     options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: false }, tooltip: { filter: c => !c.dataset.noTip, callbacks: { label: c => `${c.dataset.label}: ₹${c.parsed.y.toFixed(2)}` } } },
-      scales: axes({ y: { type: "logarithmic", ticks: { color: txtC(), callback: v => [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10].includes(+v.toFixed(1)) ? "₹" + v : "" } }, x: { ticks: { color: txtC(), maxTicksLimit: 10 } } }) }
+      scales: axes({ y: { type: "logarithmic", ticks: { color: txtC(), callback: v => [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20].includes(+v.toFixed(1)) ? "₹" + v : "" } }, x: { ticks: { color: txtC(), maxTicksLimit: 10 } } }) }
   });
   $("chips").innerHTML = S.picks.map((id, k) => `<span class="chip" style="border-color:${css(PICKC[k])}">${esc(FUNDS[id].name)}<button type="button" data-id="${id}" aria-label="Remove ${esc(FUNDS[id].name)}">×</button></span>`).join("");
-  $("chips").querySelectorAll("button").forEach(b => b.onclick = () => { S.picks = S.picks.filter(x => x !== +b.dataset.id); renderGrowth(); renderYears(); });
+  $("chips").querySelectorAll("button").forEach(b => b.onclick = () => { S.picks = S.picks.filter(x => x !== +b.dataset.id); renderGrowth(); renderYears(); renderRank(); });
 }
 
-// rolling windows (lump sum, whatever the mode above)
-const rollFundCache = {};
-function rollWindows(n) {
-  if (rollFundCache[n]) return rollFundCache[n];
-  const wins = [];
-  for (let s = 0; s <= LAST; s++) { const e = endIndex(s, n); if (e < 0) break; wins.push([s, e]); }
-  const F = wins.map(([s, e]) => fundsFor(s, e, "lump").map(x => x.ret));
-  return rollFundCache[n] = { wins, F };
-}
 function renderRoll() {
-  const n = S.roll, { wins, F } = rollWindows(n);
-  const share = (v, f) => f.filter(x => v > x).length / f.length;
-  const L = R.L.map(x => { const v = wins.map(([s, e]) => runMix(x.cfg, s, e, "lump").ret); return { ...x, v, p: v.map((y, i) => share(y, F[i])) }; });
-  const labels = wins.map(([s]) => DATES[s].toISOString().slice(0, 7));
-  $("rollNote").textContent = `Lump sum in every ${n}-year window starting at a month-end from ${fmtM(DATES[wins[0][0]])} to ${fmtM(DATES[wins[wins.length - 1][0]])} (${wins.length} windows), after tax, against every fund that existed at the window's start. The chart shows the share of those funds beaten (50% = the median fund).`;
-  const ds = [...L].reverse().map(x => ({ label: x.short, data: x.p.map(y => y * 100), borderColor: css(x.color), borderWidth: x.key === "you" ? 2.4 : 2, pointRadius: 0 }));
+  const { rf, L, P, n } = R;
+  const labels = rf.W.map(([s]) => DATES[s].toISOString().slice(0, 7));
+  $("rollNote").textContent = `The share of funds each mix beat in each of the ${winsTxt()} (${howTxt()}, after tax), against every fund that existed at the window's start. 50% = the median fund.`;
+  const ds = [...L].reverse().map(x => ({ label: x.short, data: x.st.shares.map(y => y * 100), borderColor: css(x.color), borderWidth: x.key === "you" ? 2.4 : 2, pointRadius: 0 }));
+  if (S.showParts) P.forEach(x => ds.push({ label: x.short + " alone", data: x.st.shares.map(y => y * 100), borderColor: css(x.color), borderDash: [2, 3], borderWidth: 1.4, pointRadius: 0 }));
   ds.push({ label: "Median fund", data: labels.map(() => 50), borderColor: css("--c-ref"), borderDash: [5, 4], borderWidth: 1.2, pointRadius: 0 });
   chart("roll", { type: "line", data: { labels, datasets: ds },
     options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: true, labels: { color: txtC(), boxWidth: 18, boxHeight: 2 } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: beat ${c.parsed.y.toFixed(0)}% of funds` } } },
       scales: axes({ y: { min: 0, max: 100, ticks: { color: txtC(), callback: v => v + "%" } }, x: { ticks: { color: txtC(), maxTicksLimit: 10 } } }) } });
-  const above = (v, q) => v.filter((x, i) => x > quant(F[i], q)).length / v.length;
-  const fmed = F.map(f => median(f));
-  $("rollTable").innerHTML = `<thead><tr><th>${n}-year windows</th><th>Median return a year</th><th>Worst window</th><th>Best window</th><th>Median share of funds beaten</th><th>Beat the median fund</th><th>Beat a top-quarter fund</th><th>Beat a top-10% fund</th></tr></thead><tbody>` +
-    L.map(x => `<tr class="${x.key === "you" ? "hl" : ""}"><td>${sw(x.color)}${esc(x.short)}</td><td>${pct(median(x.v), 2)}</td><td>${pct(Math.min(...x.v), 2)}</td><td>${pct(Math.max(...x.v), 2)}</td><td>${pct(median(x.p), 0)}</td><td>${pct(above(x.v, 0.5), 0)}</td><td>${pct(above(x.v, 0.75), 0)}</td><td>${pct(above(x.v, 0.9), 0)}</td></tr>`).join("") +
-    `<tr class="ref"><td>Median fund</td><td>${pct(median(fmed), 2)}</td><td>${pct(Math.min(...fmed), 2)}</td><td>${pct(Math.max(...fmed), 2)}</td><td>50%</td><td></td><td></td><td></td></tr></tbody>`;
-  makeSortable($("rollTable"));
 }
 
-const REFIDX = ["Nifty 500", "Nifty Midcap 150"].map(n => D.assets.indexOf(n)).filter(i => i >= 0);
 function renderYears() {
-  const L = R.L.map(x => ({ ...x, full: runMix(x.cfg, 0, LAST, "lump") }));
+  const { L, P } = R;
   const yrs = []; for (let y = DATES[0].getUTCFullYear(); y <= DATES[LAST].getUTCFullYear(); y++) yrs.push(y);
   const idxEnd = y => { let k = -1; DATES.forEach((d, i) => { if (d.getUTCFullYear() === y) k = i; }); return k; };
   const rows = yrs.map(y => {
     const b = y === yrs[0] ? 0 : idxEnd(y - 1), en = idxEnd(y);
     const fr = FUNDS.map(f => isFinite(f.v[b]) && isFinite(f.v[en]) ? f.v[en] / f.v[b] - 1 : NaN).filter(isFinite);
     const partial = (y === yrs[0] && DATES[0].getUTCMonth() > 0) || (y === yrs[yrs.length - 1] && DATES[LAST].getUTCMonth() < 11);
-    const mixes = L.map(x => x.full.nav[en] / x.full.nav[b] - 1);
-    return { y, partial, mixes, ranks: mixes.map(m => 1 + fr.filter(f => f > m).length), med: median(fr), top: quant(fr, 0.75), best: Math.max(...fr), n: fr.length, idx: REFIDX.map(i => D.prices[en][i] / D.prices[b][i] - 1),
+    const mixes = L.map(x => x.risk.nav[en] / x.risk.nav[b] - 1);
+    return { y, partial, mixes, ranks: mixes.map(m => 1 + fr.filter(f => f > m).length), med: median(fr), top: quant(fr, 0.75), best: Math.max(...fr), n: fr.length,
+             parts: P.map(x => x.risk.nav[en] / x.risk.nav[b] - 1),
              picks: S.picks.map(id => { const v = FUNDS[id].v; return isFinite(v[b]) && isFinite(v[en]) ? v[en] / v[b] - 1 : NaN; }) };
   });
   const c = (x, ref) => `<td class="${isFinite(ref) && isFinite(x) ? (x > ref ? "pos" : x < ref ? "neg" : "") : ""}">${pct(x, 1)}</td>`;
-  $("yearNote").textContent = `Calendar-year returns after fund costs, before tax (lump sum, each mix's rebalance rule). Green/red: above/below the median fund that year. Rank: where the mix would have finished among the funds that existed that year (green: top quarter, red: bottom quarter). The grey index columns (after index-fund costs) show what the market did: most active funds hold more mid and small caps than the Nifty 100, so they rise further in rallies such as 2014 and 2017. ${yrs[0]} starts at the end of January; ${yrs[yrs.length - 1]} ends ${fmtM(DATES[LAST])} (marked *).`;
-  $("years").innerHTML = `<thead><tr><th>Year</th>${L.map(x => `<th>${sw(x.color)}${esc(x.short)}</th><th>${esc(x.short)} rank</th>`).join("")}<th>Median fund</th><th>Top-quarter fund</th><th>Best fund</th>${REFIDX.map(i => `<th>${esc(D.short[i])} index</th>`).join("")}${S.picks.map((id, k) => `<th>${sw(PICKC[k])}${esc(FUNDS[id].name)}</th>`).join("")}<th>Funds</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td data-v="${r.y}">${r.y}${r.partial ? "*" : ""}</td>${r.mixes.map((x, k) => c(x, r.med) + `<td data-v="${r.ranks[k]}" class="${r.ranks[k] <= r.n / 4 ? "pos" : r.ranks[k] > r.n * 3 / 4 ? "neg" : ""}">${r.ranks[k]} <span style="font-size:11px;color:var(--text-secondary)">of ${r.n}</span></td>`).join("")}<td>${pct(r.med, 1)}</td><td>${pct(r.top, 1)}</td><td>${pct(r.best, 1)}</td>${r.idx.map(x => `<td style="color:var(--text-secondary)">${pct(x, 1)}</td>`).join("")}${r.picks.map(x => c(x, r.med)).join("")}<td>${r.n}</td></tr>`).join("") +
-    `</tbody><tfoot><tr class="hl"><td>Years above the median fund</td>${L.map((_, k) => `<td>${rows.filter(r => r.mixes[k] > r.med).length} of ${rows.length}</td><td>median: top ${pct(median(rows.map(r => r.ranks[k] / r.n)), 0)}</td>`).join("")}<td></td><td></td><td></td>${REFIDX.map(() => "<td></td>").join("")}${S.picks.map((_, k) => `<td>${rows.filter(r => r.picks[k] > r.med).length} of ${rows.filter(r => isFinite(r.picks[k])).length}</td>`).join("")}<td></td></tr></tfoot>`;
+  $("yearNote").textContent = `A different lens from the rolling windows above: single calendar years, after fund costs, before tax (time-weighted, each mix's rebalance rule). Green/red: above/below the median fund that year. Rank: where the mix would have finished among the funds that existed that year (green: top quarter, red: bottom quarter). Grey: the parts of your mix on their own. ${yrs[0]} starts at the end of January; ${yrs[yrs.length - 1]} ends ${fmtM(DATES[LAST])} (marked *).`;
+  $("years").innerHTML = `<thead><tr><th>Year</th>${L.map(x => `<th>${sw(x.color)}${esc(x.short)}</th><th>${esc(x.short)} rank</th>`).join("")}<th>Median fund</th><th>Top-quarter fund</th><th>Best fund</th>${P.map(x => `<th>${sw(x.color)}${esc(x.short)}</th>`).join("")}${S.picks.map((id, k) => `<th>${sw(PICKC[k])}${esc(FUNDS[id].name)}</th>`).join("")}<th>Funds</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td data-v="${r.y}">${r.y}${r.partial ? "*" : ""}</td>${r.mixes.map((x, k) => c(x, r.med) + `<td data-v="${r.ranks[k]}" class="${r.ranks[k] <= r.n / 4 ? "pos" : r.ranks[k] > r.n * 3 / 4 ? "neg" : ""}">${r.ranks[k]} <span style="font-size:11px;color:var(--text-secondary)">of ${r.n}</span></td>`).join("")}<td>${pct(r.med, 1)}</td><td>${pct(r.top, 1)}</td><td>${pct(r.best, 1)}</td>${r.parts.map(x => `<td style="color:var(--text-secondary)">${pct(x, 1)}</td>`).join("")}${r.picks.map(x => c(x, r.med)).join("")}<td>${r.n}</td></tr>`).join("") +
+    `</tbody><tfoot><tr class="hl"><td>Years above the median fund</td>${L.map((_, k) => `<td>${rows.filter(r => r.mixes[k] > r.med).length} of ${rows.length}</td><td>median: top ${pct(median(rows.map(r => r.ranks[k] / r.n)), 0)}</td>`).join("")}<td></td><td></td><td></td>${P.map((_, k) => `<td>${rows.filter(r => r.parts[k] > r.med).length} of ${rows.length}</td>`).join("")}${S.picks.map((_, k) => `<td>${rows.filter(r => r.picks[k] > r.med).length} of ${rows.filter(r => isFinite(r.picks[k])).length}</td>`).join("")}<td></td></tr></tfoot>`;
   makeSortable($("years"));
 }
 
 function renderRank() {
-  const { funds, L } = R;
-  const cat = S.catFilter;
-  const picked = new Set(S.picks);
-  let rows = funds.filter(x => cat === "all" || x.f.cat === cat || picked.has(x.f.id)).map(x => ({ kind: picked.has(x.f.id) ? "pick" : "fund", name: x.f.name, house: x.f.house, cat: x.f.cat, ret: x.ret, dd: x.dd, vol: x.vol }));
-  L.forEach(x => rows.push({ kind: x.key, name: x.label + (x.key === "you" ? ": " + mixLabel(x.cfg.w) : ""), house: "", cat: "Mix", ...x.r }));
-  rows.sort((a, b) => b.ret - a.ret);
+  const { full, L, P, rf, n } = R;
+  const cat = S.catFilter, picked = new Set(S.picks);
+  let rows = full.filter(x => cat === "all" || x.f.cat === cat || picked.has(x.f.id)).map(x => ({ kind: picked.has(x.f.id) ? "pick" : "fund", name: x.f.name, house: x.f.house, cat: x.f.cat, st: x.st, risk: fundRisk(x.f) }));
+  S.picks.filter(id => !full.some(x => x.f.id === id)).forEach(id => {       // added funds without every window: their own windows
+    const f = FUNDS[id], j = FUNDS.indexOf(f), st = rstats(rf.M[j], rf);
+    if (st.n) rows.push({ kind: "pick", name: f.name, house: f.house + ` · ${st.n} of ${rf.W.length} windows (launched later)`, cat: f.cat, st, risk: fundRisk(f), partial: true });
+  });
+  L.forEach(x => rows.push({ kind: x.key, name: x.label + (x.key === "you" ? ": " + mixLabel(x.cfg.w) : ""), house: "", cat: "Mix", st: x.st, risk: x.risk }));
+  if (S.showParts) P.forEach(x => rows.push({ kind: "part", name: x.label + " alone", house: `${round1(x.w * 100 / total())}% of your mix`, cat: "Part of your mix", st: x.st, risk: x.risk }));
+  rows.sort((a, b) => b.st.med - a.st.med);
   rows.forEach((r, i) => r.rank = i + 1);
   const N = S.showN === "all" ? Infinity : +S.showN;
   const shown = rows.filter((r, i) => i < N || r.kind !== "fund");
-  const nf = rows.filter(r => r.kind === "fund" || r.kind === "pick").length;
-  $("rankNote").textContent = `${R.P[1]} to ${fmtM(DATES[R.e])}: ${nf} funds${cat === "all" ? "" : " in " + cat}. Return a year after tax (${S.mode === "lump" ? "lump sum" : "monthly SIP"}); worst fall and volatility from month-end values. Your mixes and the funds you added to the growth chart are always listed.`;
-  const cls = { you: "you", a: "arow", lead: "leadrow", pick: "hl", fund: "" };
-  $("rank").innerHTML = `<thead><tr><th>Rank</th><th style="text-align:left">Fund or mix</th><th style="text-align:left">Category</th><th>Return a year</th><th>Worst fall</th><th>Volatility</th><th>Return ÷ volatility</th></tr></thead><tbody>` +
-    shown.map(r => `<tr class="${cls[r.kind]}"><td>${r.rank}</td><td class="name">${esc(r.name)}${r.house ? `<br><span style="font-size:11.5px;color:var(--text-secondary)">${esc(r.house)}</span>` : ""}</td><td class="cat">${esc(r.cat)}</td><td>${pct(r.ret, 2)}</td><td>${pct(r.dd, 1)}</td><td>${pct(r.vol, 1)}</td><td>${(r.ret / r.vol).toFixed(2)}</td></tr>`).join("") + "</tbody>";
+  $("rankNote").textContent = `Ranked by median ${n}-year return a year after tax (${howTxt()}) over ${winsTxt()}. Funds: the ${full.length} that existed for every window${cat === "all" ? "" : ", filtered to " + cat}. Your mixes, the parts of your mix and funds added to the growth chart are always listed. Worst fall and volatility: since Jan 2013 (or launch), month-end.`;
+  const cls = { you: "you", a: "arow", lead: "leadrow", pick: "hl", part: "ref", fund: "" };
+  $("rank").innerHTML = `<thead><tr><th>Rank</th><th style="text-align:left">Fund or mix</th><th style="text-align:left">Category</th><th>Median ${n}-year return</th><th>Worst window</th><th>Best window</th><th>Beat the median fund</th><th>Worst fall</th><th>Volatility</th></tr></thead><tbody>` +
+    shown.map(r => `<tr class="${cls[r.kind]}"><td>${r.rank}</td><td class="name">${esc(r.name)}${r.house ? `<br><span style="font-size:11.5px;color:var(--text-secondary)">${esc(r.house)}</span>` : ""}</td><td class="cat">${esc(r.cat)}</td><td>${pct(r.st.med, 2)}</td><td>${pct(r.st.worst, 2)}</td><td>${pct(r.st.best, 2)}</td><td>${pct(r.st.beatMed, 0)}</td><td>${pct(r.risk.dd, 1)}</td><td>${pct(r.risk.vol, 1)}</td></tr>`).join("") + "</tbody>";
   makeSortable($("rank"));
 }
 
@@ -807,10 +864,9 @@ function init() {
     S.sel.push({ a, w: gap }); refreshBuilder();
   };
   for (const id of ["band", "mode", "tax"]) { $(id).value = S[id]; $(id).onchange = () => { S[id] = $(id).value; schedule(0); }; }
-  $("periods").innerHTML = PERIODS.map(p => `<button type="button" data-p="${p[0]}" aria-pressed="${p[0] === S.period}">${p[1]}</button>`).join("");
-  $("periods").querySelectorAll("button").forEach(b => b.onclick = () => { S.period = b.dataset.p; $("periods").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); refreshHoldInfo(); schedule(0); });
-  $("rollTabs").innerHTML = [3, 5, 7].map(y => `<button type="button" data-y="${y}" aria-pressed="${y === S.roll}">${y} years</button>`).join("");
-  $("rollTabs").querySelectorAll("button").forEach(b => b.onclick = () => { S.roll = +b.dataset.y; $("rollTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderRoll(); });
+  $("periods").innerHTML = WINDOWS.map(y => `<button type="button" data-y="${y}" aria-pressed="${y === S.win}">Rolling ${y} years</button>`).join("");
+  $("periods").querySelectorAll("button").forEach(b => b.onclick = () => { S.win = +b.dataset.y; $("periods").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); schedule(0); });
+  $("showParts").checked = S.showParts; $("showParts").onchange = () => { S.showParts = $("showParts").checked; renderScatter(); renderGrowth(); renderRoll(); renderRank(); };
   const cats = CAT.map(c => `<option value="${esc(c)}">${esc(c)} (${FUNDS.filter(f => f.cat === c).length})</option>`).join("");
   $("catHi").innerHTML = `<option value="">No category</option>` + cats; $("catHi").onchange = () => { S.catHi = $("catHi").value; renderScatter(); };
   $("catFilter").innerHTML = `<option value="all">All categories</option>` + cats; $("catFilter").onchange = () => { S.catFilter = $("catFilter").value; renderRank(); };
@@ -818,7 +874,7 @@ function init() {
   $("fundList").innerHTML = FUNDS.map(f => `<option value="${esc(f.name)}">${esc(f.cat)}</option>`).join("");
   $("pick").addEventListener("change", () => {
     const f = FUNDS.find(x => x.name.toLowerCase() === $("pick").value.trim().toLowerCase());
-    if (f && !S.picks.includes(f.id)) { if (S.picks.length >= 4) S.picks.shift(); S.picks.push(f.id); renderGrowth(); renderYears(); renderRank(); }
+    if (f && !S.picks.includes(f.id)) { if (S.picks.length >= 4) S.picks.shift(); S.picks.push(f.id); if (R) { renderGrowth(); renderYears(); renderRank(); } }
     $("pick").value = "";
   });
   ["Parag Parikh Flexi Cap Fund", "HDFC Balanced Advantage Fund"].forEach(nm => { const f = FUNDS.find(x => x.name === nm); if (f) S.picks.push(f.id); });
@@ -827,7 +883,7 @@ function init() {
     "Direct plans began on 1 January 2013, so nothing starts earlier. Everything is measured at month-ends (returns, worst falls, volatility); daily worst falls would be a little deeper on both sides.",
     `The mix: each holding is a total-return index less a typical yearly index-fund cost (hover a holding for its cost), run on the same engine as the portfolio builder: the chosen investment (₹${(LUMP / 1e5).toFixed(0)} lakh at the start, or ₹${SIP.toLocaleString("en-IN")} at every month-end but the last), the chosen rebalance rule, everything sold at the end. Return a year is the XIRR of all cash flows, including any tax paid along the way.`,
     "Tax, flat (default): 12.5% on every gain, for funds and the mix alike, with no ₹1.25 lakh exemption; the mix also pays it when it rebalances (funds rebalance inside without tax). This treats debt holdings (cash, G-Sec) more kindly than the real slab rate. Full Indian rules: the mix pays tax lot by lot under the current rules (equity 20% short-term / 12.5% long-term above ₹1.25 lakh a year, gold and international at your slab rate below 2 years' holding, debt at the slab rate, 30% assumed); funds stay at the flat 12.5%.",
-    "Rolling windows always use a lump sum, whatever is chosen above. The lead mix is always shown with its own ±5 band and the tax setting chosen above. Saved mix A keeps its own holdings, rebalance rule and tax; lump sum or SIP and the period follow the page.",
+    "One yardstick: every return in the ranking, tiles, parts table, scatter, rolling chart and full ranking comes from rolling 3-, 5- or 7-year windows starting at every month-end since Jan 2013 (lump sum or SIP as chosen, after tax). A fund is ranked on its median window only if it existed for every window, so all are judged on the same windows; each window's share of funds beaten counts every fund alive at its start. Worst fall and volatility are measured once, since Jan 2013, and the growth chart and calendar-year table are other lenses on the same history. The lead mix is always shown with its own ±5 band and the tax setting chosen above. Saved mix A keeps its own holdings, rebalance rule and tax. The parts of your mix are each holding alone (never rebalanced, same tax).",
     "In practice Indian S&P 500 and international funds have at times stopped taking new money because of the overseas-investment limit; the backtest assumes you could always buy. Factor indices (Momentum, Value, Quality, Low Vol, Alpha) are back-calculated by NSE before their launch, so their early years are hindsight.",
     `Data cleaning: one-day NAV spikes that reversed the next day were replaced (${D.quality.fixed} funds); funds with an unexplained one-day jump over 15% were left out (${D.quality.excluded.join(", ") || "none"}).`,
   ].map(x => `<li>${esc(x)}</li>`).join("");

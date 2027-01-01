@@ -62,9 +62,9 @@
    "title": "Your mix vs mutual funds",
    "tier": "main",
    "path": "mixfunds/report.html",
-   "desc": "Build any mix from 23 index holdings and see where it would have ranked among ~400 Indian mutual funds since 2013: rank, return vs worst fall, growth, every start month, year by year. Lump sum or SIP.",
+   "desc": "Build any mix from 23 index holdings and rank it against ~400 Indian mutual funds on one yardstick: rolling 3-, 5- and 7-year windows since 2013. Your mix next to its parts, typical vs worst window, every start month, calendar years, full ranking. Lump sum or SIP; save a mix as A to compare.",
    "findings": [
-    "<b>Interactive:</b> pick weights (or a preset), the rebalance rule, lump sum or SIP and the tax treatment; the page ranks your mix against every live Direct-plan equity and hybrid fund over 3, 5, 7, 10 years or since Jan 2013, plots it on return vs worst fall, and lets you overlay any fund. The lead mix: rank 45 of 188 over 10 years (beat 77%), and no fund made more while also falling less."
+    "<b>Interactive, on rolling windows:</b> the lead mix's median 5-year return was 13.7% a year after tax (rank 74 of 153 funds that existed throughout; median fund 13.7%), but it beat the median fund in 62% of 5-year windows and 72% of 7-year windows, and its worst 5-year window (5.9% a year) beat all but a handful of funds. On its own each part had a much worse worst window: Nifty 100 1.4%, Midcap 150 1.4%, gold −2.2%, S&P 500 9.2%."
    ],
    "goal": "Goal 4: test any mix against what active funds actually delivered."
   },
