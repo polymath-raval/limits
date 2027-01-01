@@ -64,7 +64,7 @@
    "path": "mixfunds/report.html",
    "desc": "Build any mix from 23 index holdings and rank it against ~400 Indian mutual funds on one yardstick: rolling 3-, 5- and 7-year windows since 2013. Your mix next to its parts, typical vs worst window, every start month, calendar years, full ranking. Lump sum or SIP; save a mix as A to compare.",
    "findings": [
-    "<b>Interactive, on rolling windows:</b> the lead mix's median 5-year return was 13.7% a year after tax, about the median fund's (rank 74 of 153 funds that existed throughout), but <b>per unit of risk it ranked 2nd of 153</b> on return ÷ volatility (1.29 vs 0.82 for the median fund), 3rd on return ÷ worst fall and 6th on the Sharpe ratio. It beat the median fund in 62% of 5-year windows and 72% of 7-year windows; each part alone had a much worse worst window (Nifty 100 1.4%, Midcap 150 1.4%, gold −2.2%, S&P 500 9.2%, mix 5.9%)."
+    "<b>Interactive, on rolling windows:</b> the lead mix's median 5-year return was 13.7% a year after tax, about the median fund's (rank 74 of 153 funds that existed throughout), but <b>per unit of risk it ranked 2nd of 153</b> on return ÷ volatility (1.29 vs 0.82 for the median fund), 3rd on return ÷ worst fall and 6th on the Sharpe ratio. It beat the median fund in 62% of 5-year windows and 72% of 7-year windows; its worst 5-year window (5.9% a year) was better than Nifty 100's (1.4%), Midcap 150's (1.4%) and gold's (−2.2%) on their own, but not the S&P 500's (9.2%)."
    ],
    "goal": "Goal 4: test any mix against what active funds actually delivered."
   },
